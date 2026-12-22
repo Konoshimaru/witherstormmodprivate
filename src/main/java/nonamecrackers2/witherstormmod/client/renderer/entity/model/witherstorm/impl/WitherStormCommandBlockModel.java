@@ -121,8 +121,7 @@ public class WitherStormCommandBlockModel<T extends WitherStormEntity> extends A
       this.ribcage.xRot = (0.065F + 0.05F * f) * (float) Math.PI;
       this.tail.setPos(-2.0F, 6.9F + Mth.cos(this.ribcage.xRot) * 10.0F, -0.5F + Mth.sin(this.ribcage.xRot) * 10.0F);
       this.tail.xRot = (0.265F + 0.1F * f) * (float) Math.PI;
-      this.centerHead.yRot = yRot * (float) (Math.PI / 180.0);
-      this.centerHead.xRot = xRot * (float) (Math.PI / 180.0);
+      WitherStormCommandBlockModel.setupHeadRotation(entity, this.centerHead, 0, partialTicks);
       setupHeadRotation(entity, this.leftHead, 1, partialTicks);
       setupHeadRotation(entity, this.rightHead, 2, partialTicks);
    }
