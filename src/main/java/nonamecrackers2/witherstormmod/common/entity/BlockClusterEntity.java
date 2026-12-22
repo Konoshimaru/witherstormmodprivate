@@ -24,6 +24,8 @@ public class BlockClusterEntity extends Entity {
    private static final EntityDataAccessor<CompoundTag> BLOCKS = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.COMPOUND_TAG);
    private static final int MAX_LIFETIME = 2400;
    private Map<BlockPos, BlockState> blocks = new HashMap<>();
+   private BlockPos origin = BlockPos.ZERO;
+   private boolean hasOrigin;
 
    public BlockClusterEntity(EntityType<? extends BlockClusterEntity> type, Level level) {
       super(type, level);
@@ -45,6 +47,8 @@ public class BlockClusterEntity extends Entity {
 
    /** Takes every breakable block within the radius out of the world and stores it in the cluster. */
    public void populateWithRadius(BlockPos center, float radius) {
+      origin = center.immutable();
+      hasOrigin = true;
       setPos(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5);
       int r = Mth.ceil(radius);
       Map<BlockPos, BlockState> taken = new HashMap<>();
@@ -61,10 +65,14 @@ public class BlockClusterEntity extends Entity {
             }
          }
       }
-      for (BlockPos relative : taken.keySet()) {
-         level().setBlock(center.offset(relative), Blocks.AIR.defaultBlockState(), 3);
+      Map<BlockPos, BlockState> removed = new HashMap<>();
+      for (Map.Entry<BlockPos, BlockState> entry : taken.entrySet()) {
+         BlockPos worldPos = center.offset(entry.getKey());
+         if (level().setBlock(worldPos, Blocks.AIR.defaultBlockState(), 3)) {
+            removed.put(entry.getKey(), entry.getValue());
+         }
       }
-      setBlocks(taken);
+      setBlocks(removed);
    }
 
    private void setBlocks(Map<BlockPos, BlockState> map) {
@@ -104,12 +112,55 @@ public class BlockClusterEntity extends Entity {
       }
    }
 
+   /**
+    * Restores the terrain at its original positions when a cluster expires. If the original
+    * positions have since been occupied, the stored blocks are dropped rather than overwriting
+    * player/world changes. Returns false while an origin chunk is unloaded so restoration can
+    * safely be retried on a later tick.
+    */
+   public boolean restoreToOrigin() {
+      if (level().isClientSide || blocks.isEmpty()) {
+         return true;
+      }
+
+      if (hasOrigin) {
+         for (BlockPos relative : blocks.keySet()) {
+            if (!level().isLoaded(origin.offset(relative))) {
+               return false;
+            }
+         }
+      }
+
+      for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
+         BlockPos relative = entry.getKey();
+         BlockPos target = hasOrigin ? origin.offset(relative) : blockPosition();
+         BlockState state = entry.getValue();
+         boolean restored = hasOrigin
+            && level().getBlockState(target).isAir()
+            && level().setBlock(target, state, 3);
+
+         if (!restored) {
+            // Do not overwrite blocks placed after the cluster was created. Preserve the
+            // extracted block as a drop instead.
+            Block.dropResources(state, level(), target);
+         }
+      }
+
+      setBlocks(new HashMap<>());
+      hasOrigin = false;
+      return true;
+   }
+
    @Override
    public void tick() {
       super.tick();
       move(MoverType.SELF, getDeltaMovement());
-      if (!level().isClientSide && (tickCount > MAX_LIFETIME || blocks.isEmpty())) {
-         discard();
+      if (!level().isClientSide) {
+         if (blocks.isEmpty()) {
+            discard();
+         } else if (tickCount > MAX_LIFETIME && restoreToOrigin()) {
+            discard();
+         }
       }
    }
 
@@ -120,6 +171,10 @@ public class BlockClusterEntity extends Entity {
 
    @Override
    protected void readAdditionalSaveData(CompoundTag tag) {
+      hasOrigin = tag.contains("Origin");
+      if (hasOrigin) {
+         origin = BlockPos.of(tag.getLong("Origin"));
+      }
       if (tag.contains("Blocks")) {
          setBlocks(decode(tag.getCompound("Blocks")));
       }
@@ -128,5 +183,8 @@ public class BlockClusterEntity extends Entity {
    @Override
    protected void addAdditionalSaveData(CompoundTag tag) {
       tag.put("Blocks", entityData.get(BLOCKS));
+      if (hasOrigin) {
+         tag.putLong("Origin", origin.asLong());
+      }
    }
 }
