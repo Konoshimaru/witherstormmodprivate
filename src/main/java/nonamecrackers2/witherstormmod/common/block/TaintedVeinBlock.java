@@ -1,5 +1,6 @@
 package nonamecrackers2.witherstormmod.common.block;
 
+import com.mojang.serialization.MapCodec;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,8 +24,14 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
 public class TaintedVeinBlock extends MultifaceBlock implements BonemealableBlock, SimpleWaterloggedBlock {
+   private static final MapCodec<TaintedVeinBlock> CODEC = simpleCodec(TaintedVeinBlock::new);
    private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
    private final MultifaceSpreader spreader = new MultifaceSpreader(this);
+
+   @Override
+   protected MapCodec<? extends MultifaceBlock> codec() {
+      return CODEC;
+   }
 
    public TaintedVeinBlock(Properties properties) {
       super(properties);
