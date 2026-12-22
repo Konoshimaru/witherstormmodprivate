@@ -1,11 +1,38 @@
 package nonamecrackers2.witherstormmod.common.block;
 
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import nonamecrackers2.witherstormmod.common.blockentity.SuperBeaconBlockEntity;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
 
-/** Super beacon block shell; the original menu, block entity and effect engine are not yet ported. */
-public class SuperBeaconBlock extends Block {
-   public SuperBeaconBlock(BlockBehaviour.Properties properties) {
+public class SuperBeaconBlock extends AbstractSuperBeaconBlock {
+   public SuperBeaconBlock(Properties properties) {
       super(properties);
+   }
+
+   @Override
+   public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+      return new SuperBeaconBlockEntity(pos, state);
+   }
+
+   @Override
+   public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+      return createBeaconTicker(level, type, WitherStormModBlockEntityTypes.SUPER_BEACON.get());
+   }
+
+   @Override
+   protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+         Player player, BlockHitResult hit) {
+      if (level.getBlockEntity(pos) instanceof SuperBeaconBlockEntity beacon) {
+         beacon.cycleEffect();
+      }
+      return InteractionResult.sidedSuccess(level.isClientSide);
    }
 }
