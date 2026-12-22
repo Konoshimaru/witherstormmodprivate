@@ -150,11 +150,11 @@ public class WitherStormModItems {
    public static final DeferredItem<Item> EYE_OF_THE_STORM = ITEMS.registerSimpleItem("eye_of_the_storm", new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
    public static final DeferredItem<Item> FORMIDI_BLADE = ITEMS.registerSimpleItem("formidi_blade", new Item.Properties().rarity(Rarity.EPIC));
    public static final DeferredItem<Item> PHASOMETER = ITEMS.registerSimpleItem("phasometer", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("command_block_command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("command_block_command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("command_block_command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> COMMAND_BLOCK_SHOVEL = ITEMS.registerSimpleItem("command_block_command_block_shovel", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> COMMAND_BLOCK_HOE = ITEMS.registerSimpleItem("command_block_command_block_hoe", new Item.Properties().rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> COMMAND_BLOCK_SHOVEL = ITEMS.registerSimpleItem("command_block_shovel", new Item.Properties().rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> COMMAND_BLOCK_HOE = ITEMS.registerSimpleItem("command_block_hoe", new Item.Properties().rarity(Rarity.UNCOMMON));
    public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("wooden_command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
    public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("wooden_command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
    public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("wooden_command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));
@@ -170,11 +170,11 @@ public class WitherStormModItems {
    public static final DeferredItem<Item> IRON_COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("iron_command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));
    public static final DeferredItem<Item> IRON_COMMAND_BLOCK_SHOVEL = ITEMS.registerSimpleItem("iron_command_block_shovel", new Item.Properties().rarity(Rarity.UNCOMMON));
    public static final DeferredItem<Item> IRON_COMMAND_BLOCK_HOE = ITEMS.registerSimpleItem("iron_command_block_hoe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("golden_command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("golden_command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("golden_command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_SHOVEL = ITEMS.registerSimpleItem("golden_command_block_shovel", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_HOE = ITEMS.registerSimpleItem("golden_command_block_hoe", new Item.Properties().rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("gold_command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("gold_command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("gold_command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_SHOVEL = ITEMS.registerSimpleItem("gold_command_block_shovel", new Item.Properties().rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_HOE = ITEMS.registerSimpleItem("gold_command_block_hoe", new Item.Properties().rarity(Rarity.UNCOMMON));
 
    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "witherstormmod");
    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
