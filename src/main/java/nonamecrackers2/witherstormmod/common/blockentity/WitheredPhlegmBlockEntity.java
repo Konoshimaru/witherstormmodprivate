@@ -6,7 +6,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -114,7 +113,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
 
    @Override
    public void stopOpen(Player player) {
-      if (!this.remove && !player.isSpectator()) {
+      if (!this.isRemoved() && !player.isSpectator()) {
          this.openersCounter.decrementOpeners(player, this.getLevel(), this.getBlockPos(), this.getBlockState());
       }
    }
@@ -165,7 +164,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
    }
 
    public void recheckOpeners() {
-      if (!this.remove && this.level != null) {
+      if (!this.isRemoved() && this.level != null) {
          this.openersCounter.recheckOpeners(this.level, this.getBlockPos(), this.getBlockState());
       }
    }
