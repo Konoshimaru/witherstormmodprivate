@@ -46,6 +46,14 @@ public class BlockClusterEntity extends Entity {
       return blocks.size();
    }
 
+   /** Removes this cluster because the Storm has successfully absorbed its contents. */
+   public void consumeByStorm() {
+      if (level().isClientSide) return;
+      setBlocks(new HashMap<>());
+      hasOrigin = false;
+      discard();
+   }
+
    /** Takes every breakable block within the radius out of the world and stores it in the cluster. */
    public void populateWithRadius(BlockPos center, float radius) {
       origin = center.immutable();
@@ -166,6 +174,19 @@ public class BlockClusterEntity extends Entity {
             discard();
          }
       }
+   }
+
+   @Override
+   public void remove(Entity.RemovalReason reason) {
+      // Chunk unloads must preserve the entity and its payload for saving. For every other
+      // removal, put the terrain back first. If an origin chunk is unavailable, keep the
+      // cluster alive so its payload is not silently lost.
+      if (!level().isClientSide && reason != Entity.RemovalReason.UNLOADED_TO_CHUNK && !blocks.isEmpty()) {
+         if (!restoreToOrigin()) {
+            return;
+         }
+      }
+      super.remove(reason);
    }
 
    @Override
