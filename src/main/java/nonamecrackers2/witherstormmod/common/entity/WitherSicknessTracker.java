@@ -3,7 +3,6 @@ package nonamecrackers2.witherstormmod.common.entity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import nonamecrackers2.witherstormmod.common.SickenedEvents;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModAttachments;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEffects;
@@ -261,8 +260,4 @@ public final class WitherSicknessTracker {
       tag.putInt(TOTAL_CURES, tag.getInt(TOTAL_CURES) + 1);
    }
 
-   private static final class Dummy {
-      private Dummy() {
-      }
-   }
 }
