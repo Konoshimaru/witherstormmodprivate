@@ -32,6 +32,18 @@ public class WitherStormMod {
          event.put(WitherStormModEntityTypes.SICKENED_COW.get(), SickenedCow.createSickenedAttributes().build());
          event.put(WitherStormModEntityTypes.SICKENED_PIG.get(), SickenedPig.createSickenedAttributes().build());
          event.put(WitherStormModEntityTypes.SICKENED_CHICKEN.get(), SickenedChicken.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_VILLAGER.get(), nonamecrackers2.witherstormmod.common.entity.SickenedVillager.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_PHANTOM.get(), nonamecrackers2.witherstormmod.common.entity.SickenedPhantom.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_PARROT.get(), nonamecrackers2.witherstormmod.common.entity.SickenedParrot.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_WOLF.get(), nonamecrackers2.witherstormmod.common.entity.SickenedWolf.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_CAT.get(), nonamecrackers2.witherstormmod.common.entity.SickenedCat.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_MUSHROOM_COW.get(), nonamecrackers2.witherstormmod.common.entity.SickenedMushroomCow.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_BEE.get(), nonamecrackers2.witherstormmod.common.entity.SickenedBee.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_PILLAGER.get(), nonamecrackers2.witherstormmod.common.entity.SickenedPillager.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_VINDICATOR.get(), nonamecrackers2.witherstormmod.common.entity.SickenedVindicator.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_IRON_GOLEM.get(), nonamecrackers2.witherstormmod.common.entity.SickenedIronGolem.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_SNOW_GOLEM.get(), nonamecrackers2.witherstormmod.common.entity.SickenedSnowGolem.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_GOAT.get(), nonamecrackers2.witherstormmod.common.entity.SickenedGoat.createSickenedAttributes().build());
          event.put(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormEntity.createStormAttributes().build());
       });
       WitherStormModSoundEvents.SOUND_EVENTS.register(modBus);
