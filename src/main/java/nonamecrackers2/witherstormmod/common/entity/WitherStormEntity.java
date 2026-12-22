@@ -1,7 +1,6 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -477,11 +476,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          int injury = entityData.get(headInjuryAccessor(head));
          if (injury > 0) {
             entityData.set(headInjuryAccessor(head), injury - 1);
-            if (injury == 1 && !isDeadOrDying()) {
-               level().playSound(null, getHeadPos(head).x, getHeadPos(head).y, getHeadPos(head).z,
-                  WitherStormModSoundEvents.WITHER_STORM_TRACTOR_BEAM_ACTIVATES.get(),
-                  SoundSource.HOSTILE, getPhase() >= 4 ? 10.0F : 4.0F, 1.0F);
-            }
+            // The beam becomes available again automatically when the synced timer reaches zero.
          }
          if (headInjuryCooldown[head] > 0) headInjuryCooldown[head]--;
          if (headBiteCooldown[head] > 0) headBiteCooldown[head]--;
@@ -1015,5 +1010,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
       stormBossEvent.setName(getDisplayName());
       refreshDimensions();
+      updateHeadParts();
    }
 }
