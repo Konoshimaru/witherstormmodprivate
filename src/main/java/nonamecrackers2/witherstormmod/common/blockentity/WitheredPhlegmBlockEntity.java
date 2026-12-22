@@ -21,6 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.server.level.ServerChunkCache;
 import nonamecrackers2.witherstormmod.common.block.WitheredPhlegmBlock;
 import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredPhlegmMenu;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
@@ -192,6 +194,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
          Vec3 movement = item.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
             .add(pull.multiply(1.0D, 0.2D, 1.0D));
          item.setDeltaMovement(movement);
+         ((ServerChunkCache) level.getChunkSource()).broadcast(item, new ClientboundSetEntityMotionPacket(item));
 
          if (item.getBoundingBox().intersects(containerBounds.inflate(0.5D))
                && HopperBlockEntity.addItem(entity, item)) {

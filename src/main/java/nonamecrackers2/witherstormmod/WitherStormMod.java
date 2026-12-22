@@ -29,6 +29,7 @@ public class WitherStormMod {
          ((FlowerPotBlock) Blocks.FLOWER_POT).addPlant(WitherStormModBlocks.TAINTED_MUSHROOM.getId(), WitherStormModBlocks.POTTED_TAINTED_MUSHROOM)));
       WitherStormModAttachments.ATTACHMENTS.register(modBus);
       WitherStormModEffects.EFFECTS.register(modBus);
+      WitherStormModParticleTypes.PARTICLE_TYPES.register(modBus);
       WitherStormModEntityTypes.ENTITIES.register(modBus);
       WitherStormModBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
       WitherStormModMenuTypes.MENU_TYPES.register(modBus);
