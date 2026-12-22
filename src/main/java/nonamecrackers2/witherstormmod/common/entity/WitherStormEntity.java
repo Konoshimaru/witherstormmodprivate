@@ -990,9 +990,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             double minimumDistanceSqr = giant ? 6000.0 : 12000.0;
             if (toTarget.lengthSqr() > minimumDistanceSqr) {
                Vec3 direction = toTarget.normalize();
-               double speed = giant
-                  ? getAttributeValue(Attributes.FLYING_SPEED) + Math.min(0.25, position().distanceTo(ultimateTarget) * 0.001)
-                  : 0.05;
+               double targetDistance = position().distanceTo(ultimateTarget);
+               // Mirrors the original normal-speed branch. The faster stationary-target
+               // branch depends on UltimateTargetManager's runaway state and is ported later.
+               double speed = giant ? (targetDistance > 205.0 ? 0.08 : 0.05) : 0.05;
                velocity = velocity.add(
                   direction.x * speed - velocity.x * 0.6,
                   0.0,
