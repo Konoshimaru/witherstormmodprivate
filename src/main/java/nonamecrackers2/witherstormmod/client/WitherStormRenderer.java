@@ -175,13 +175,16 @@ public class WitherStormRenderer extends WitherBossRenderer {
    @Override
    public boolean shouldRender(WitherBoss boss, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
       if (boss instanceof WitherStormEntity entity) {
-         // The body is covered by its refreshed entity dimensions. Tractor beams can extend
-         // well beyond it, so expand the frustum bounds only while at least one beam is active.
+         // Head parts can extend beyond the body's AABB, especially at phase 4.
+         // Tractor beams can extend up to 160 blocks from those head positions.
+         net.minecraft.world.phys.AABB bounds = entity.getMultipartBoundingBox().inflate(2.0);
          for (int head = 0; head < 3; head++) {
             if (entity.tractorBeamActive(head)) {
-               return frustum.isVisible(entity.getBoundingBox().inflate(165.0));
+               bounds = bounds.inflate(165.0);
+               break;
             }
          }
+         return frustum.isVisible(bounds);
       }
       return super.shouldRender(boss, frustum, x, y, z);
    }
