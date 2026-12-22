@@ -49,7 +49,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModDamageTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 
-/** Phase progression, absorption and Storm-specific rendering hooks; vanilla Wither inheritance is retained for now. */
+/** Phase progression, multipart heads, per-head targeting, absorption and Storm-specific flight behaviour. */
 public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public static final int MAX_PHASE = 7;
    private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
@@ -912,7 +912,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
          for (int x = -radius; x < radius; x++) {
             for (int z = -radius; z < radius; z++) {
-               int surface = level().getHeight(heightmap, x + getBlockX(), z + getBlockZ());
+               BlockPos samplePos = new BlockPos(x + getBlockX(), getBlockY(), z + getBlockZ());
+               if (!level().isLoaded(samplePos)) continue;
+               int surface = level().getHeight(heightmap, samplePos.getX(), samplePos.getZ());
                highest = Math.max(highest, Math.min(surface, yToStart));
             }
          }
