@@ -844,11 +844,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    @Override
    public void aiStep() {
-      if (!level().isClientSide) {
-         applyStormFlightMovement();
-      }
       super.aiStep();
       if (level().isClientSide || !isAlive() || getInvulnerableTicks() > 0) return;
+      applyStormFlightMovement();
       double radius = absorptionRadius();
       double radiusSqr = radius * radius;
       List<Entity> nearby = level().getEntities(this, absorptionSearchBox(radius),
@@ -917,7 +915,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                BlockPos samplePos = new BlockPos(x + getBlockX(), getBlockY(), z + getBlockZ());
                if (!level().isLoaded(samplePos)) continue;
                int surface = level().getHeight(heightmap, samplePos.getX(), samplePos.getZ());
-               highest = Math.max(highest, Math.min(surface, yToStart));
+               highest = Math.max(highest, surface);
             }
          }
 
@@ -957,7 +955,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
 
       if (velocity.horizontalDistanceSqr() > 0.05) {
-         setYRot((float) (Mth.atan2(velocity.z, velocity.x) * (180.0 / Math.PI)) - 90.0F);
+         float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * (180.0 / Math.PI)) - 90.0F;
+         setYRot(yaw);
+         setYBodyRot(yaw);
+         setYHeadRot(yaw);
       }
       setDeltaMovement(velocity);
    }
