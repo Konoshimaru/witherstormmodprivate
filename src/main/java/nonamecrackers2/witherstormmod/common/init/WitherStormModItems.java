@@ -114,13 +114,11 @@ public class WitherStormModItems {
    static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_FLESH_VEINS); }
    static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.WITHERED_PHLEGM_BLOCK); }
    static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_DUST_BLOCK); }
-   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_WIRE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_DUST); }
    public static final DeferredItem<SignItem> TAINTED_SIGN = ITEMS.register("tainted_sign",
       () -> new SignItem(new Item.Properties(), WitherStormModBlocks.TAINTED_SIGN.get(), WitherStormModBlocks.TAINTED_WALL_SIGN.get()));
    public static final DeferredItem<HangingSignItem> TAINTED_HANGING_SIGN = ITEMS.register("tainted_hanging_sign",
       () -> new HangingSignItem(WitherStormModBlocks.TAINTED_HANGING_SIGN.get(), WitherStormModBlocks.TAINTED_WALL_HANGING_SIGN.get(), new Item.Properties()));
-   public static final DeferredItem<Item> TAINTED_DUST = ITEMS.registerSimpleItem("tainted_dust",
-      new Item.Properties().rarity(Rarity.UNCOMMON));
 
    public static final DeferredItem<DeferredSpawnEggItem> SICKENED_VILLAGER_SPAWN_EGG = ITEMS.register("sickened_villager_spawn_egg",
       () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_VILLAGER, 7230309, 12163979, new Item.Properties()));
