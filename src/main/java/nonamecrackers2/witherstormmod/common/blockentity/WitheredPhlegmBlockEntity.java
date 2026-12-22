@@ -106,7 +106,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
 
    @Override
    public void startOpen(Player player) {
-      if (!this.remove && !player.isSpectator()) {
+      if (!this.isRemoved() && !player.isSpectator()) {
          this.openersCounter.incrementOpeners(player, this.getLevel(), this.getBlockPos(), this.getBlockState());
       }
    }
