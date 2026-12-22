@@ -258,7 +258,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return WitherBoss.createAttributes()
          .add(Attributes.MAX_HEALTH, 400.0)
          .add(Attributes.MOVEMENT_SPEED, 0.6)
-         .add(Attributes.FOLLOW_RANGE, 120.0)
+         .add(Attributes.FOLLOW_RANGE, 160.0)
+         .add(Attributes.FLYING_SPEED, 0.0)
          .add(Attributes.ARMOR, 8.0);
    }
 
@@ -592,11 +593,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
     */
    private void updateHeadTargets() {
       double range = getAttributeValue(Attributes.FOLLOW_RANGE);
-      // The original uses a separate HUNCHBACK_FOLLOW_RANGE attribute before phase 4.
-      // That custom attribute is not registered in this port yet, so use a conservative
-      // phase-specific fallback rather than the giant-form follow range.
+      // The original HUNCHBACK_FOLLOW_RANGE is 40 blocks before phase 4.
       if (getPhase() < 4) {
-         range = Math.min(range, 64.0);
+         range = Math.min(range, 40.0);
       }
 
       AABB searchArea = getPhase() >= 4
@@ -700,7 +699,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       double staticX = 75.0;
       double staticZ = segment == 1 ? 50.0 : -50.0;
       float angle = (yBodyRot + (float) (180 * (segment - 1))) * (float) (Math.PI / 180.0);
-      float offset = Mth.atan2((float) staticZ, (float) staticX);
+      float offset = (float) Mth.atan2(staticZ, staticX);
       return getX() + Mth.cos(angle + offset) * Math.sqrt(staticX * staticX + staticZ * staticZ);
    }
 
@@ -714,7 +713,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       double staticX = 75.0;
       double staticZ = segment == 1 ? 50.0 : -50.0;
       float angle = (yBodyRot + (float) (180 * (segment - 1))) * (float) (Math.PI / 180.0);
-      float offset = Mth.atan2((float) staticZ, (float) staticX);
+      float offset = (float) Mth.atan2(staticZ, staticX);
       return getZ() + Mth.sin(angle + offset) * Math.sqrt(staticX * staticX + staticZ * staticZ);
    }
 
