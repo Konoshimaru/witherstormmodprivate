@@ -99,7 +99,8 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity {
                   continue;
                }
                if (this.level.getBlockEntity(pos) instanceof SuperSupportBeaconBlockEntity support
-                     && support.isActive() && support.getColor() != null) {
+                     && support.isActive() && support.getColor() != null
+                     && origin.equals(support.getConnectedBeacon())) {
                   this.connected.putIfAbsent(support.getColor(), pos.immutable());
                }
             }
