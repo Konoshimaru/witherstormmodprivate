@@ -1,0 +1,201 @@
+package nonamecrackers2.witherstormmod.common.blockentity;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.HolderLookup;
+import nonamecrackers2.witherstormmod.common.block.WitheredPhlegmBlock;
+import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredPhlegmMenu;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
+
+public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity {
+   public static final int CONTAINER_SIZE = 25;
+   private static final double ITEM_PULL_RADIUS = 8.0D;
+   private NonNullList<net.minecraft.world.item.ItemStack> items =
+      NonNullList.withSize(CONTAINER_SIZE, net.minecraft.world.item.ItemStack.EMPTY);
+   private int storedExperience;
+
+   private final ContainerData dataAccess = new ContainerData() {
+      @Override
+      public void set(int slot, int value) {
+         if (slot == 0) {
+            WitheredPhlegmBlockEntity.this.storedExperience = Math.max(0, value);
+         }
+      }
+
+      @Override
+      public int getCount() {
+         return 1;
+      }
+
+      @Override
+      public int get(int slot) {
+         return slot == 0 ? WitheredPhlegmBlockEntity.this.storedExperience : 0;
+      }
+   };
+
+   private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
+      @Override
+      protected void openerCountChanged(Level level, BlockPos pos, BlockState state, int oldCount, int newCount) {
+      }
+
+      @Override
+      protected void onOpen(Level level, BlockPos pos, BlockState state) {
+         level.playSound(null, pos, WitherStormModSoundEvents.WITHERED_PHLEGM_BLOCK_OPEN.get(),
+            SoundSource.BLOCKS, 1.0F, 1.0F);
+      }
+
+      @Override
+      protected void onClose(Level level, BlockPos pos, BlockState state) {
+         level.playSound(null, pos, WitherStormModSoundEvents.WITHERED_PHLEGM_BLOCK_CLOSE.get(),
+            SoundSource.BLOCKS, 1.0F, 1.0F);
+      }
+
+      @Override
+      protected boolean isOwnContainer(Player player) {
+         return player.containerMenu instanceof WitheredPhlegmMenu menu && menu.getContainer() == WitheredPhlegmBlockEntity.this;
+      }
+   };
+
+   public WitheredPhlegmBlockEntity(BlockPos pos, BlockState state) {
+      super(WitherStormModBlockEntityTypes.WITHERED_PHLEGM.get(), pos, state);
+   }
+
+   @Override
+   public int getContainerSize() {
+      return CONTAINER_SIZE;
+   }
+
+   @Override
+   protected NonNullList<net.minecraft.world.item.ItemStack> getItems() {
+      return this.items;
+   }
+
+   @Override
+   protected void setItems(NonNullList<net.minecraft.world.item.ItemStack> items) {
+      this.items = items;
+   }
+
+   @Override
+   protected Component getDefaultName() {
+      return Component.translatable("container.witherstormmod.phlegm_block");
+   }
+
+   @Override
+   protected AbstractContainerMenu createMenu(int id, Inventory inventory) {
+      return new WitheredPhlegmMenu(id, inventory, this, this.dataAccess);
+   }
+
+   @Override
+   public void startOpen(Player player) {
+      if (!this.remove && !player.isSpectator()) {
+         this.openersCounter.incrementOpeners(player, this.getLevel(), this.getBlockPos(), this.getBlockState());
+      }
+   }
+
+   @Override
+   public void stopOpen(Player player) {
+      if (!this.remove && !player.isSpectator()) {
+         this.openersCounter.decrementOpeners(player, this.getLevel(), this.getBlockPos(), this.getBlockState());
+      }
+   }
+
+   @Override
+   protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+      super.loadAdditional(tag, registries);
+      this.items = NonNullList.withSize(this.getContainerSize(), net.minecraft.world.item.ItemStack.EMPTY);
+      if (!this.tryLoadLootTable(tag)) {
+         ContainerHelper.loadAllItems(tag, this.items, registries);
+      }
+      this.storedExperience = tag.getInt("StoredXp");
+   }
+
+   @Override
+   protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+      super.saveAdditional(tag, registries);
+      if (!this.trySaveLootTable(tag)) {
+         ContainerHelper.saveAllItems(tag, this.items, registries);
+      }
+      tag.putInt("StoredXp", this.storedExperience);
+   }
+
+   @Override
+   public void setChanged() {
+      super.setChanged();
+      if (this.level != null) {
+         this.level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), 3);
+      }
+   }
+
+   public int getStoredXp() {
+      return this.storedExperience;
+   }
+
+   public void setStoredXp(int experience) {
+      this.storedExperience = Math.max(0, experience);
+      this.setChanged();
+   }
+
+   public void recheckOpeners() {
+      if (!this.remove && this.level != null) {
+         this.openersCounter.recheckOpeners(this.level, this.getBlockPos(), this.getBlockState());
+      }
+   }
+
+   public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredPhlegmBlockEntity entity) {
+      if (state.getValue(WitheredPhlegmBlock.POWERED) || entity.isFull()) {
+         return;
+      }
+
+      AABB containerBounds = new AABB(pos, pos.offset(1, 1, 1));
+      Vec3 center = Vec3.atCenterOf(pos);
+
+      for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, containerBounds.inflate(ITEM_PULL_RADIUS))) {
+         if (!item.isAlive() || item.getItem().isEmpty()) {
+            continue;
+         }
+
+         Vec3 offset = center.subtract(item.position());
+         double distance = offset.length();
+         if (distance > ITEM_PULL_RADIUS) {
+            continue;
+         }
+
+         Vec3 pull = offset.normalize().scale(Math.max(1.0D - distance / ITEM_PULL_RADIUS, 0.1D));
+         Vec3 movement = item.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
+            .add(pull.multiply(1.0D, 0.2D, 1.0D));
+         item.setDeltaMovement(movement);
+         item.hasImpulse = true;
+         ((ServerChunkCache) level.getChunkSource()).broadcast(item, new ClientboundSetEntityMotionPacket(item));
+
+         if (item.getBoundingBox().intersects(containerBounds.inflate(0.5D))
+               && HopperBlockEntity.addItem(entity, item)) {
+            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1.0F, 1.0F);
+            if (entity.isFull()) {
+               break;
+            }
+         }
+      }
+   }
+}
