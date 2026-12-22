@@ -30,7 +30,7 @@ public class SuperBeaconBlock extends AbstractSuperBeaconBlock {
    @Override
    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
          Player player, BlockHitResult hit) {
-      if (level.getBlockEntity(pos) instanceof SuperBeaconBlockEntity beacon) {
+      if (!level.isClientSide && level.getBlockEntity(pos) instanceof SuperBeaconBlockEntity beacon) {
          beacon.cycleEffect();
       }
       return InteractionResult.sidedSuccess(level.isClientSide);
