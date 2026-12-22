@@ -11,6 +11,8 @@ public final class WitherStormModBlockTags {
    public static final TagKey<Block> GREEN_SUPPORT_BASE = tag("green_support_base");
    public static final TagKey<Block> GRAY_SUPPORT_BASE = tag("gray_support_base");
    public static final TagKey<Block> RED_SUPPORT_BASE = tag("red_support_base");
+   public static final TagKey<Block> MOB_STATUES = tag("mob_statues");
+   public static final TagKey<Block> BEACONS = tag("beacons");
 
    private static TagKey<Block> tag(String name) {
       return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("witherstormmod", name));
