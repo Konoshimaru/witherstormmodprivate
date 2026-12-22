@@ -468,6 +468,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          if (cluster == null) continue;
          cluster.populateWithRadius(center, radius);
          if (cluster.getBlockCount() == 0) continue;
+         cluster.setStormOwner(getUUID());
          // populateWithRadius removes the terrain immediately, so put it back if the entity
          // cannot be added to the world.
          if (!level().addFreshEntity(cluster)) {
@@ -520,6 +521,20 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    /** Testing aid: a creative player with the Command Block Book can push the storm one phase forward. */
+   @Override
+   public void remove(Entity.RemovalReason reason) {
+      // Do not release clusters when their owner is merely being saved for a chunk unload.
+      if (!level().isClientSide && reason != Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+         AABB searchBounds = getBoundingBox().inflate(128.0);
+         for (BlockClusterEntity cluster : level().getEntitiesOfClass(BlockClusterEntity.class, searchBounds)) {
+            if (cluster.isOwnedBy(getUUID())) {
+               cluster.releaseFromStorm();
+            }
+         }
+      }
+      super.remove(reason);
+   }
+
    @Override
    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
       ItemStack stack = player.getItemInHand(hand);
