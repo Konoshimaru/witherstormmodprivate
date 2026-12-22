@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.30 (adds the custom Wither Sickness health HUD using the original heart atlas, and restores stored XP rewards when Withered Phlegm is broken. Build and in-game tests remain pending).
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.31 (compiler compatibility fixes based on the owner's Gradle 1.21.1 log: corrected block codecs, renderer model typing, imports, attribute operation, attachment builder overload, screen background signature, AABB construction and target-manager NBT read placement. These source fixes still require a fresh Gradle build and in-game tests).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry
