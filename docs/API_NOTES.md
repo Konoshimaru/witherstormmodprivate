@@ -31,3 +31,8 @@
 
 ## Datapack/asset gotchas
 - A CubeListBuilder with ~28,000 `addBox` calls cannot be one Java method. Use `MassModelData` + the recorded `.txt` files.
+
+## NeoForge event hooks added during the port
+
+- `RegisterCommandsEvent` is fired on `NeoForge.EVENT_BUS`; an `@EventBusSubscriber` on the default game bus can register Brigadier commands through `getDispatcher()`.
+- `RenderLivingEvent.Post` is a client-side game-bus event and exposes the entity, renderer, pose stack, buffer source, packed light and partial tick. The renderer's posed model can be drawn with the 1.21.1 `renderToBuffer(PoseStack, VertexConsumer, int, int, int)` overload.
