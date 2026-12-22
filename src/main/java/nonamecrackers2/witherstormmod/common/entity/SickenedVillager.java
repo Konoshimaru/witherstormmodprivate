@@ -1,6 +1,5 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -27,7 +26,8 @@ public class SickenedVillager extends Villager implements WitherSickened {
          .add(Attributes.MAX_HEALTH, 28.0)
          .add(Attributes.MOVEMENT_SPEED, 0.28)
          .add(Attributes.FOLLOW_RANGE, 32.0)
-         .add(Attributes.ATTACK_DAMAGE, 3.0);
+         .add(Attributes.ATTACK_DAMAGE, 3.0)
+         .add(Attributes.FLYING_SPEED, 0.4);
    }
 
    @Override
@@ -38,23 +38,4 @@ public class SickenedVillager extends Villager implements WitherSickened {
       this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
    }
 
-   @Override
-   protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-      super.playStepSound(pos, state);
-   }
-
-   @Override
-   protected void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
-      super.addAdditionalSaveData(tag);
-   }
-
-   @Override
-   protected void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
-      super.readAdditionalSaveData(tag);
-   }
-
-   @Override
-   protected void dropCustomDeathLoot(net.minecraft.server.level.ServerLevel level, DamageSource source, boolean recentlyHit) {
-      super.dropCustomDeathLoot(level, source, recentlyHit);
-   }
 }
