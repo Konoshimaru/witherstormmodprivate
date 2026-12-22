@@ -1,0 +1,58 @@
+name: Temporary non-combat reference extraction
+
+on:
+  push:
+    branches:
+      - chatgpt/core-regression-fixes
+    paths:
+      - .github/workflows/reference-extract.yml
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract selected non-combat reference sources
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import fnmatch, os, zipfile
+          source = "reference/original-1.20.1-remapped-source.zip"
+          # Limit the extraction to non-combat subsystems needed for the port.
+          patterns = [
+              "*Sickened*.java", "*Sickening*.java", "*Infection*.java",
+              "*Infected*.java", "*WitherSickened*.java",
+              "*WitheredSymbiont*.java", "*WitherSymbiont*.java",
+              "*SuperBeacon*.java", "*SuperSupportBeacon*.java",
+              "*FireworkBundle*.java", "*WitheredPhlegm*.java",
+              "*TaintedStatue*.java", "*TaintedVein*.java",
+              "*Infection*.json", "*Sickness*.json"
+          ]
+          os.makedirs("extract", exist_ok=True)
+          selected = []
+          with zipfile.ZipFile(source) as archive:
+              for name in archive.namelist():
+                  if not name.lower().endswith((".java", ".json")):
+                      continue
+                  base = name.rsplit("/", 1)[-1]
+                  if any(fnmatch.fnmatch(base.lower(), p.lower()) for p in patterns):
+                      selected.append(name)
+              with zipfile.ZipFile("/tmp/reference-noncombat.zip", "w", zipfile.ZIP_DEFLATED) as out:
+                  for name in selected:
+                      out.writestr(name, archive.read(name))
+          with open("/tmp/reference-file-list.txt", "w") as f:
+              f.write("\n".join(selected))
+              f.write("\n")
+          print(f"Selected {len(selected)} non-combat source/data files.")
+          print("Categories: Sickened/infection, Withered Symbiont, tainted blocks, beacon/phlegm/firework blocks.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reference-noncombat
+          path: |
+            /tmp/reference-noncombat.zip
+            /tmp/reference-file-list.txt
+          retention-days: 1
