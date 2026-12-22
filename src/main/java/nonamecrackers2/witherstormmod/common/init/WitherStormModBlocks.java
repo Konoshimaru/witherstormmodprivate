@@ -156,17 +156,17 @@ public class WitherStormModBlocks {
       () -> new FireworkBundleBlock(Properties.of().strength(2.5F).sound(SoundType.GRASS)));
 
    public static final DeferredBlock<Block> TAINTED_ZOMBIE_SITTING = BLOCKS.register("tainted_zombie_sitting",
-      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.SLIME_BLOCK).strength(1.0F, 6.0F)));
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.SLIME_BLOCK).strength(1.0F, 6.0F), TaintedStatue.ZOMBIE_SITTING));
    public static final DeferredBlock<Block> TAINTED_ZOMBIE_WALL = BLOCKS.register("tainted_zombie_wall",
-      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.SLIME_BLOCK).strength(1.0F, 6.0F)));
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.SLIME_BLOCK).strength(1.0F, 6.0F), TaintedStatue.ZOMBIE_WALL));
    public static final DeferredBlock<Block> TAINTED_ZOMBIE_LYING = BLOCKS.register("tainted_zombie_lying",
-      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.SLIME_BLOCK).strength(1.0F, 6.0F)));
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.SLIME_BLOCK).strength(1.0F, 6.0F), TaintedStatue.ZOMBIE_LYING));
    public static final DeferredBlock<Block> TAINTED_BONE_PILE = BLOCKS.register("tainted_bone_pile",
-      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.BONE_BLOCK).strength(1.0F, 6.0F)));
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.BONE_BLOCK).strength(1.0F, 6.0F), TaintedStatue.BONE_PILE));
    public static final DeferredBlock<Block> TAINTED_SKELETON_WALL = BLOCKS.register("tainted_skeleton_wall",
-      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.BONE_BLOCK).strength(1.0F, 6.0F)));
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.BONE_BLOCK).strength(1.0F, 6.0F), TaintedStatue.SKELETON_WALL));
    public static final DeferredBlock<Block> TAINTED_SKULL_CEILING = BLOCKS.register("tainted_skull_ceiling",
-      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.BONE_BLOCK).strength(1.0F, 6.0F)));
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.BONE_BLOCK).strength(1.0F, 6.0F), TaintedStatue.SKULL_CEILING));
 
    public static final DeferredBlock<Block> TAINTED_FLESH_VEINS = BLOCKS.register("tainted_flesh_veins",
       () -> new TaintedVeinBlock(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.4F).sound(SoundType.SLIME_BLOCK)));
