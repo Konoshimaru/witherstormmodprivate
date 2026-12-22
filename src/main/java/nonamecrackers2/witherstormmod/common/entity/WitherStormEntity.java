@@ -111,7 +111,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       // Preserve consumption overflow. A manually forced evolution still starts at least at
       // the previous phase's threshold, matching the old Command Block Book testing behaviour.
       int previousConsumed = getConsumedEntities();
-      double previousMaxHealth = getMaxHealth();
       float previousHealth = getHealth();
 
       entityData.set(PHASE, phase);
@@ -120,12 +119,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       AttributeInstance maxHealth = getAttribute(Attributes.MAX_HEALTH);
       if (maxHealth != null) {
          maxHealth.setBaseValue(phase >= 4 ? 1024.0 : 400.0);
-         double newMaxHealth = getMaxHealth();
-         if (previousMaxHealth > 0.0) {
-            setHealth((float) (previousHealth / previousMaxHealth * newMaxHealth));
-         } else {
-            setHealth((float) newMaxHealth);
-         }
+         // The original mod increases the maximum at phase 4 without healing the Storm.
+         // Only clamp if a phase change ever lowers the maximum below its current health.
+         setHealth(Math.min(previousHealth, (float) getMaxHealth()));
       }
 
       Vec3 pos = position();
