@@ -133,9 +133,9 @@ public class WitherStormCommandBlockModel<T extends WitherStormEntity> extends A
 
    public static void setupHeadRotation(WitherStormEntity storm, ModelPart headModel, int head, float partialTick) {
       headModel.yRot = (
-            Mth.lerp(partialTick, storm.getHeadYRotO(head), storm.getHeadYRot(head)) - Mth.lerp(partialTick, storm.yBodyRotO, storm.yBodyRot)
-         )
-         * (float) (Math.PI / 180.0);
+            Mth.rotLerp(partialTick, storm.getHeadYRotO(head), storm.getHeadYRot(head))
+               - Mth.rotLerp(partialTick, storm.yBodyRotO, storm.yBodyRot)
+         ) * (float) (Math.PI / 180.0);
       headModel.xRot = Mth.lerp(partialTick, storm.getHeadXRotO(head), storm.getHeadXRot(head)) * (float) (Math.PI / 180.0);
    }
 }
