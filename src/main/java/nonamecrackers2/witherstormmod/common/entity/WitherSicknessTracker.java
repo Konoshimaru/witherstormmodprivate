@@ -53,12 +53,24 @@ public final class WitherSicknessTracker {
 
    private static void initialize(LivingEntity entity, CompoundTag tag) {
       boolean highImmunity = entity.getType().is(WitherStormModEntityTags.HIGH_IMMUNITY);
-      int proximity = (highImmunity ? 600 : 360) * 20;
-      int application = (highImmunity ? 720 : 410) * 20;
-      int cure = 480 * 20;
-      int proximityRange = 180 * 20;
-      int applicationRange = (highImmunity ? 300 : 140) * 20;
-      int cureRange = 180 * 20;
+      int proximity = (highImmunity
+         ? WitherStormModConfig.REQUIRED_PROXIMITY_SECONDS.get()
+         : WitherStormModConfig.LOW_IMMUNE_REQUIRED_PROXIMITY_SECONDS.get()) * 20;
+      int application = (highImmunity
+         ? WitherStormModConfig.APPLICATION_DELAY.get()
+         : WitherStormModConfig.LOW_IMMUNE_APPLICATION_DELAY.get()) * 20;
+      int cure = (highImmunity
+         ? WitherStormModConfig.CURE_DELAY.get()
+         : WitherStormModConfig.LOW_IMMUNE_CURE_DELAY.get()) * 20;
+      int proximityRange = (highImmunity
+         ? WitherStormModConfig.PROXIMITY_SECONDS_MODIFIER_MAX.get()
+         : WitherStormModConfig.LOW_IMMUNE_PROXIMITY_MODIFIER_MAX.get()) * 20;
+      int applicationRange = (highImmunity
+         ? WitherStormModConfig.APPLICATION_DELAY_MODIFIER_MAX.get()
+         : WitherStormModConfig.LOW_IMMUNE_APPLICATION_MODIFIER_MAX.get()) * 20;
+      int cureRange = (highImmunity
+         ? WitherStormModConfig.CURE_DELAY_MODIFIER_MAX.get()
+         : WitherStormModConfig.LOW_IMMUNE_CURE_DELAY_MODIFIER_MAX.get()) * 20;
 
       tag.putInt(REQUIRED_PROXIMITY, proximity);
       tag.putInt(APPLICATION_DELAY, application);
@@ -156,7 +168,7 @@ public final class WitherSicknessTracker {
             changed = true;
          }
 
-         if (delay >= applicationDelay(tag) && !tag.getBoolean(BEING_CURED)) {
+         if (WitherStormModConfig.WITHER_SICKNESS_ENABLED.get() && delay >= applicationDelay(tag) && !tag.getBoolean(BEING_CURED)) {
             MobEffectInstance effect = entity.getEffect(WitherStormModEffects.WITHER_SICKNESS);
             if (effect != null && effect.getDuration() < 7_200) {
                entity.addEffect(new MobEffectInstance(WitherStormModEffects.WITHER_SICKNESS,
@@ -205,7 +217,7 @@ public final class WitherSicknessTracker {
    }
 
    private static void applyInfection(LivingEntity entity, CompoundTag tag) {
-      if (tag.getBoolean(BEING_CURED) || immune(entity) || playerCannotBeInfected(entity)) {
+      if (!WitherStormModConfig.WITHER_SICKNESS_ENABLED.get() || tag.getBoolean(BEING_CURED) || immune(entity) || playerCannotBeInfected(entity)) {
          return;
       }
       int amplifier = infectionAmplifier(entity, tag);
