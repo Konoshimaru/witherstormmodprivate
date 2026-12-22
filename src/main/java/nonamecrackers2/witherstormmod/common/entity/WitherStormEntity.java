@@ -316,6 +316,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       float previousHealth = getHealth();
 
       entityData.set(PHASE, phase);
+      // The collision/render dimensions and flight altitude both change at phase boundaries.
+      cachedFlightHeight = Double.NaN;
+      nextFlightHeightCheck = 0;
       if (previousPhase < 4 && phase >= 4) {
          for (int head = 0; head < 3; head++) {
             requiredHeadHits[head] = 3 + random.nextInt(3);
