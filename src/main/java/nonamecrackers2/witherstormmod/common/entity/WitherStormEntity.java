@@ -208,6 +208,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       Vec3 pos = position();
       refreshDimensions();
       setPos(pos);
+      updateHeadParts();
    }
 
    public boolean evolve() {
@@ -227,6 +228,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.onSyncedDataUpdated(accessor);
       if (PHASE.equals(accessor)) {
          refreshDimensions();
+         if (this.headParts != null) {
+            updateHeadParts();
+         }
       }
    }
 
