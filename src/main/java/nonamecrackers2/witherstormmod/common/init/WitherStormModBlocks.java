@@ -144,8 +144,8 @@ public class WitherStormModBlocks {
       () -> new nonamecrackers2.witherstormmod.common.block.SuperTNTBlock(Properties.of().instabreak().sound(SoundType.GRASS)));
 
    // Remaining non-Storm content blocks from the original registry.
-   // The super beacon, phlegm, wire and bundle classes are currently base shells;
-   // their original block entities/menus/redstone logic are tracked separately in STATUS.md.
+   // Super beacons and Withered Phlegm have partial block-entity interactions;
+   // tainted dust reuses vanilla redstone-wire logic. The firework bundle remains a shell.
    public static final DeferredBlock<Block> FORMIDIBOMB = BLOCKS.register("formidibomb",
       () -> new FormidibombBlock(Properties.of().strength(0.8F).sound(SoundType.GRASS).lightLevel(state -> 7)));
    public static final DeferredBlock<Block> SUPER_BEACON = BLOCKS.register("super_beacon",
