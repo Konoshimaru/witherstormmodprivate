@@ -29,7 +29,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -413,6 +412,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          if (tickCount % 5 == 0) {
             updateHeadTargets();
          }
+         for (int head = 0; head < 3; head++) {
+            if (tractorBeamActive(head) && tickCount >= nextBeamClusterPickup[head]) {
+               nextBeamClusterPickup[head] = tickCount + getBeamClusterPickupInterval();
+               createClusterFromLook(head);
+            }
+         }
       }
       for (int i = 0; i < 3; i++) {
          headYRotO[i] = getHeadYRot(i);
@@ -554,12 +559,15 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    @Override
    protected void customServerAiStep() {
-      // WitherBoss.customServerAiStep performs vanilla skull attacks and block destruction.
-      // Replace it with Storm-specific boss-bar updates instead.
-      stormBossEvent.setProgress(getMaxHealth() <= 0.0F ? 0.0F : Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
+      // Keep the Storm-specific boss bar and invulnerability countdown, while restoring
+      // the Wither's passive health regeneration without its vanilla skull/block AI.
       if (getInvulnerableTicks() > 0) {
          setInvulnerableTicks(getInvulnerableTicks() - 1);
       }
+      if (!isDeadOrDying() && tickCount % 20 == 0 && getHealth() < getMaxHealth()) {
+         heal(1.0F);
+      }
+      stormBossEvent.setProgress(getMaxHealth() <= 0.0F ? 0.0F : Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
    }
 
    @Override
@@ -757,51 +765,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return off <= 4.0 * (distance + 30.0) * 0.014;
    }
 
-   /**
-    * Before phase 4 the original uses the individual head targets directly; the hunchback has
-    * no tractor-beam pickup system yet. Each head pulls only its own selected target.
-    */
-   private void pullHeadTargets() {
-      for (int head = 0; head < 3; head++) {
-         LivingEntity target = getHeadTarget(head);
-         if (target == null || !target.isAlive()) continue;
 
-         Vec3 headPos = getHeadPos(head);
-         Vec3 targetPos = target.position();
-         Vec3 toHead = headPos.subtract(targetPos);
-         double distance = toHead.length();
-         if (distance < 1.0E-4) continue;
-
-         // Players are pulled directly to the mouth. Mobs further away are attracted to
-         // the head's forward capture point rather than to the Storm body's centre.
-         Vec3 pullPoint = headPos;
-         double speed = 0.2 * Mth.clamp(distance, 0.1, 1.0);
-         Vec3 motion = pullPoint.subtract(targetPos).normalize().scale(speed);
-         target.setDeltaMovement(motion);
-         target.hurtMarked = true;
-         target.fallDistance = 0.0F;
-
-         AABB mouthBox = getHeadBoundingBox(head).inflate(0.5, 1.0, 0.5);
-         if (mouthBox.intersects(target.getBoundingBox()) && headBiteCooldown[head] <= 0) {
-            headBiteCooldown[head] = 10;
-            entityData.set(headMouthAccessor(head), 1.6F);
-            level().playSound(null, headPos.x, headPos.y, headPos.z,
-               WitherStormModSoundEvents.WITHER_STORM_BITE.get(), SoundSource.HOSTILE,
-               4.0F, 1.0F);
-            if (target instanceof Player player) {
-               player.hurt(WitherStormModDamageTypes.witherStormAttack(this),
-                  (float) getAttributeValue(Attributes.ATTACK_DAMAGE));
-               if (!player.isAlive()) addConsumed(1);
-            } else {
-               addConsumed(1);
-               heal(target.getMaxHealth() / 2.0F);
-               target.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
-            }
-         }
-      }
-   }
-
-   /** Pulls the target assigned to each active tractor-beam head. */
    private void tractorBeams() {
       Set<Integer> handledTargets = new HashSet<>();
       for (int head = 0; head < 3; head++) {
@@ -903,43 +867,46 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public void aiStep() {
       super.aiStep();
       if (level().isClientSide || !isAlive() || getInvulnerableTicks() > 0) return;
+
       applyStormFlightMovement();
+      spawnClusters();
+
       double radius = absorptionRadius();
       double radiusSqr = radius * radius;
+      // The body only absorbs items and block clusters. Living entities are pulled solely
+      // by an active tractor beam and one of its head-specific targets.
       List<Entity> nearby = level().getEntities(this, absorptionSearchBox(radius),
-         e -> (e instanceof ItemEntity || e instanceof BlockClusterEntity
-            || (getPhase() < 2 && e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof WitherBoss)))
+         e -> (e instanceof ItemEntity || e instanceof BlockClusterEntity)
             && isWithinAbsorptionRange(e, radiusSqr));
-      if (tickCount % 10 == 0) spawnClusters();
-      if (getPhase() < 2) {
-         pullHeadTargets();
-      } else {
-         // The original activates only the main-head beam in phases 2-3;
-         // phase 4 enables the three independent beams.
-         tractorBeams();
-      }
+
+      tractorBeams();
+
       if (tickCount % 20 == 0 && getChaseTarget() != null && random.nextInt(12) == 0) {
          stormSound(WitherStormModSoundEvents.WITHER_STORM_ROAR.get(), 4.0F, 10.0F);
       }
-      Vec3 center = position().add(0.0, getBbHeight() * 0.5, 0.0);
+
+      Vec3 center = absorptionCenter();
       double eatDistance = getBbWidth() * 0.5 + 2.5;
       for (Entity entity : nearby) {
          Vec3 delta = center.subtract(entity.position());
-         if (delta.length() < eatDistance) {
-            int amount = entity instanceof ItemEntity item ? item.getItem().getCount() : entity instanceof BlockClusterEntity cluster ? cluster.getBlockCount() : 1;
-            addConsumed(amount);
-            if (entity instanceof LivingEntity living) {
-               living.hurt(damageSources().mobAttack(this), Float.MAX_VALUE);
+         double distance = delta.length();
+         if (distance < eatDistance) {
+            if (entity instanceof ItemEntity item) {
+               addConsumed(item.getItem().getCount());
+               item.discard();
             } else if (entity instanceof BlockClusterEntity cluster) {
+               addConsumed(cluster.getBlockCount());
                cluster.consumeByStorm();
-            } else {
-               entity.discard();
             }
-         } else if (!(entity instanceof LivingEntity living && living.isDeadOrDying())) {
-            entity.setDeltaMovement(delta.normalize().scale(entity instanceof BlockClusterEntity ? 0.6 : 0.35));
+         } else if (distance > 1.0E-4) {
+            double speed = entity instanceof BlockClusterEntity cluster
+               ? Math.min(1.0, 0.125 + cluster.tickCount * 0.005)
+               : 0.5;
+            entity.setDeltaMovement(delta.scale(speed / distance));
             entity.hurtMarked = true;
          }
       }
+
       if (getConsumedEntities() >= getConsumptionAmountForPhase(getPhase())) {
          evolve();
       }
