@@ -48,6 +48,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModDamageTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
+import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.WitherStormUltimateTargetManager;
 
 /** Phase progression, multipart heads, per-head targeting, absorption and Storm-specific flight behaviour. */
 public class WitherStormEntity extends WitherBoss implements WitherStormBase {
@@ -87,6 +88,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final int[] headHits = new int[3];
    private final int[] requiredHeadHits = {3, 3, 3};
    private final WitherStormHeadPart[] headParts;
+   private final WitherStormUltimateTargetManager ultimateTargetManager;
    private double cachedFlightHeight = Double.NaN;
    private int nextFlightHeightCheck;
    private final ServerBossEvent stormBossEvent = createStormBossEvent();
@@ -147,6 +149,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    public WitherStormEntity(EntityType<? extends WitherStormEntity> type, Level level) {
       super(type, level);
+      this.ultimateTargetManager = new WitherStormUltimateTargetManager(this);
       this.headParts = new WitherStormHeadPart[] {
          new WitherStormHeadPart(this, 0),
          new WitherStormHeadPart(this, 1),
@@ -394,6 +397,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.tick();
       updateHeadParts();
       if (!level().isClientSide) {
+         ultimateTargetManager.tick();
          tickHeadInjuries();
          if (tickCount % 5 == 0) {
             updateHeadTargets();
@@ -672,6 +676,48 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return calculateHeadPosition(head);
    }
 
+   /** Current global target used by the long-range flight controller. */
+   public LivingEntity getUltimateTarget() {
+      return ultimateTargetManager.getUltimateTarget();
+   }
+
+   public Vec3 getUltimateTargetPos() {
+      return ultimateTargetManager.getUltimateTargetPos();
+   }
+
+   public void setUltimateTargetOverride(java.util.UUID target) {
+      ultimateTargetManager.setTargetOverride(target);
+   }
+
+   public void setUltimateBlockTarget(net.minecraft.core.BlockPos target) {
+      ultimateTargetManager.setBlockTargetOverride(target);
+   }
+
+   /** Original offsets for the two rear body segments, in world coordinates. */
+   public double getDesiredSegmentX(int segment) {
+      if (segment <= 0) return getX();
+      if (segment > 2) throw new IllegalArgumentException("Segment index must be 1 or 2");
+      double staticX = 75.0;
+      double staticZ = segment == 1 ? 50.0 : -50.0;
+      float angle = (yBodyRot + (float) (180 * (segment - 1))) * (float) (Math.PI / 180.0);
+      float offset = Mth.atan2((float) staticZ, (float) staticX);
+      return getX() + Mth.cos(angle + offset) * Math.sqrt(staticX * staticX + staticZ * staticZ);
+   }
+
+   public double getDesiredSegmentY(int segment) {
+      return getEyeY();
+   }
+
+   public double getDesiredSegmentZ(int segment) {
+      if (segment <= 0) return getZ();
+      if (segment > 2) throw new IllegalArgumentException("Segment index must be 1 or 2");
+      double staticX = 75.0;
+      double staticZ = segment == 1 ? 50.0 : -50.0;
+      float angle = (yBodyRot + (float) (180 * (segment - 1))) * (float) (Math.PI / 180.0);
+      float offset = Mth.atan2((float) staticZ, (float) staticX);
+      return getZ() + Mth.sin(angle + offset) * Math.sqrt(staticX * staticX + staticZ * staticZ);
+   }
+
    public Vec3 getHeadViewVector(int head) {
       float pitch = getHeadXRot(head) * (float) (Math.PI / 180.0);
       float yaw = -getHeadYRot(head) * (float) (Math.PI / 180.0);
@@ -884,20 +930,20 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    /**
-    * Phase 0-3 steering follows the original hunchback flight logic: maintain altitude above
-    * the local surface, close horizontally on the main head's target, and damp old momentum.
-    * Phase 4 uses a higher cruising altitude and slower steering until the original ultimate-
-    * target/segment managers are ported.
+    * Reimplementation of the original flight controller. Nearby hunchback targets have
+    * priority before phase 4; otherwise the Storm travels toward its independent global
+    * target. Vertical motion is based on the highest nearby surface, not a fixed world Y.
     */
    private void applyStormFlightMovement() {
       if (!isAlive() || isDeadOrPlayingDead() || getInvulnerableTicks() > 0) return;
 
       Vec3 velocity = getDeltaMovement().multiply(1.0, 0.6, 1.0);
-      boolean giant = getPhase() >= 4;
-      double flightOffset = giant ? 40.0 : 12.0;
+      boolean giant = getPhase() > 3;
+      double flightHeight = giant ? 40.0 : 10.0;
       double ascendSpeed = giant ? 0.005 : 0.02;
 
       if (tickCount >= nextFlightHeightCheck || Double.isNaN(cachedFlightHeight)) {
+         double yToStart = Math.min(level().getMaxBuildHeight() - 1.0, getBoundingBox().getCenter().y);
          int radius = Math.max(1, (int) (getBbWidth() * 1.5F));
          Heightmap.Types heightmap = giant
             ? Heightmap.Types.MOTION_BLOCKING_NO_LEAVES
@@ -906,15 +952,19 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
          for (int x = -radius; x < radius; x++) {
             for (int z = -radius; z < radius; z++) {
-               BlockPos samplePos = new BlockPos(x + getBlockX(), getBlockY(), z + getBlockZ());
+               int sampleX = x + getBlockX();
+               int sampleZ = z + getBlockZ();
+               BlockPos samplePos = new BlockPos(sampleX, getBlockY(), sampleZ);
                if (!level().isLoaded(samplePos)) continue;
-               int surface = level().getHeight(heightmap, samplePos.getX(), samplePos.getZ());
+
+               int surface = level().getHeight(heightmap, sampleX, sampleZ);
+               surface = (int) Math.min(surface, yToStart);
                highest = Math.max(highest, surface);
             }
          }
 
          if (Double.isInfinite(highest)) highest = getBlockY();
-         cachedFlightHeight = highest + flightOffset;
+         cachedFlightHeight = highest + flightHeight;
          nextFlightHeightCheck = tickCount + 20;
       }
 
@@ -924,28 +974,33 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
 
       LivingEntity mainTarget = getHeadTarget(0);
-      if (mainTarget != null) {
+      if (mainTarget != null && !giant) {
          Vec3 toTarget = new Vec3(mainTarget.getX() - getX(), 0.0, mainTarget.getZ() - getZ());
-         double distance = toTarget.horizontalDistance();
-         if (!giant && distance > 20.0) {
+         if (toTarget.horizontalDistance() > 20.0) {
             Vec3 direction = toTarget.normalize();
             velocity = velocity.add(
                direction.x * 0.3 - velocity.x * 0.6,
                0.0,
                direction.z * 0.3 - velocity.z * 0.6
             );
-         } else if (giant && distance > 80.0) {
-            Vec3 direction = toTarget.normalize();
-            velocity = velocity.add(
-               direction.x * 0.12 - velocity.x * 0.6,
-               0.0,
-               direction.z * 0.12 - velocity.z * 0.6
-            );
-         } else {
-            velocity = new Vec3(velocity.x * 0.4, velocity.y, velocity.z * 0.4);
          }
       } else {
-         velocity = new Vec3(velocity.x * 0.4, velocity.y, velocity.z * 0.4);
+         Vec3 ultimateTarget = getUltimateTargetPos();
+         if (ultimateTarget != null) {
+            Vec3 toTarget = new Vec3(ultimateTarget.x - getX(), 0.0, ultimateTarget.z - getZ());
+            double minimumDistanceSqr = giant ? 6000.0 : 12000.0;
+            if (toTarget.lengthSqr() > minimumDistanceSqr) {
+               Vec3 direction = toTarget.normalize();
+               double speed = giant
+                  ? getAttributeValue(Attributes.FLYING_SPEED) + Math.min(0.25, position().distanceTo(ultimateTarget) * 0.001)
+                  : 0.05;
+               velocity = velocity.add(
+                  direction.x * speed - velocity.x * 0.6,
+                  0.0,
+                  direction.z * speed - velocity.z * 0.6
+               );
+            }
+         }
       }
 
       if (velocity.horizontalDistanceSqr() > 0.05) {
@@ -993,6 +1048,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.addAdditionalSaveData(tag);
       tag.putInt("Phase", getPhase());
       tag.putInt("ConsumedEntities", getConsumedEntities());
+      ultimateTargetManager.save(tag);
       for (int head = 0; head < 3; head++) {
          tag.putInt("HeadInjury" + head, entityData.get(headInjuryAccessor(head)));
          tag.putInt("HeadHits" + head, headHits[head]);
@@ -1016,6 +1072,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          }
       }
       super.readAdditionalSaveData(tag);
+      ultimateTargetManager.read(tag);
       if (tag.contains("ConsumedEntities")) {
          entityData.set(CONSUMED, Math.max(0, tag.getInt("ConsumedEntities")));
       }
