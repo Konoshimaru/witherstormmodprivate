@@ -3,8 +3,8 @@
   "values": [
     "#minecraft:dirt",
     "#c:stone",
-    "#c:gravel",
-    "#c:sand",
+    "minecraft:gravel",
+    "#minecraft:sand",
     "#minecraft:terracotta",
     "minecraft:dirt_path"
   ]

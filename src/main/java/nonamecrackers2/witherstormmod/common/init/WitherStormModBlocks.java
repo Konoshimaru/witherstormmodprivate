@@ -175,13 +175,13 @@ public class WitherStormModBlocks {
          .sound(SoundType.SLIME_BLOCK).lightLevel(state -> 4).emissiveRendering((state, level, pos) -> true)));
 
    public static final DeferredBlock<Block> TAINTED_SIGN = BLOCKS.register("tainted_sign",
-      () -> new StandingSignBlock(TAINTED, Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollission()));
+      () -> new TaintedSignBlocks.Standing(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollission(), TAINTED));
    public static final DeferredBlock<Block> TAINTED_WALL_SIGN = BLOCKS.register("tainted_wall_sign",
-      () -> new WallSignBlock(TAINTED, Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollission()));
+      () -> new TaintedSignBlocks.Wall(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollission(), TAINTED));
    public static final DeferredBlock<Block> TAINTED_HANGING_SIGN = BLOCKS.register("tainted_hanging_sign",
-      () -> new CeilingHangingSignBlock(TAINTED, Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollission()));
+      () -> new TaintedHangingSignBlocks.Ceiling(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollission(), TAINTED));
    public static final DeferredBlock<Block> TAINTED_WALL_HANGING_SIGN = BLOCKS.register("tainted_wall_hanging_sign",
-      () -> new WallHangingSignBlock(TAINTED, Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollission()));
+      () -> new TaintedHangingSignBlocks.Wall(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollission(), TAINTED));
 
    public static final DeferredBlock<Block> TAINTED_DUST_BLOCK = BLOCKS.register("tainted_dust_block",
       () -> new ColoredFallingBlock(new ColorRGBA(10708917), Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.5F).sound(SoundType.SAND)));

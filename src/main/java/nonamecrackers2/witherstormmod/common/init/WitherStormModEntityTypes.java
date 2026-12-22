@@ -69,7 +69,7 @@ public class WitherStormModEntityTypes {
    public static final DeferredHolder<EntityType<?>, EntityType<SickenedSnowGolem>> SICKENED_SNOW_GOLEM = ENTITIES.register("sickened_snow_golem",
       () -> EntityType.Builder.<SickenedSnowGolem>of(SickenedSnowGolem::new, MobCategory.MONSTER).sized(0.7F, 1.9F).clientTrackingRange(10).build("sickened_snow_golem"));
    public static final DeferredHolder<EntityType<?>, EntityType<SickenedGoat>> SICKENED_GOAT = ENTITIES.register("sickened_goat",
-      () -> EntityType.Builder.<SickenedGoat>of(SickenedGoat::new, MobCategory.CREATURE).sized(0.9F, 1.3F).clientTrackingRange(10).build("sickened_goat"));
+      () -> EntityType.Builder.<SickenedGoat>of(SickenedGoat::new, MobCategory.MONSTER).sized(0.9F, 1.3F).clientTrackingRange(10).build("sickened_goat"));
    public static final DeferredHolder<EntityType<?>, EntityType<WitherStormEntity>> WITHER_STORM = ENTITIES.register("wither_storm",
       () -> EntityType.Builder.<WitherStormEntity>of(WitherStormEntity::new, MobCategory.MONSTER).sized(0.9F, 3.5F).fireImmune().clientTrackingRange(10).build("wither_storm"));
    public static final DeferredHolder<EntityType<?>, EntityType<BlockClusterEntity>> BLOCK_CLUSTER = ENTITIES.register("block_cluster",

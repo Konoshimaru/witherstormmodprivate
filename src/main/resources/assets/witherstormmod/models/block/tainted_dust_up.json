@@ -11,16 +11,16 @@
             "to": [ 16, 16, 0.25 ],
             "shade": false,
             "faces": {
-                "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#line", "tintindex": 0, "forge_data": {"block_light": 15} },
-                "north": { "uv": [ 16, 0, 0, 16 ], "texture": "#line", "tintindex": 0, "forge_data": {"block_light": 15} }
+                "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#line", "tintindex": 0, "neoforge_data": {"block_light": 15} },
+                "north": { "uv": [ 16, 0, 0, 16 ], "texture": "#line", "tintindex": 0, "neoforge_data": {"block_light": 15} }
             }
         },
         {   "from": [ 0, 0, 0.25 ],
             "to": [ 16, 16, 0.25 ],
             "shade": false,
             "faces": {
-                "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#overlay", "forge_data": {"block_light": 15} },
-                "north": { "uv": [ 16, 0, 0, 16 ], "texture": "#overlay", "forge_data": {"block_light": 15} }
+                "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#overlay", "neoforge_data": {"block_light": 15} },
+                "north": { "uv": [ 16, 0, 0, 16 ], "texture": "#overlay", "neoforge_data": {"block_light": 15} }
             }
         }
     ]

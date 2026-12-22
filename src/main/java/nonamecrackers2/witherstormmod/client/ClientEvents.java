@@ -15,6 +15,9 @@ import nonamecrackers2.witherstormmod.client.SickenedGoatRenderer;
 
 import net.minecraft.client.model.GoatModel;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.renderer.blockentity.SignRenderer;
+import net.minecraft.client.renderer.blockentity.HangingSignRenderer;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -33,6 +36,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModMenuTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormCommandBlockModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchbackModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchback1_1Model;
@@ -81,7 +85,11 @@ public class ClientEvents {
 
    @SubscribeEvent
    public static void setupClient(FMLClientSetupEvent event) {
-      event.enqueueWork(() -> Sheets.addWoodType(WitherStormModBlocks.TAINTED));
+      event.enqueueWork(() -> {
+         Sheets.addWoodType(WitherStormModBlocks.TAINTED);
+         BlockEntityRenderers.register(WitherStormModBlockEntityTypes.TAINTED_SIGN.get(), SignRenderer::new);
+         BlockEntityRenderers.register(WitherStormModBlockEntityTypes.TAINTED_HANGING_SIGN.get(), HangingSignRenderer::new);
+      });
    }
 
    @SubscribeEvent

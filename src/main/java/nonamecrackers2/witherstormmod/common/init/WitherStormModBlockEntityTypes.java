@@ -7,6 +7,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.common.blockentity.WitheredPhlegmBlockEntity;
 import nonamecrackers2.witherstormmod.common.blockentity.SuperBeaconBlockEntity;
 import nonamecrackers2.witherstormmod.common.blockentity.SuperSupportBeaconBlockEntity;
+import nonamecrackers2.witherstormmod.common.blockentity.TaintedSignBlockEntity;
+import nonamecrackers2.witherstormmod.common.blockentity.TaintedHangingSignBlockEntity;
 
 public final class WitherStormModBlockEntityTypes {
    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
@@ -26,6 +28,16 @@ public final class WitherStormModBlockEntityTypes {
       BLOCK_ENTITIES.register("super_support_beacon",
          () -> BlockEntityType.Builder.of(SuperSupportBeaconBlockEntity::new,
             WitherStormModBlocks.SUPER_SUPPORT_BEACON.get()).build(null));
+
+   public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TaintedSignBlockEntity>> TAINTED_SIGN =
+      BLOCK_ENTITIES.register("tainted_sign",
+         () -> BlockEntityType.Builder.of(TaintedSignBlockEntity::new,
+            WitherStormModBlocks.TAINTED_SIGN.get(), WitherStormModBlocks.TAINTED_WALL_SIGN.get()).build(null));
+
+   public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TaintedHangingSignBlockEntity>> TAINTED_HANGING_SIGN =
+      BLOCK_ENTITIES.register("tainted_hanging_sign",
+         () -> BlockEntityType.Builder.of(TaintedHangingSignBlockEntity::new,
+            WitherStormModBlocks.TAINTED_HANGING_SIGN.get(), WitherStormModBlocks.TAINTED_WALL_HANGING_SIGN.get()).build(null));
 
    private WitherStormModBlockEntityTypes() {
    }

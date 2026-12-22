@@ -7,7 +7,7 @@
     "minecraft:clay",
     "minecraft:dirt_path",
     "#minecraft:needs_diamond_tool",
-    "#c:gravel",
+    "minecraft:gravel",
     "#c:stone",
     "#minecraft:sand",
     "minecraft:red_sandstone",
