@@ -243,6 +243,47 @@ public final class WitherSicknessTracker {
       entity.syncData(WitherStormModAttachments.WITHER_SICKNESS_TRACKER);
    }
 
+   /** Starts infection progression directly, as used by the original admin command. */
+   public static boolean beginInfection(LivingEntity entity) {
+      if (entity.level().isClientSide || immune(entity)) {
+         return false;
+      }
+      CompoundTag tag = data(entity);
+      if (tag.getBoolean(INFECTED)) {
+         return false;
+      }
+      beginInfection(tag);
+      entity.syncData(WitherStormModAttachments.WITHER_SICKNESS_TRACKER);
+      return true;
+   }
+
+   /** Re-rolls the three exposure/application/cure modifiers using the configured immunity profile. */
+   public static boolean randomizeModifiers(LivingEntity entity) {
+      if (entity.level().isClientSide || immune(entity)) {
+         return false;
+      }
+      CompoundTag tag = data(entity);
+      initialize(entity, tag);
+      entity.syncData(WitherStormModAttachments.WITHER_SICKNESS_TRACKER);
+      return true;
+   }
+
+   public static int getDelayTicks(LivingEntity entity) {
+      return data(entity).getInt(DELAY_TICKS);
+   }
+
+   public static int getApplicationDelay(LivingEntity entity) {
+      return applicationDelay(data(entity));
+   }
+
+   public static int getCureDelay(LivingEntity entity) {
+      return cureDelay(data(entity));
+   }
+
+   public static int getCureDelayTicks(LivingEntity entity) {
+      return data(entity).getInt(CURE_TICKS);
+   }
+
    public static boolean beginCure(LivingEntity entity) {
       if (entity.level().isClientSide || immune(entity)) {
          return false;
