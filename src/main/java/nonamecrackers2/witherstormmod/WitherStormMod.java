@@ -26,6 +26,8 @@ public class WitherStormMod {
       WitherStormModAttachments.ATTACHMENTS.register(modBus);
       WitherStormModEffects.EFFECTS.register(modBus);
       WitherStormModEntityTypes.ENTITIES.register(modBus);
+      WitherStormModBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
+      WitherStormModMenuTypes.MENU_TYPES.register(modBus);
       modBus.addListener((EntityAttributeCreationEvent event) -> {
          event.put(WitherStormModEntityTypes.SICKENED_ZOMBIE.get(), SickenedZombie.createSickenedAttributes().build());
          event.put(WitherStormModEntityTypes.SICKENED_SKELETON.get(), SickenedSkeleton.createSickenedAttributes().build());
