@@ -3,7 +3,10 @@ package nonamecrackers2.witherstormmod.common.entity;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -22,6 +25,15 @@ import net.minecraft.world.level.block.state.BlockState;
  * the entity's centre and synced as one compound tag (packed positions plus block state ids).
  */
 public class BlockClusterEntity extends Entity {
+   private static final TagKey<Block> WITHER_STORM_BLOCK_BLACKLIST = TagKey.create(
+      Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm_block_blacklist")
+   );
+   private static final TagKey<Block> WITHER_STORM_SMALL_CLUSTER_BLACKLIST = TagKey.create(
+      Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm_small_cluster_blacklist")
+   );
+   private static final TagKey<Block> BLOCK_CLUSTERS_CANNOT_PLACE = TagKey.create(
+      Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("witherstormmod", "block_clusters_cannot_place")
+   );
    private static final EntityDataAccessor<CompoundTag> BLOCKS = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.COMPOUND_TAG);
    private static final int MAX_LIFETIME = 2400;
    private Map<BlockPos, BlockState> blocks = new HashMap<>();
@@ -71,7 +83,9 @@ public class BlockClusterEntity extends Entity {
                // Preserve waterlogged solid blocks as part of the stored BlockState.
                // Standalone water/lava blocks are excluded because this cluster renderer
                // does not render free fluid volumes.
-               if (state.isAir() || state.hasBlockEntity() || state.getBlock() instanceof LiquidBlock
+               if (state.isAir() || state.is(WITHER_STORM_BLOCK_BLACKLIST)
+                     || (radius <= 2.0F && state.is(WITHER_STORM_SMALL_CLUSTER_BLACKLIST))
+                     || state.hasBlockEntity() || state.getBlock() instanceof LiquidBlock
                      || state.getDestroySpeed(level(), pos) < 0.0F) continue;
                taken.put(new BlockPos(x, y, z), state);
             }
@@ -148,6 +162,7 @@ public class BlockClusterEntity extends Entity {
          BlockPos target = hasOrigin ? origin.offset(relative) : blockPosition();
          BlockState state = entry.getValue();
          boolean restored = hasOrigin
+            && !state.is(BLOCK_CLUSTERS_CANNOT_PLACE)
             && level().getBlockState(target).isAir()
             && level().setBlock(target, state, 3);
 
