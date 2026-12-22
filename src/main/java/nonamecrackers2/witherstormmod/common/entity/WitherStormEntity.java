@@ -160,6 +160,26 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return Math.min(80.0, 12.0 + getConsumedEntities() * 0.00445);
    }
 
+   private Vec3 absorptionCenter() {
+      return position().add(0.0, getBbHeight() * 0.5, 0.0);
+   }
+
+   private AABB absorptionSearchBox(double radius) {
+      Vec3 center = absorptionCenter();
+      return new AABB(
+         center.x - radius, center.y - radius, center.z - radius,
+         center.x + radius, center.y + radius, center.z + radius
+      );
+   }
+
+   private boolean isWithinAbsorptionRange(Entity entity, double radiusSqr) {
+      Vec3 targetCenter = entity.position();
+      if (entity instanceof LivingEntity living) {
+         targetCenter = targetCenter.add(0.0, living.getBbHeight() * 0.5, 0.0);
+      }
+      return absorptionCenter().distanceToSqr(targetCenter) <= radiusSqr;
+   }
+
    @Override
    public void tick() {
       super.tick();
@@ -251,8 +271,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       double rangeSqr = range * range;
       List<LivingEntity> candidates = new ArrayList<>(level().getEntitiesOfClass(
          LivingEntity.class,
-         getBoundingBox().inflate(range),
-         entity -> isPullTarget(entity) && entity.distanceToSqr(this) <= rangeSqr
+         absorptionSearchBox(range),
+         entity -> isPullTarget(entity) && isWithinAbsorptionRange(entity, rangeSqr)
       ));
       candidates.sort(Comparator.<LivingEntity>comparingInt(e -> e instanceof Player ? 0 : 1)
          .thenComparingDouble(e -> e.distanceToSqr(this)));
@@ -324,8 +344,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       double rangeSqr = range * range;
       List<LivingEntity> candidates = level().getEntitiesOfClass(
          LivingEntity.class,
-         getBoundingBox().inflate(range),
-         entity -> isPullTarget(entity) && entity.distanceToSqr(this) <= rangeSqr
+         absorptionSearchBox(range),
+         entity -> isPullTarget(entity) && isWithinAbsorptionRange(entity, rangeSqr)
       );
       for (int head = 0; head < 3; head++) {
          boolean pulling = false;
@@ -389,7 +409,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private void spawnClusters() {
       if (!level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
       double range = Math.min(absorptionRadius(), 40.0);
-      int alive = level().getEntitiesOfClass(BlockClusterEntity.class, getBoundingBox().inflate(range + 20.0)).size();
+      int alive = level().getEntitiesOfClass(BlockClusterEntity.class, absorptionSearchBox(range + 20.0)).size();
       if (alive >= (getPhase() > 3 ? 40 : 14)) return;
       float radius = Math.min(1.5F + getPhase() * 0.5F, 3.0F);
       int tries = getPhase() > 3 ? 3 : 1;
@@ -421,10 +441,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (level().isClientSide || !isAlive() || getInvulnerableTicks() > 0) return;
       double radius = absorptionRadius();
       double radiusSqr = radius * radius;
-      List<Entity> nearby = level().getEntities(this, getBoundingBox().inflate(radius),
+      List<Entity> nearby = level().getEntities(this, absorptionSearchBox(radius),
          e -> (e instanceof ItemEntity || e instanceof BlockClusterEntity
             || (getPhase() < 2 && e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof WitherBoss)))
-            && e.distanceToSqr(this) <= radiusSqr);
+            && isWithinAbsorptionRange(e, radiusSqr));
       if (tickCount % 10 == 0) spawnClusters();
       if (getPhase() >= 2) tractorBeams();
       if (tickCount % 20 == 0 && getChaseTarget() != null && random.nextInt(12) == 0) {
