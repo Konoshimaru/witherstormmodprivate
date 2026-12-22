@@ -29,6 +29,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.WitherSkull;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
@@ -87,6 +89,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final int[] headBiteCooldown = new int[3];
    private final int[] headHits = new int[3];
    private final int[] requiredHeadHits = {3, 3, 3};
+   private final int[] nextBeamClusterPickup = new int[3];
+   private int nextClusterPickupTick;
    private final WitherStormHeadPart[] headParts;
    private final WitherStormUltimateTargetManager ultimateTargetManager;
    private double cachedFlightHeight = Double.NaN;
@@ -204,7 +208,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          WitherStormHeadPart part = this.headParts[i];
          part.refreshDimensions();
          Vec3 position = this.calculateHeadPosition(i);
-         part.setPos(position.x, position.y, position.z);
+         // The original per-head AABBs are centred on the computed head position.
+         // Entity#setPos uses the bottom of the part's box, so subtract the half-height.
+         double halfHeight = getPhase() >= 4 ? 3.0 : 0.5;
+         part.setPos(position.x, position.y - halfHeight, position.z);
       }
    }
 
@@ -238,7 +245,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
       double bodyYaw = Math.toRadians(yBodyRot + 180.0F);
       double bodyYaw90 = Math.toRadians(yBodyRot + 270.0F);
-      double bodyPitch = Math.toRadians(-270.0);
+      double bodyPitch = Math.toRadians(-(xBodyRot + 270.0F));
       double xYawOffset = Math.cos(bodyYaw) * offsetX;
       double zYawOffset = Math.sin(bodyYaw) * offsetX;
       double offsetAngle = Math.atan2(offsetZ, offsetY);
@@ -408,8 +415,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          }
       }
       for (int i = 0; i < 3; i++) {
-         headYRotO[i] = entityData.get(headYawAccessor(i));
-         headXRotO[i] = entityData.get(headPitchAccessor(i));
+         headYRotO[i] = getHeadYRot(i);
+         headXRotO[i] = getHeadXRot(i);
          mouthO[i] = entityData.get(headMouthAccessor(i));
          if (level().isClientSide) continue;
 
@@ -426,10 +433,17 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          }
 
          float speed = getPhase() >= 4 ? 1.0F : 4.0F + i;
-         float yaw = Mth.approachDegrees(entityData.get(headYawAccessor(i)), wantYaw, speed);
-         float pitch = Mth.approach(entityData.get(headPitchAccessor(i)),
-            Mth.clamp(wantPitch, -70.0F, 70.0F), speed);
+         float currentYaw = i == 0 ? yHeadRot : entityData.get(headYawAccessor(i));
+         float currentPitch = i == 0 ? getXRot() : entityData.get(headPitchAccessor(i));
+         float yaw = Mth.approachDegrees(currentYaw, wantYaw, speed);
+         float pitch = Mth.approach(currentPitch, Mth.clamp(wantPitch, -70.0F, 70.0F), speed);
          float mouth = Mth.approach(entityData.get(headMouthAccessor(i)), open ? 1.6F : 0.0F, 0.2F);
+         // The original main head uses the Wither's native head rotations; only heads 1 and 2
+         // maintain independent rotation values.
+         if (i == 0) {
+            setYHeadRot(yaw);
+            setXRot(pitch);
+         }
          entityData.set(headYawAccessor(i), yaw);
          entityData.set(headPitchAccessor(i), pitch);
          entityData.set(headMouthAccessor(i), mouth);
@@ -840,12 +854,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override public float getMouthAnimation(int head, float pt) { return Mth.lerp(pt, mouthO[head], entityData.get(headMouthAccessor(head))); }
    @Override public float getBrokenJawAnimation(int head, float pt) { return 0.0F; }
    @Override public float getTentacleAnimation(float pt) { return tickCount + pt; }
-   @Override public float getHeadYRot(int head) { return entityData.get(headYawAccessor(head)); }
-   @Override public float getHeadYRotO(int head) { return headYRotO[head]; }
-   @Override public float getHeadXRot(int head) { return entityData.get(headPitchAccessor(head)); }
-   @Override public float getHeadXRotO(int head) { return headXRotO[head]; }
-   @Override public float getXBodyRot() { return 0.0F; }
-   @Override public float getXBodyRotO() { return 0.0F; }
+   @Override public float getHeadYRot(int head) { return head == 0 ? yHeadRot : entityData.get(headYawAccessor(head)); }
+   @Override public float getHeadYRotO(int head) { return head == 0 ? yHeadRotO : headYRotO[head]; }
+   @Override public float getHeadXRot(int head) { return head == 0 ? getXRot() : entityData.get(headPitchAccessor(head)); }
+   @Override public float getHeadXRotO(int head) { return head == 0 ? xRotO : headXRotO[head]; }
+   @Override public float getXBodyRot() { return xBodyRot; }
+   @Override public float getXBodyRotO() { return xBodyRotO; }
    @Override public boolean areOtherHeadsDisabled() { return getPhase() == 6 && getConsumedEntities() <= getSubPhaseRequirement(6); }
 
    public static int getSubPhaseRequirement(int phase) {
@@ -1010,7 +1024,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * (180.0 / Math.PI)) - 90.0F;
          setYRot(yaw);
          setYBodyRot(yaw);
-         setYHeadRot(yaw);
       }
       setDeltaMovement(velocity);
    }
