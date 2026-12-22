@@ -1,5 +1,18 @@
 package nonamecrackers2.witherstormmod.client;
 
+import nonamecrackers2.witherstormmod.client.SickenedVillagerRenderer;
+import nonamecrackers2.witherstormmod.client.SickenedPhantomRenderer;
+import nonamecrackers2.witherstormmod.client.SickenedParrotRenderer;
+import nonamecrackers2.witherstormmod.client.SickenedWolfRenderer;
+import nonamecrackers2.witherstormmod.client.SickenedCatRenderer;
+import nonamecrackers2.witherstormmod.client.SickenedMushroomCowRenderer;
+import nonamecrackers2.witherstormmod.client.SickenedBeeRenderer;
+import nonamecrackers2.witherstormmod.client.SickenedPillagerRenderer;
+import nonamecrackers2.witherstormmod.client.SickenedVindicatorRenderer;
+import nonamecrackers2.witherstormmod.client.SickenedIronGolemRenderer;
+import nonamecrackers2.witherstormmod.client.SickenedSnowGolemRenderer;
+import nonamecrackers2.witherstormmod.client.SickenedGoatRenderer;
+
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -94,18 +107,18 @@ public class ClientEvents {
       event.registerEntityRenderer(WitherStormModEntityTypes.SICKENED_COW.get(), SickenedCowRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.SICKENED_PIG.get(), SickenedPigRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.SICKENED_CHICKEN.get(), SickenedChickenRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_VILLAGER.get(), net.minecraft.client.renderer.entity.VillagerRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_PHANTOM.get(), net.minecraft.client.renderer.entity.PhantomRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_PARROT.get(), net.minecraft.client.renderer.entity.ParrotRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_WOLF.get(), net.minecraft.client.renderer.entity.WolfRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_CAT.get(), net.minecraft.client.renderer.entity.CatRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_MUSHROOM_COW.get(), net.minecraft.client.renderer.entity.MushroomCowRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_BEE.get(), net.minecraft.client.renderer.entity.BeeRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_PILLAGER.get(), net.minecraft.client.renderer.entity.PillagerRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_VINDICATOR.get(), net.minecraft.client.renderer.entity.VindicatorRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_VILLAGER.get(), SickenedVillagerRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_PHANTOM.get(), SickenedPhantomRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_PARROT.get(), SickenedParrotRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_WOLF.get(), SickenedWolfRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_CAT.get(), SickenedCatRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_MUSHROOM_COW.get(), SickenedMushroomCowRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_BEE.get(), SickenedBeeRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_PILLAGER.get(), SickenedPillagerRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_VINDICATOR.get(), SickenedVindicatorRenderer::new);
       registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_IRON_GOLEM.get(), net.minecraft.client.renderer.entity.IronGolemRenderer::new);
       registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_SNOW_GOLEM.get(), net.minecraft.client.renderer.entity.SnowGolemRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_GOAT.get(), net.minecraft.client.renderer.entity.GoatRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_GOAT.get(), SickenedGoatRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.BLOCK_CLUSTER.get(), BlockClusterRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.SUPER_TNT.get(), net.minecraft.client.renderer.entity.TntRenderer::new);
