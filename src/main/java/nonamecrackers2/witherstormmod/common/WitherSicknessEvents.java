@@ -1,0 +1,69 @@
+package nonamecrackers2.witherstormmod.common;
+
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import nonamecrackers2.witherstormmod.common.entity.WitherSicknessTracker;
+import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
+
+@EventBusSubscriber(modid = "witherstormmod")
+public final class WitherSicknessEvents {
+   private static final double EXPOSURE_RADIUS = 128.0D;
+
+   private WitherSicknessEvents() {
+   }
+
+   @SubscribeEvent
+   public static void onLivingTick(EntityTickEvent.Post event) {
+      if (!(event.getEntity() instanceof LivingEntity living) || living.level().isClientSide
+            || !living.isAlive() || WitherSicknessTracker.isImmune(living)) {
+         return;
+      }
+
+      boolean nearStorm = living.level().getEntitiesOfClass(
+            WitherStormEntity.class,
+            living.getBoundingBox().inflate(EXPOSURE_RADIUS),
+            storm -> storm.getPhase() > 1
+               && storm.distanceToSqr(living) <= EXPOSURE_RADIUS * EXPOSURE_RADIUS)
+         .stream().findAny().isPresent();
+
+      WitherSicknessTracker.tick(living, nearStorm);
+   }
+
+   /** A Storm acquiring a target counts as a sickness exposure contact. */
+   @SubscribeEvent
+   public static void onStormTarget(LivingChangeTargetEvent event) {
+      if (event.getEntity() instanceof WitherStormEntity
+            && event.getNewAboutToBeSetTarget() instanceof LivingEntity target) {
+         WitherSicknessTracker.countContact(target);
+      }
+   }
+
+   /** Golden Apple Stew starts the gradual cure for an infected living entity. */
+   @SubscribeEvent
+   public static void onCureInteract(PlayerInteractEvent.EntityInteract event) {
+      if (!(event.getTarget() instanceof LivingEntity target)
+            || !(event.getEntity() instanceof Player player)
+            || !event.getItemStack().is(WitherStormModItems.GOLDEN_APPLE_STEW.get())
+            || !WitherSicknessTracker.beginCure(target)) {
+         return;
+      }
+
+      if (!target.level().isClientSide && !player.getAbilities().instabuild) {
+         ItemStack stack = event.getItemStack();
+         stack.shrink(1);
+         player.getInventory().add(new ItemStack(Items.BOWL));
+      }
+
+      event.setCancellationResult(InteractionResult.sidedSuccess(target.level().isClientSide));
+      event.setCanceled(true);
+   }
+}
