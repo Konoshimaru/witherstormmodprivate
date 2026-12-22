@@ -660,7 +660,13 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                if (candidate.getBoundingBox().getSize() <= 0.5 && random.nextInt(4) != 0) continue;
 
                double distance = candidate.position().distanceToSqr(headPosition);
-               if (distance < nearestDistance) {
+               // In the early phases, the Storm should visibly acknowledge a nearby player
+               // instead of becoming distracted by a closer passive mob.
+               boolean candidateIsPlayer = candidate instanceof Player;
+               boolean nearestIsPlayer = nearest instanceof Player;
+               if (nearest == null
+                     || (candidateIsPlayer && !nearestIsPlayer)
+                     || (candidateIsPlayer == nearestIsPlayer && distance < nearestDistance)) {
                   nearestDistance = distance;
                   nearest = candidate;
                }
