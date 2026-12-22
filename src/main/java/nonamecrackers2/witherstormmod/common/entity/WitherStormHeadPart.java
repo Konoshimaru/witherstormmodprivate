@@ -5,7 +5,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.neoforged.neoforge.entity.PartEntity;
 
 /**
