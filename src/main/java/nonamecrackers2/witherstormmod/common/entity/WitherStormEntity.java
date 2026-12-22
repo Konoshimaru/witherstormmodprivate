@@ -14,6 +14,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -459,6 +460,81 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (level().isClientSide) {
          nonamecrackers2.witherstormmod.client.StormLoopSound.start(this);
       }
+   }
+
+   // ---- Attacks (0.0.8 add-on): wither skulls from the main head in phases 1-3, plus the flaming "super shot".
+   private final int[] nextHeadUpdate = new int[3];
+   private final int[] idleHeadUpdates = new int[3];
+   private final int[] nextRoarTick = new int[3];
+
+   private int attackingHeads() {
+      return getPhase() >= 4 ? (areOtherHeadsDisabled() ? 1 : 3) : 1;
+   }
+
+   private void headAttacks() {
+      if (getPhase() < 1 || isDeadOrDying() || getInvulnerableTicks() > 0) return;
+      for (int head = 0; head < attackingHeads(); head++) {
+         if (isHeadInjured(head)) continue;
+         LivingEntity target = getHeadTarget(head);
+         boolean beam = tractorBeamActive(head);
+         boolean smallPhase = getPhase() < 4;
+         boolean canShootSkulls = smallPhase ? head == 0 : !beam;
+         boolean canShootFlaming = smallPhase ? head == 0 : beam;
+         if (tickCount >= nextHeadUpdate[head]) {
+            nextHeadUpdate[head] = tickCount + (smallPhase ? 40 + random.nextInt(20) : 1200 + random.nextInt(120));
+            if (target != null && target.isAlive()) {
+               if (canShootSkulls) {
+                  shootWitherSkull(head, target.getX(), target.getY() + target.getEyeHeight() * 0.5, target.getZ(), head == 0 && random.nextFloat() < 0.001F);
+               }
+               idleHeadUpdates[head] = 0;
+            } else if (canShootSkulls && ++idleHeadUpdates[head] > 15) {
+               Vec3 pos = getHeadPos(head);
+               shootWitherSkull(head, pos.x + Mth.nextDouble(random, -10.0, 10.0), pos.y + Mth.nextDouble(random, -5.0, 5.0), pos.z + Mth.nextDouble(random, -10.0, 10.0), true);
+               idleHeadUpdates[head] = 0;
+            }
+         }
+         if (nextRoarTick[head] == 0) {
+            nextRoarTick[head] = tickCount + 200 + random.nextInt(200);
+         }
+         if (tickCount > nextRoarTick[head]) {
+            if (canShootFlaming && target != null && target.isAlive()) {
+               Vec3 view = getHeadViewVector(head);
+               spawnFlamingWitherSkull(head, view.x, view.y, view.z);
+               entityData.set(headMouthAccessor(head), 1.6F);
+            }
+            stormSound(WitherStormModSoundEvents.WITHER_STORM_ROAR.get(), 4.0F, 10.0F);
+            nextRoarTick[head] = tickCount + (20 + random.nextInt(31)) * 20;
+         }
+      }
+   }
+
+   public void shootWitherSkull(int head, double x, double y, double z, boolean dangerous) {
+      if (!isSilent()) {
+         level().levelEvent(null, 1024, blockPosition(), 0);
+      }
+      Vec3 pos = getHeadPos(head);
+      WitherSkull skull = new WitherSkull(level(), this, new Vec3(x - pos.x, y - pos.y, z - pos.z));
+      skull.setOwner(this);
+      skull.setDangerous(dangerous);
+      skull.setPos(pos.x, pos.y, pos.z);
+      level().addFreshEntity(skull);
+   }
+
+   /** The super shot: direction is the head's view vector; speed modifier is the original config default (1.0). */
+   public void spawnFlamingWitherSkull(int head, double dx, double dy, double dz) {
+      level().playSound(null, getX(), getY(), getZ(), WitherStormModSoundEvents.WITHER_STORM_SHOOT.get(), SoundSource.HOSTILE, Math.max(5.0F, (getPhase() >= 4 ? 10.0F : 4.0F) * 2.0F - 5.0F), 1.0F);
+      Vec3 pos = getHeadPos(head);
+      FlamingWitherSkullEntity skull = new FlamingWitherSkullEntity(level(), this, dx, dy, dz);
+      skull.setOwner(this);
+      skull.setPos(pos.x, pos.y, pos.z);
+      level().addFreshEntity(skull);
+   }
+
+   /** Called by the Formidibomb explosion. */
+   public void onFormidibombed() {
+      if (isDeadOrDying()) return;
+      hurt(WitherStormModDamageTypes.source(level().registryAccess(), WitherStormModDamageTypes.FORMIDIBOMB), 100.0F);
+      stormSound(WitherStormModSoundEvents.WITHER_STORM_HURT.get(), 6.0F, 12.0F);
    }
 
    public LivingEntity getChaseTarget() {
@@ -1018,11 +1094,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             || (e instanceof BlockClusterEntity cluster && cluster.isOwnedBy(getUUID())));
 
       tractorBeams();
+      headAttacks();
 
 
-      if (tickCount % 20 == 0 && getChaseTarget() != null && random.nextInt(12) == 0) {
-         stormSound(WitherStormModSoundEvents.WITHER_STORM_ROAR.get(), 4.0F, 10.0F);
-      }
 
       Vec3 center = absorptionCenter();
       double eatDistance = getBbWidth() * 0.5 + 2.5;

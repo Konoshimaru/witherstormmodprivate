@@ -46,6 +46,7 @@ import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.i
 
 @EventBusSubscriber(modid = "witherstormmod", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientEvents {
+   public static final ModelLayerLocation FLAMING_SKULL = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "flaming_wither_skull"), "main");
    public static final ModelLayerLocation P0 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase0");
    public static final ModelLayerLocation P1 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase1");
    public static final ModelLayerLocation P1_1 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase1_1");
@@ -89,6 +90,7 @@ public class ClientEvents {
       event.registerLayerDefinition(P6_5, WitherStormIntermediateEvolvedDevourerModel::createLayerDefinition);
       event.registerLayerDefinition(P7, WitherStormEvolvedDevourerModel::createLayerDefinition);
       event.registerLayerDefinition(PD, WitherStormDismantledModel::createLayerDefinition);
+      event.registerLayerDefinition(FLAMING_SKULL, FlamingWitherSkullRenderer::createLayerDefinition);
    }
 
    @SuppressWarnings({"rawtypes", "unchecked"})
@@ -122,5 +124,7 @@ public class ClientEvents {
       event.registerEntityRenderer(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.BLOCK_CLUSTER.get(), BlockClusterRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.SUPER_TNT.get(), net.minecraft.client.renderer.entity.TntRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.FLAMING_WITHER_SKULL.get(), FlamingWitherSkullRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.FORMIDIBOMB.get(), net.minecraft.client.renderer.entity.TntRenderer::new);
    }
 }
