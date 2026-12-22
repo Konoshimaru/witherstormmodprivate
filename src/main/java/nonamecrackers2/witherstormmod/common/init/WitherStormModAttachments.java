@@ -14,7 +14,7 @@ public final class WitherStormModAttachments {
 
    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> WITHER_SICKNESS_TRACKER =
       ATTACHMENTS.register("wither_sickness_tracker", () ->
-         AttachmentType.builder(CompoundTag::new)
+         AttachmentType.<CompoundTag>builder(() -> new CompoundTag())
             .serialize(CompoundTag.CODEC)
             .copyOnDeath()
             .sync(ByteBufCodecs.COMPOUND_TAG)
