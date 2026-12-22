@@ -174,7 +174,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
          return;
       }
 
-      AABB containerBounds = new AABB(pos, pos.offset(1, 1, 1));
+      AABB containerBounds = new AABB(pos);
       Vec3 center = Vec3.atCenterOf(pos);
 
       for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, containerBounds.inflate(ITEM_PULL_RADIUS))) {
