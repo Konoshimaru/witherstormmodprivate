@@ -116,8 +116,8 @@ public class ClientEvents {
       registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_BEE.get(), SickenedBeeRenderer::new);
       registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_PILLAGER.get(), SickenedPillagerRenderer::new);
       registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_VINDICATOR.get(), SickenedVindicatorRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_IRON_GOLEM.get(), net.minecraft.client.renderer.entity.IronGolemRenderer::new);
-      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_SNOW_GOLEM.get(), net.minecraft.client.renderer.entity.SnowGolemRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_IRON_GOLEM.get(), SickenedIronGolemRenderer::new);
+      registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_SNOW_GOLEM.get(), SickenedSnowGolemRenderer::new);
       registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_GOAT.get(), SickenedGoatRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.BLOCK_CLUSTER.get(), BlockClusterRenderer::new);
