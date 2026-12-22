@@ -35,17 +35,19 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
 
       SuperBeaconBlockEntity.Color nextColor = this.findBaseColor();
       BlockPos nextBeacon = this.findNearbyBeacon();
-      boolean nextActive = nextColor != null && nextBeacon != null
-         && this.level.getBlockEntity(nextBeacon) instanceof SuperBeaconBlockEntity beacon
-         && beacon.getBeaconLevel() > 0;
+      int nextBeaconLevel = 0;
+      if (nextBeacon != null
+            && this.level.getBlockEntity(nextBeacon) instanceof SuperBeaconBlockEntity beacon) {
+         nextBeaconLevel = beacon.getBeaconLevel();
+      }
+      boolean nextActive = nextColor != null && nextBeaconLevel > 0;
 
       if (nextColor != this.color || !java.util.Objects.equals(nextBeacon, this.connectedBeacon)
-            || nextActive != this.isActive) {
+            || nextActive != this.isActive || nextBeaconLevel != this.beaconLevel) {
          this.color = nextColor;
          this.connectedBeacon = nextBeacon;
          this.isActive = nextActive;
-         this.beaconLevel = nextActive && this.level.getBlockEntity(nextBeacon) instanceof SuperBeaconBlockEntity beacon
-            ? beacon.getBeaconLevel() : 0;
+         this.beaconLevel = nextBeaconLevel;
          if (this.effect != null && !this.getValidEffects().contains(this.effect)) {
             this.effect = null;
          }
@@ -109,7 +111,7 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       for (ServerPlayer player : level.players()) {
          double dx = player.getX() - center.x;
          double dz = player.getZ() - center.z;
-         if (dx * dx + dz * dz > 128.0D * 128.0D) {
+         if (player.distanceToSqr(center) > 128.0D * 128.0D) {
             continue;
          }
          float playerAngle = (float) (Mth.atan2(dx, dz) * (180.0 / Math.PI));
