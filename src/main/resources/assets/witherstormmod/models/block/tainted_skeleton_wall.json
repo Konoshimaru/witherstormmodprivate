@@ -30,7 +30,7 @@
 			"shade": false,
 			"rotation": {"angle": 22.5, "axis": "z", "origin": [8, 28, 15]},
 			"faces": {
-				"north": {"uv": [5, 6, 3, 7.5], "rotation": 270, "texture": "#1", "forge_data": {"block_light": 15}}
+				"north": {"uv": [5, 6, 3, 7.5], "rotation": 270, "texture": "#1", "neoforge_data": {"block_light": 15}}
 			}
 		},
 		{
