@@ -174,7 +174,16 @@ public class WitherStormRenderer extends WitherBossRenderer {
 
    @Override
    public boolean shouldRender(WitherBoss boss, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
-      return true;
+      if (boss instanceof WitherStormEntity entity) {
+         // The body is covered by its refreshed entity dimensions. Tractor beams can extend
+         // well beyond it, so expand the frustum bounds only while at least one beam is active.
+         for (int head = 0; head < 3; head++) {
+            if (entity.tractorBeamActive(head)) {
+               return frustum.isVisible(entity.getBoundingBox().inflate(165.0));
+            }
+         }
+      }
+      return super.shouldRender(boss, frustum, x, y, z);
    }
 
    @Override
