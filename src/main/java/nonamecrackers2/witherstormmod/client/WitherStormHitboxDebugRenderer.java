@@ -20,7 +20,7 @@ import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
  * The vanilla EntityRenderDispatcher only draws the parent entity's box; NeoForge
  * PartEntity children are not iterated by that debug renderer.
  */
-@EventBusSubscriber(modid = "witherstormmod", bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@EventBusSubscriber(modid = "witherstormmod", value = Dist.CLIENT)
 public final class WitherStormHitboxDebugRenderer {
    private WitherStormHitboxDebugRenderer() {
    }
