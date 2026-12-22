@@ -8,10 +8,12 @@ import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import nonamecrackers2.witherstormmod.common.entity.WitherSicknessTracker;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEffects;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 
 @EventBusSubscriber(modid = "witherstormmod")
@@ -41,9 +43,17 @@ public final class WitherSicknessEvents {
    /** A Storm acquiring a target counts as a sickness exposure contact. */
    @SubscribeEvent
    public static void onStormTarget(LivingChangeTargetEvent event) {
-      if (event.getEntity() instanceof WitherStormEntity
+      if (event.getEntity() instanceof WitherStormEntity storm && storm.getPhase() > 1
             && event.getNewAboutToBeSetTarget() instanceof LivingEntity target) {
          WitherSicknessTracker.countContact(target);
+      }
+   }
+
+   @SubscribeEvent
+   public static void onEffectApplicable(MobEffectEvent.Applicable event) {
+      if (event.getEffectInstance().is(WitherStormModEffects.WITHER_SICKNESS)
+            && WitherSicknessTracker.isImmune(event.getEntity())) {
+         event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
       }
    }
 
