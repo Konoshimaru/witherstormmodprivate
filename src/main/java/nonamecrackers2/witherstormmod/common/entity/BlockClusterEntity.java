@@ -2,6 +2,7 @@ package nonamecrackers2.witherstormmod.common.entity;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -39,6 +40,7 @@ public class BlockClusterEntity extends Entity {
    private Map<BlockPos, BlockState> blocks = new HashMap<>();
    private BlockPos origin = BlockPos.ZERO;
    private boolean hasOrigin;
+   private UUID stormOwner;
 
    public BlockClusterEntity(EntityType<? extends BlockClusterEntity> type, Level level) {
       super(type, level);
@@ -56,6 +58,24 @@ public class BlockClusterEntity extends Entity {
 
    public int getBlockCount() {
       return blocks.size();
+   }
+
+   public void setStormOwner(UUID owner) {
+      stormOwner = owner;
+   }
+
+   public boolean isOwnedBy(UUID owner) {
+      return stormOwner != null && stormOwner.equals(owner);
+   }
+
+   /** Releases this cluster when its owning Storm is removed. */
+   public void releaseFromStorm() {
+      if (level().isClientSide) return;
+      stormOwner = null;
+      if (restoreToOrigin()) {
+         discard();
+      }
+      // If the origin is unloaded, the normal lifetime path will retry once it is available.
    }
 
    /** Removes this cluster because the Storm has successfully absorbed its contents. */
@@ -215,6 +235,7 @@ public class BlockClusterEntity extends Entity {
       if (hasOrigin) {
          origin = BlockPos.of(tag.getLong("Origin"));
       }
+      stormOwner = tag.hasUUID("StormOwner") ? tag.getUUID("StormOwner") : null;
       if (tag.contains("Blocks")) {
          setBlocks(decode(tag.getCompound("Blocks")));
       }
@@ -225,6 +246,9 @@ public class BlockClusterEntity extends Entity {
       tag.put("Blocks", entityData.get(BLOCKS));
       if (hasOrigin) {
          tag.putLong("Origin", origin.asLong());
+      }
+      if (stormOwner != null) {
+         tag.putUUID("StormOwner", stormOwner);
       }
    }
 }
