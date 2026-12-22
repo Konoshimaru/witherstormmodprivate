@@ -759,6 +759,62 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
 
+   /**
+    * Shared result for beam-assisted and close-range contact bites.
+    * Only count a creature as consumed when damage is accepted and actually kills it.
+    */
+   private void performHeadBite(int head, LivingEntity target, int cooldown) {
+      if (headBiteCooldown[head] > 0 || !target.isAlive()) return;
+
+      headBiteCooldown[head] = cooldown;
+      Vec3 headPos = getHeadPos(head);
+      entityData.set(headMouthAccessor(head), 1.6F);
+      level().playSound(null, headPos.x, headPos.y, headPos.z,
+         WitherStormModSoundEvents.WITHER_STORM_BITE.get(),
+         SoundSource.HOSTILE, 10.0F, 1.0F);
+
+      if (target instanceof Player player) {
+         boolean damaged = player.hurt(WitherStormModDamageTypes.witherStormAttack(this), 30.0F);
+         if (damaged && !player.isAlive()) {
+            addConsumed(1);
+         }
+      } else {
+         boolean damaged = target.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
+         if (damaged && !target.isAlive()) {
+            addConsumed(1);
+            heal(target.getMaxHealth() / 2.0F);
+         }
+      }
+   }
+
+   /**
+    * Phases 0-1 do not have an active tractor beam. They can still use a close-range
+    * contact bite when a tracked creature approaches the head. This supplements, but
+    * does not replace, the original ranged-attack cycle that remains unported.
+    */
+   private void tickCloseRangeBites() {
+      if (getPhase() >= 2 || isDeadOrPlayingDead()) return;
+
+      for (int head = 0; head < 3; head++) {
+         LivingEntity target = getHeadTarget(head);
+         if (target == null || headBiteCooldown[head] > 0 || !target.isAlive()) continue;
+
+         Vec3 headPos = getHeadPos(head);
+         Vec3 toTarget = target.getBoundingBox().getCenter().subtract(headPos);
+         double distanceSqr = toTarget.lengthSqr();
+         if (distanceSqr < 1.0E-4 || distanceSqr > 9.0) continue;
+
+         Vec3 direction = toTarget.normalize();
+         if (getHeadViewVector(head).normalize().dot(direction) < 0.35) continue;
+         if (!canHeadSee(head, target)) continue;
+
+         AABB mouth = getHeadBoundingBox(head).inflate(1.25, 1.0, 1.25);
+         if (mouth.intersects(target.getBoundingBox())) {
+            performHeadBite(head, target, 25);
+         }
+      }
+   }
+
    private void tractorBeams() {
       Set<Integer> handledTargets = new HashSet<>();
       for (int head = 0; head < 3; head++) {
@@ -790,20 +846,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          target.fallDistance = 0.0F;
 
          AABB mouthBox = getHeadBoundingBox(head).inflate(0.5, 1.0, 0.5);
-         if (mouthBox.intersects(target.getBoundingBox()) && headBiteCooldown[head] <= 0) {
-            headBiteCooldown[head] = 10;
-            entityData.set(headMouthAccessor(head), 1.6F);
-            level().playSound(null, headPos.x, headPos.y, headPos.z,
-               WitherStormModSoundEvents.WITHER_STORM_BITE.get(),
-               SoundSource.HOSTILE, 10.0F, 1.0F);
-            if (target instanceof Player player) {
-               player.hurt(WitherStormModDamageTypes.witherStormAttack(this), 30.0F);
-               if (!player.isAlive()) addConsumed(1);
-            } else {
-               addConsumed(1);
-               heal(target.getMaxHealth() / 2.0F);
-               target.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
-            }
+         if (mouthBox.intersects(target.getBoundingBox())) {
+            performHeadBite(head, target, 10);
          }
       }
    }
@@ -995,6 +1039,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             || (e instanceof BlockClusterEntity cluster && cluster.isOwnedBy(getUUID())));
 
       tractorBeams();
+       tickCloseRangeBites();
 
       if (tickCount % 20 == 0 && getChaseTarget() != null && random.nextInt(12) == 0) {
          stormSound(WitherStormModSoundEvents.WITHER_STORM_ROAR.get(), 4.0F, 10.0F);
