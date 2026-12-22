@@ -30,6 +30,6 @@ Version in `gradle.properties` is the source of truth. Last updated for 0.0.14 (
 ## Next steps (suggested order)
 1. Build 0.0.14 with JDK 21. Test phase 3 -> 4 health scaling, overflow and exact threshold; confirm vanilla Wither attacks/block destruction are absent and the custom boss bar tracks health.
 2. Test cluster extraction tags, cluster restoration and Storm-owned cluster release as previously listed in this checklist.
-3. Build 0.0.14 and test global target persistence/selection, long-range flight, phase 0-4 altitude and steering, and the original segment offsets; build/gameplay validation is still required.
+3. With the 0.0.14 build, test global target persistence/selection, long-range flight, phase 0-4 altitude and steering, and the original segment offsets; gameplay validation is still required.
 4. Test the three independent head hitboxes in phases 0-3 and phase 4, including head-target selection, main-head beam behaviour in phases 2-3, all three head rotations on a second client, head-specific bites, phase-4 beams, individual head injury and recovery after 720 ticks. Confirm the visible head centres align with their collision parts and beam origins.
 5. Test phases 4-7 and model offsets/scale. Then continue the full original target manager, segment/tentacle/splitting systems, block-cluster nature/weighting rules and beam distractions. Continue with the remaining blocks/items/mobs and infection tracker.
