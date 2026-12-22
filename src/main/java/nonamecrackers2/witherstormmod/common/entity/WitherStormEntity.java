@@ -2,7 +2,9 @@ package nonamecrackers2.witherstormmod.common.entity;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -93,9 +95,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.defineSynchedData(builder);
       builder.define(PHASE, 0);
       builder.define(CONSUMED, 0);
-      builder.define(HEAD_TARGET_A, 0);
-      builder.define(HEAD_TARGET_B, 0);
-      builder.define(HEAD_TARGET_C, 0);
+      builder.define(HEAD_TARGET_A, -1);
+      builder.define(HEAD_TARGET_B, -1);
+      builder.define(HEAD_TARGET_C, -1);
    }
 
    public int getPhase() {
@@ -322,7 +324,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       // converge on the same last candidate.
       for (int i = 0; i < 3; i++) {
          LivingEntity target = i < candidates.size() ? candidates.get(i) : null;
-         entityData.set(headTargetAccessor(i), target == null ? 0 : target.getId());
+         entityData.set(headTargetAccessor(i), target == null ? -1 : target.getId());
       }
    }
 
@@ -388,6 +390,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          absorptionSearchBox(range),
          entity -> isPullTarget(entity) && isWithinAbsorptionRange(entity, rangeSqr)
       );
+      Set<Integer> handledTargets = new HashSet<>();
       for (int head = 0; head < 3; head++) {
          boolean pulling = false;
          if (!tractorBeamActive(head)) {
@@ -397,9 +400,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          Vec3 headPos = getHeadPos(head);
          AABB mouthBox = new AABB(headPos.x - 2.0, headPos.y - 4.0, headPos.z - 2.0, headPos.x + 2.0, headPos.y + 2.0, headPos.z + 2.0);
          for (LivingEntity target : candidates) {
-            if (!target.isAlive() || !insideBeam(target, head)) continue;
+            if (!target.isAlive() || handledTargets.contains(target.getId()) || !insideBeam(target, head)) continue;
             boolean seen = level().clip(new ClipContext(headPos, target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
             if (!seen) continue;
+            handledTargets.add(target.getId());
             pulling = true;
             if (!beamLocked[head]) {
                beamLocked[head] = true;
