@@ -743,9 +743,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    public Vec3 getHeadViewVector(int head) {
-      float pitch = getHeadXRot(head) * (float) (Math.PI / 180.0);
-      float yaw = -getHeadYRot(head) * (float) (Math.PI / 180.0);
-      return new Vec3(Mth.sin(yaw) * Mth.cos(pitch), -Mth.sin(pitch), Mth.cos(yaw) * Mth.cos(pitch));
+      // Use Minecraft's own rotation-to-view conversion. The previous hand-written
+      // vector omitted the engine's yaw convention, so beam and terrain raycasts pointed
+      // in the opposite horizontal direction from the rendered head.
+      return calculateViewVector(getHeadXRot(head), getHeadYRot(head));
    }
 
    /** Where a beam ends: the full length, or the first block in the way. */
