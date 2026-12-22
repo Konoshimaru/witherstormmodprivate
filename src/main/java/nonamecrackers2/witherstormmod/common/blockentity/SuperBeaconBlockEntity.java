@@ -7,15 +7,11 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -90,7 +86,8 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity {
          if (!(this.level.getBlockEntity(pos) instanceof SuperSupportBeaconBlockEntity support)) {
             return true;
          }
-         return support.isRemoved() || !support.isActive() || support.getColor() != entry.getKey();
+         return support.isRemoved() || !support.isActive() || support.getColor() != entry.getKey()
+            || !this.getBlockPos().equals(support.getConnectedBeacon());
       });
 
       BlockPos origin = this.getBlockPos();
@@ -158,7 +155,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity {
    }
 
    public enum Color {
-      AQUA(255, 255, 255),
+      AQUA(5, 255, 255),
       GREEN(26, 255, 0),
       GRAY(255, 255, 255),
       RED(240, 39, 7);
