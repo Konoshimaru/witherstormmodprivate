@@ -722,6 +722,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    @Override
    public void aiStep() {
+      if (!level().isClientSide) {
+         applyStormFlightMovement();
+      }
       super.aiStep();
       if (level().isClientSide || !isAlive() || getInvulnerableTicks() > 0) return;
       double radius = absorptionRadius();
@@ -757,6 +760,76 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (getConsumedEntities() >= getConsumptionAmountForPhase(getPhase())) {
          evolve();
       }
+   }
+
+   /**
+    * Phase 0-3 steering follows the original hunchback flight logic: maintain altitude above
+    * the local surface, close horizontally on the main head's target, and damp old momentum.
+    * Phase 4 uses a higher cruising altitude and slower steering until the original ultimate-
+    * target/segment managers are ported.
+    */
+   private void applyStormFlightMovement() {
+      if (!isAlive() || isDeadOrPlayingDead() || getInvulnerableTicks() > 0) return;
+
+      Vec3 velocity = getDeltaMovement().multiply(1.0, 0.6, 1.0);
+      boolean giant = getPhase() >= 4;
+      double flightOffset = giant ? 40.0 : 12.0;
+      double ascendSpeed = giant ? 0.005 : 0.02;
+
+      if (tickCount >= nextFlightHeightCheck || Double.isNaN(cachedFlightHeight)) {
+         int radius = Math.max(1, (int) (getBbWidth() * 1.5F));
+         double yToStart = Math.min(level().getMaxBuildHeight() - 1.0, getBoundingBox().getCenter().y);
+         Heightmap.Types heightmap = giant
+            ? Heightmap.Types.MOTION_BLOCKING_NO_LEAVES
+            : Heightmap.Types.WORLD_SURFACE;
+         double highest = Double.NEGATIVE_INFINITY;
+
+         for (int x = -radius; x < radius; x++) {
+            for (int z = -radius; z < radius; z++) {
+               int surface = level().getHeight(heightmap, x + getBlockX(), z + getBlockZ());
+               highest = Math.max(highest, Math.min(surface, yToStart));
+            }
+         }
+
+         if (Double.isInfinite(highest)) highest = getBlockY();
+         cachedFlightHeight = highest + flightOffset;
+         nextFlightHeightCheck = tickCount + 20;
+      }
+
+      double desiredY = cachedFlightHeight;
+      if (getY() < desiredY || (!isPowered() && getY() < desiredY + 5.0)) {
+         velocity = new Vec3(velocity.x, (desiredY - getY()) * ascendSpeed, velocity.z);
+      }
+
+      LivingEntity mainTarget = getHeadTarget(0);
+      if (mainTarget != null) {
+         Vec3 toTarget = new Vec3(mainTarget.getX() - getX(), 0.0, mainTarget.getZ() - getZ());
+         double distance = toTarget.horizontalDistance();
+         if (!giant && distance > 20.0) {
+            Vec3 direction = toTarget.normalize();
+            velocity = velocity.add(
+               direction.x * 0.3 - velocity.x * 0.6,
+               0.0,
+               direction.z * 0.3 - velocity.z * 0.6
+            );
+         } else if (giant && distance > 80.0) {
+            Vec3 direction = toTarget.normalize();
+            velocity = velocity.add(
+               direction.x * 0.12 - velocity.x * 0.6,
+               0.0,
+               direction.z * 0.12 - velocity.z * 0.6
+            );
+         } else {
+            velocity = new Vec3(velocity.x * 0.4, velocity.y, velocity.z * 0.4);
+         }
+      } else {
+         velocity = new Vec3(velocity.x * 0.4, velocity.y, velocity.z * 0.4);
+      }
+
+      if (velocity.horizontalDistanceSqr() > 0.05) {
+         setYRot((float) (Mth.atan2(velocity.z, velocity.x) * (180.0 / Math.PI)) - 90.0F);
+      }
+      setDeltaMovement(velocity);
    }
 
    private void addConsumed(int amount) {
