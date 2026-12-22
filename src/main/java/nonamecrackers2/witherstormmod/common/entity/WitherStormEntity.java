@@ -28,6 +28,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
@@ -44,7 +45,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
-import nonamecrackers2.witherstormmod.common.entity.goal.StormChaseGoal;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModDamageTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
@@ -80,6 +80,15 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private double cachedFlightHeight = Double.NaN;
    private int nextFlightHeightCheck;
    private final ServerBossEvent stormBossEvent = createStormBossEvent();
+
+   private EntityDataAccessor<Integer> headInjuryAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_INJURY_A;
+         case 1 -> HEAD_INJURY_B;
+         case 2 -> HEAD_INJURY_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
 
    private ServerBossEvent createStormBossEvent() {
       ServerBossEvent event = new ServerBossEvent(
@@ -141,6 +150,52 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          Vec3 position = this.calculateHeadPosition(i);
          part.setPos(position.x, position.y, position.z);
       }
+   }
+
+   /**
+    * Uses the original mod's head-offset transform. Each head is positioned independently
+    * relative to the Storm's body rotation rather than guessed from the renderer's scale.
+    */
+   private Vec3 calculateHeadPosition(int head) {
+      double offsetX;
+      double offsetY;
+      double offsetZ;
+      if (getPhase() >= 4) {
+         double[][] offsets = {
+            {0.0, 12.0, 10.0},
+            {-12.0, 22.5, 10.0},
+            {8.5, 24.5, 16.0}
+         };
+         double[] offset = offsets[Mth.clamp(head, 0, 2)];
+         offsetX = offset[0];
+         offsetY = offset[1];
+         offsetZ = offset[2];
+      } else if (getPhase() >= 2 && head == 0) {
+         offsetX = 0.0;
+         offsetY = 2.75;
+         offsetZ = 0.5;
+      } else {
+         offsetX = head == 1 ? -1.3 : head == 2 ? 1.3 : 0.0;
+         offsetY = head == 0 ? 3.0 : 2.2;
+         offsetZ = 0.0;
+      }
+
+      double bodyYaw = Math.toRadians(yBodyRot + 180.0F);
+      double bodyYaw90 = Math.toRadians(yBodyRot + 270.0F);
+      double bodyPitch = Math.toRadians(-270.0);
+      double xYawOffset = Math.cos(bodyYaw) * offsetX;
+      double zYawOffset = Math.sin(bodyYaw) * offsetX;
+      double offsetAngle = Math.atan2(offsetZ, offsetY);
+      double rawX = Math.cos(bodyPitch + offsetAngle) * Math.cos(bodyYaw90);
+      double rawY = Math.sin(bodyPitch + offsetAngle);
+      double rawZ = Math.cos(bodyPitch + offsetAngle) * Math.sin(bodyYaw90);
+      double length = Math.sqrt(offsetZ * offsetZ + offsetY * offsetY);
+
+      return position().add(
+         xYawOffset + rawX * length,
+         rawY * length,
+         zYawOffset + rawZ * length
+      );
    }
 
    public static AttributeSupplier.Builder createStormAttributes() {
@@ -266,8 +321,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override
    public void tick() {
       super.tick();
-      if (!level().isClientSide && tickCount % 5 == 0) {
-         updateHeadTargets();
+      updateHeadParts();
+      if (!level().isClientSide) {
+         tickHeadInjuries();
+         if (tickCount % 5 == 0) {
+            updateHeadTargets();
+         }
       }
       for (int i = 0; i < 3; i++) {
          headYRotO[i] = headYRot[i];
@@ -314,14 +373,83 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    private LivingEntity getHeadTarget(int head) {
       Entity target = level().getEntity(entityData.get(headTargetAccessor(head)));
-      return target instanceof LivingEntity living && isPullTarget(living) ? living : null;
+      return target instanceof LivingEntity living && isHeadTargetEligible(living) ? living : null;
+   }
+
+   private boolean isHeadTargetEligible(LivingEntity entity) {
+      if (!isPullTarget(entity)) return false;
+      if (getPhase() >= 4 && entity.isInvisible()) return false;
+      if (entity instanceof Player player) {
+         if (player.isCreative() || player.isSpectator() || player.getAbilities().invulnerable) return false;
+         if (player.isUsingItem() && (player.getMainHandItem().getItem() instanceof ShieldItem
+               || player.getOffhandItem().getItem() instanceof ShieldItem)) return false;
+      }
+      return true;
+   }
+
+   private boolean canHeadSee(int head, LivingEntity target) {
+      Vec3 origin = getHeadPos(head);
+      return level().clip(new ClipContext(
+         origin, target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this
+      )).getType() == HitResult.Type.MISS;
+   }
+
+   private boolean isAlreadyTargetedByAnotherHead(int head, LivingEntity target) {
+      for (int other = 0; other < 3; other++) {
+         if (other != head && getHeadTarget(other) == target) return true;
+      }
+      return false;
+   }
+
+   private void tickHeadInjuries() {
+      for (int head = 0; head < 3; head++) {
+         int injury = entityData.get(headInjuryAccessor(head));
+         if (injury > 0) {
+            entityData.set(headInjuryAccessor(head), injury - 1);
+            if (injury == 1 && !isDeadOrDying()) {
+               level().playSound(null, getHeadPos(head).x, getHeadPos(head).y, getHeadPos(head).z,
+                  WitherStormModSoundEvents.WITHER_STORM_TRACTOR_BEAM_ACTIVATES.get(),
+                  SoundSource.HOSTILE, getPhase() >= 4 ? 10.0F : 4.0F, 1.0F);
+            }
+         }
+         if (headInjuryCooldown[head] > 0) headInjuryCooldown[head]--;
+         if (headShake[head] > 0.0F) headShake[head] = Math.max(0.0F, headShake[head] - 0.08F);
+      }
+   }
+
+   /**
+    * Multipart head damage. Before phase 4, hits damage the Storm normally. From phase 4
+    * onward, repeated projectile hits can injure an individual head and disable its beam,
+    * matching the original head-injury system.
+    */
+   public boolean hurtHeadPart(int head, DamageSource source, float amount) {
+      if (!isAlive() || isDeadOrDying()) return false;
+      if (getPhase() < 4 || !(source.getDirectEntity() instanceof Projectile)) {
+         return hurt(source, amount);
+      }
+      if (isHeadInjured(head) || headInjuryCooldown[head] > 0) return false;
+
+      headInjuryCooldown[head] = 40;
+      headHits[head]++;
+      headShake[head] = 1.0F;
+      if (headHits[head] >= requiredHeadHits[head]) {
+         entityData.set(headInjuryAccessor(head), 720);
+         headHits[head] = 0;
+         requiredHeadHits[head] = 3 + random.nextInt(3);
+         level().playSound(null, getHeadPos(head).x, getHeadPos(head).y, getHeadPos(head).z,
+            WitherStormModSoundEvents.WITHER_STORM_HURT.get(), SoundSource.HOSTILE, 10.0F, 1.0F);
+      } else {
+         level().playSound(null, getHeadPos(head).x, getHeadPos(head).y, getHeadPos(head).z,
+            WitherStormModSoundEvents.WITHER_STORM_HURT.get(), SoundSource.HOSTILE, 6.0F, 1.0F);
+      }
+      return true;
    }
 
    @Override
    protected void registerGoals() {
-      // Do not register WitherBoss's ranged attack, random flight and target-selection goals.
-      // The Storm has its own head targets and movement goal.
-      goalSelector.addGoal(1, new StormChaseGoal(this));
+      // The original uses independent look/target selectors for its three heads. Those
+      // selectors are evaluated directly in updateHeadTargets() below; no vanilla Wither
+      // movement, target or ranged-attack goals should compete with them.
    }
 
    @Override
