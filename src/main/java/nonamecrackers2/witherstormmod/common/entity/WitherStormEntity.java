@@ -60,6 +60,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private static final EntityDataAccessor<Integer> HEAD_INJURY_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> HEAD_INJURY_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> HEAD_INJURY_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Float> HEAD_SHAKE_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_SHAKE_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_SHAKE_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDimensions[] SIZES = {
       EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F),
       EntityDimensions.scalable(10.0F, 30.0F), EntityDimensions.scalable(10.0F, 60.0F),
@@ -76,7 +79,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final int[] headInjuryCooldown = new int[3];
    private final int[] headHits = new int[3];
    private final int[] requiredHeadHits = {3, 3, 3};
-   private final float[] headShake = new float[3];
    private final WitherStormHeadPart[] headParts;
    private double cachedFlightHeight = Double.NaN;
    private int nextFlightHeightCheck;
@@ -87,6 +89,15 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          case 0 -> HEAD_INJURY_A;
          case 1 -> HEAD_INJURY_B;
          case 2 -> HEAD_INJURY_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
+
+   private EntityDataAccessor<Float> headShakeAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_SHAKE_A;
+         case 1 -> HEAD_SHAKE_B;
+         case 2 -> HEAD_SHAKE_C;
          default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
       };
    }
@@ -218,6 +229,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       builder.define(HEAD_INJURY_A, 0);
       builder.define(HEAD_INJURY_B, 0);
       builder.define(HEAD_INJURY_C, 0);
+      builder.define(HEAD_SHAKE_A, 0.0F);
+      builder.define(HEAD_SHAKE_B, 0.0F);
+      builder.define(HEAD_SHAKE_C, 0.0F);
    }
 
    public int getPhase() {
@@ -247,10 +261,20 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
       // Preserve consumption overflow. A manually forced evolution still starts at least at
       // the previous phase's threshold, matching the old Command Block Book testing behaviour.
+      int previousPhase = getPhase();
       int previousConsumed = getConsumedEntities();
       float previousHealth = getHealth();
 
       entityData.set(PHASE, phase);
+      if (previousPhase < 4 && phase >= 4) {
+         for (int head = 0; head < 3; head++) {
+            requiredHeadHits[head] = 3 + random.nextInt(3);
+            headHits[head] = 0;
+            headInjuryCooldown[head] = 0;
+            entityData.set(headInjuryAccessor(head), 0);
+            entityData.set(headShakeAccessor(head), 0.0F);
+         }
+      }
       entityData.set(CONSUMED, Math.max(previousConsumed, getConsumptionAmountForPhase(phase - 1)));
 
       AttributeInstance maxHealth = getAttribute(Attributes.MAX_HEALTH);
@@ -414,7 +438,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             }
          }
          if (headInjuryCooldown[head] > 0) headInjuryCooldown[head]--;
-         if (headShake[head] > 0.0F) headShake[head] = Math.max(0.0F, headShake[head] - 0.08F);
+         float shake = entityData.get(headShakeAccessor(head));
+         if (shake > 0.0F) {
+            entityData.set(headShakeAccessor(head), Math.max(0.0F, shake - 0.08F));
+         }
       }
    }
 
@@ -432,7 +459,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
       headInjuryCooldown[head] = 40;
       headHits[head]++;
-      headShake[head] = 1.0F;
+      entityData.set(headShakeAccessor(head), 1.0F);
       if (headHits[head] >= requiredHeadHits[head]) {
          entityData.set(headInjuryAccessor(head), 720);
          headHits[head] = 0;
@@ -591,7 +618,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    @Override
    public float getHeadShakeAnim(int head, float partialTick) {
-      return Mth.clamp(headShake[head], 0.0F, 1.0F);
+      return Mth.clamp(entityData.get(headShakeAccessor(head)), 0.0F, 1.0F);
    }
 
    @Override
@@ -868,6 +895,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.addAdditionalSaveData(tag);
       tag.putInt("Phase", getPhase());
       tag.putInt("ConsumedEntities", getConsumedEntities());
+      for (int head = 0; head < 3; head++) {
+         tag.putInt("HeadInjury" + head, entityData.get(headInjuryAccessor(head)));
+      }
    }
 
    @Override
@@ -884,6 +914,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.readAdditionalSaveData(tag);
       if (tag.contains("ConsumedEntities")) {
          entityData.set(CONSUMED, Math.max(0, tag.getInt("ConsumedEntities")));
+      }
+      for (int head = 0; head < 3; head++) {
+         entityData.set(headInjuryAccessor(head), Math.max(0, tag.getInt("HeadInjury" + head)));
       }
       stormBossEvent.setName(getDisplayName());
       refreshDimensions();
