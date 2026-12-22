@@ -20,6 +20,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ShieldItem;
+import net.neoforged.neoforge.entity.PartEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -55,6 +57,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private static final EntityDataAccessor<Integer> HEAD_TARGET_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> HEAD_TARGET_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> HEAD_TARGET_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_INJURY_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_INJURY_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_INJURY_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDimensions[] SIZES = {
       EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F),
       EntityDimensions.scalable(10.0F, 30.0F), EntityDimensions.scalable(10.0F, 60.0F),
@@ -66,6 +71,14 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final float[] headXRot = new float[3];
    private final float[] headXRotO = new float[3];
    private final boolean[] beamLocked = new boolean[3];
+   private final int[] headTargetUnseenTicks = new int[3];
+   private final int[] headInjuryCooldown = new int[3];
+   private final int[] headHits = new int[3];
+   private final int[] requiredHeadHits = {3, 3, 3};
+   private final float[] headShake = new float[3];
+   private final WitherStormHeadPart[] headParts;
+   private double cachedFlightHeight = Double.NaN;
+   private int nextFlightHeightCheck;
    private final ServerBossEvent stormBossEvent = createStormBossEvent();
 
    private ServerBossEvent createStormBossEvent() {
@@ -80,6 +93,54 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    public WitherStormEntity(EntityType<? extends WitherStormEntity> type, Level level) {
       super(type, level);
+      this.headParts = new WitherStormHeadPart[] {
+         new WitherStormHeadPart(this, 0),
+         new WitherStormHeadPart(this, 1),
+         new WitherStormHeadPart(this, 2)
+      };
+      this.updateHeadParts();
+   }
+
+   @Override
+   public boolean isMultipartEntity() {
+      return true;
+   }
+
+   @Override
+   public PartEntity<?>[] getParts() {
+      return this.headParts;
+   }
+
+   @Override
+   public void setId(int id) {
+      super.setId(id);
+      if (this.headParts != null) {
+         for (int i = 0; i < this.headParts.length; i++) {
+            this.headParts[i].setId(id + i + 1);
+         }
+      }
+   }
+
+   /** The union of the body's bounds and all three independent head hitboxes. */
+   public AABB getMultipartBoundingBox() {
+      AABB bounds = this.getBoundingBox();
+      for (WitherStormHeadPart part : this.headParts) {
+         bounds = bounds.minmax(part.getBoundingBox());
+      }
+      return bounds;
+   }
+
+   public AABB getHeadBoundingBox(int head) {
+      return this.headParts[Mth.clamp(head, 0, 2)].getBoundingBox();
+   }
+
+   private void updateHeadParts() {
+      for (int i = 0; i < this.headParts.length; i++) {
+         WitherStormHeadPart part = this.headParts[i];
+         part.refreshDimensions();
+         Vec3 position = this.calculateHeadPosition(i);
+         part.setPos(position.x, position.y, position.z);
+      }
    }
 
    public static AttributeSupplier.Builder createStormAttributes() {
@@ -98,6 +159,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       builder.define(HEAD_TARGET_A, -1);
       builder.define(HEAD_TARGET_B, -1);
       builder.define(HEAD_TARGET_C, -1);
+      builder.define(HEAD_INJURY_A, 0);
+      builder.define(HEAD_INJURY_B, 0);
+      builder.define(HEAD_INJURY_C, 0);
    }
 
    public int getPhase() {
