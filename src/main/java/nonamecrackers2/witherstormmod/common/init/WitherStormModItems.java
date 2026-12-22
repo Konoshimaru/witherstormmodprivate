@@ -98,6 +98,28 @@ public class WitherStormModItems {
    public static final DeferredItem<net.minecraft.world.item.BlockItem> SUPER_TNT = ITEMS.register("super_tnt",
       () -> new net.minecraft.world.item.BlockItem(WitherStormModBlocks.SUPER_TNT.get(), new Item.Properties().rarity(Rarity.RARE)));
 
+   // Remaining non-Storm block items.
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.FORMIDIBOMB); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.SUPER_BEACON); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.SUPER_SUPPORT_BEACON); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.FIREWORK_BUNDLE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_ZOMBIE_SITTING); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_ZOMBIE_WALL); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_ZOMBIE_LYING); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_BONE_PILE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SKELETON_WALL); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SKULL_CEILING); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_FLESH_VEINS); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.WITHERED_PHLEGM_BLOCK); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SIGN); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_WALL_SIGN); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_HANGING_SIGN); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_WALL_HANGING_SIGN); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_DUST_BLOCK); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_WIRE); }
+   public static final DeferredItem<Item> TAINTED_DUST = ITEMS.registerSimpleItem("tainted_dust",
+      new Item.Properties().rarity(Rarity.UNCOMMON));
+
    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "witherstormmod");
    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
       .title(Component.literal("Wither Storm (port)"))
