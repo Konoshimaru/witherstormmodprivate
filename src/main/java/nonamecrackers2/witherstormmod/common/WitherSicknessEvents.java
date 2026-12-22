@@ -53,7 +53,7 @@ public final class WitherSicknessEvents {
    @SubscribeEvent
    public static void onEffectApplicable(MobEffectEvent.Applicable event) {
       if (event.getEffectInstance().is(WitherStormModEffects.WITHER_SICKNESS)
-            && WitherSicknessTracker.isImmune(event.getEntity())) {
+            && (!WitherStormModConfig.WITHER_SICKNESS_ENABLED.get() || WitherSicknessTracker.isImmune(event.getEntity()))) {
          event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
       }
    }
