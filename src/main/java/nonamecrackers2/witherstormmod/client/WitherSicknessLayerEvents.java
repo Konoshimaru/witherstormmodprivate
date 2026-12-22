@@ -2,6 +2,7 @@ package nonamecrackers2.witherstormmod.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.VillagerHeadModel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -52,7 +53,18 @@ public final class WitherSicknessLayerEvents {
       alpha = Mth.clamp(alpha, 0.0F, 1.0F);
       int argb = (Mth.floor(alpha * 255.0F) << 24) | 0x00FFFFFF;
       EntityModel<?> model = event.getRenderer().getModel();
-      VertexConsumer consumer = event.getMultiBufferSource().getBuffer(RenderType.entityTranslucent(TEXTURE));
-      model.renderToBuffer(event.getPoseStack(), consumer, event.getPackedLight(), OverlayTexture.NO_OVERLAY, argb);
+      VillagerHeadModel villagerModel = model instanceof VillagerHeadModel villager ? villager : null;
+      if (villagerModel != null) {
+         villagerModel.hatVisible(false);
+      }
+
+      try {
+         VertexConsumer consumer = event.getMultiBufferSource().getBuffer(RenderType.entityTranslucent(TEXTURE));
+         model.renderToBuffer(event.getPoseStack(), consumer, event.getPackedLight(), OverlayTexture.NO_OVERLAY, argb);
+      } finally {
+         if (villagerModel != null) {
+            villagerModel.hatVisible(true);
+         }
+      }
    }
 }
