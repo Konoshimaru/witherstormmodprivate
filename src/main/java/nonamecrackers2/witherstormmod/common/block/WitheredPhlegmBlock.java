@@ -1,5 +1,6 @@
 package nonamecrackers2.witherstormmod.common.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
@@ -29,7 +30,13 @@ import nonamecrackers2.witherstormmod.common.blockentity.WitheredPhlegmBlockEnti
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
 
 public class WitheredPhlegmBlock extends BaseEntityBlock {
+   private static final MapCodec<WitheredPhlegmBlock> CODEC = simpleCodec(WitheredPhlegmBlock::new);
    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+
+   @Override
+   protected MapCodec<? extends BaseEntityBlock> codec() {
+      return CODEC;
+   }
 
    public WitheredPhlegmBlock(Properties properties) {
       super(properties.noOcclusion());
