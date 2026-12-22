@@ -5,7 +5,6 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -111,10 +110,4 @@ public class WitheredPhlegmBlock extends BaseEntityBlock {
       return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
    }
 
-   @Override
-   public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
-      if (stack.hasCustomHoverName() && level.getBlockEntity(pos) instanceof WitheredPhlegmBlockEntity phlegm) {
-         phlegm.setCustomName(stack.getHoverName());
-      }
-   }
 }
