@@ -33,6 +33,11 @@ public final class WitherStormUltimateTargetManager {
    private BlockPos blockTargetOverride;
    @Nullable
    private BlockPos alternativeTarget;
+   @Nullable
+   private UUID ignoredTarget;
+   private int ignoringTargetFor;
+   private int cannotReachTargetFor;
+   private int timeTillIgnoreTarget = 1500;
 
    public WitherStormUltimateTargetManager(WitherStormEntity storm) {
       this.storm = storm;
@@ -44,16 +49,52 @@ public final class WitherStormUltimateTargetManager {
          return;
       }
 
+      if (this.ignoringTargetFor > 0) {
+         this.ignoringTargetFor--;
+         if (this.ignoringTargetFor == 0) {
+            this.ignoredTarget = null;
+         }
+      }
+
       LivingEntity selected = this.resolveOverride(level);
+      boolean automaticPlayerTarget = false;
       if (selected == null) {
          selected = this.findStrongerStorm(level);
       }
       if (selected == null) {
          List<ServerPlayer> players = level.players();
          selected = players.stream()
-            .filter(player -> player.isAlive() && !player.isSpectator())
+            .filter(player -> player.isAlive()
+               && !player.isSpectator()
+               && (this.ignoredTarget == null || !this.ignoredTarget.equals(player.getUUID())))
             .min(Comparator.comparingDouble((ServerPlayer player) -> this.storm.distanceToSqr(player)))
             .orElse(null);
+         automaticPlayerTarget = selected != null;
+      }
+
+      UUID selectedUuid = selected == null ? null : selected.getUUID();
+      boolean targetChanged = this.targetUuid == null
+         ? selectedUuid != null
+         : !this.targetUuid.equals(selectedUuid);
+      if (targetChanged) {
+         this.cannotReachTargetFor = 0;
+         this.timeTillIgnoreTarget = 1200 + this.storm.getRandom().nextInt(600);
+      }
+
+      // Original default: ignore a player target after roughly 60-90 seconds without
+      // line of sight, but only in multiplayer. Keep explicit overrides and stronger
+      // Storm targets authoritative.
+      if (automaticPlayerTarget && level.players().size() > 1 && this.ignoredTarget == null
+            && selected != null
+            && !this.storm.hasLineOfSight(selected)
+            && this.storm.position().subtract(selected.position()).horizontalDistance() < 150.0) {
+         this.cannotReachTargetFor++;
+         if (this.cannotReachTargetFor > this.timeTillIgnoreTarget) {
+            this.ignoredTarget = selected.getUUID();
+            this.ignoringTargetFor = 12000 + this.storm.getRandom().nextInt(6000);
+         }
+      } else if (this.cannotReachTargetFor > 0) {
+         this.cannotReachTargetFor--;
       }
 
       this.setUltimateTarget(selected);
@@ -110,6 +151,10 @@ public final class WitherStormUltimateTargetManager {
       }
 
       this.target = null;
+      this.ignoredTarget = tag.hasUUID("IgnoredTarget") ? tag.getUUID("IgnoredTarget") : null;
+      this.ignoringTargetFor = Math.max(0, tag.getInt("IgnoringTargetFor"));
+      this.cannotReachTargetFor = Math.max(0, tag.getInt("CannotReachTargetFor"));
+      this.timeTillIgnoreTarget = Math.max(1200, tag.getInt("TimeTillIgnoreTarget"));
       return null;
    }
 
@@ -164,6 +209,12 @@ public final class WitherStormUltimateTargetManager {
          tag.putInt("AlternativeTargetY", this.alternativeTarget.getY());
          tag.putInt("AlternativeTargetZ", this.alternativeTarget.getZ());
       }
+      if (this.ignoredTarget != null) {
+         tag.putUUID("IgnoredTarget", this.ignoredTarget);
+      }
+      tag.putInt("IgnoringTargetFor", this.ignoringTargetFor);
+      tag.putInt("CannotReachTargetFor", this.cannotReachTargetFor);
+      tag.putInt("TimeTillIgnoreTarget", this.timeTillIgnoreTarget);
    }
 
    public void read(CompoundTag tag) {
