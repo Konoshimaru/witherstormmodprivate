@@ -142,4 +142,49 @@ public class WitherStormModBlocks {
       () -> new TaintedCarvedPumpkinBlock(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).sound(SoundType.WOOD).lightLevel(l -> 10)));
    public static final DeferredBlock<Block> SUPER_TNT = BLOCKS.register("super_tnt",
       () -> new nonamecrackers2.witherstormmod.common.block.SuperTNTBlock(Properties.of().instabreak().sound(SoundType.GRASS)));
+
+   // Remaining non-Storm content blocks from the original registry.
+   // The super beacon, phlegm, wire and bundle classes are currently base shells;
+   // their original block entities/menus/redstone logic are tracked separately in STATUS.md.
+   public static final DeferredBlock<Block> FORMIDIBOMB = BLOCKS.register("formidibomb",
+      () -> new FormidibombBlock(Properties.of().strength(0.8F).sound(SoundType.GRASS).lightLevel(state -> 7)));
+   public static final DeferredBlock<Block> SUPER_BEACON = BLOCKS.register("super_beacon",
+      () -> new SuperBeaconBlock(Properties.ofFullCopy(Blocks.GLASS).strength(3.0F).noOcclusion().lightLevel(state -> 12)));
+   public static final DeferredBlock<Block> SUPER_SUPPORT_BEACON = BLOCKS.register("super_support_beacon",
+      () -> new SuperSupportBeaconBlock(Properties.ofFullCopy(Blocks.GLASS).strength(2.5F).noOcclusion().lightLevel(state -> 12)));
+   public static final DeferredBlock<Block> FIREWORK_BUNDLE = BLOCKS.register("firework_bundle",
+      () -> new FireworkBundleBlock(Properties.of().strength(2.5F).sound(SoundType.GRASS)));
+
+   public static final DeferredBlock<Block> TAINTED_ZOMBIE_SITTING = BLOCKS.register("tainted_zombie_sitting",
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.SLIME_BLOCK).strength(1.0F, 6.0F)));
+   public static final DeferredBlock<Block> TAINTED_ZOMBIE_WALL = BLOCKS.register("tainted_zombie_wall",
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.SLIME_BLOCK).strength(1.0F, 6.0F)));
+   public static final DeferredBlock<Block> TAINTED_ZOMBIE_LYING = BLOCKS.register("tainted_zombie_lying",
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.SLIME_BLOCK).strength(1.0F, 6.0F)));
+   public static final DeferredBlock<Block> TAINTED_BONE_PILE = BLOCKS.register("tainted_bone_pile",
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.BONE_BLOCK).strength(1.0F, 6.0F)));
+   public static final DeferredBlock<Block> TAINTED_SKELETON_WALL = BLOCKS.register("tainted_skeleton_wall",
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.BONE_BLOCK).strength(1.0F, 6.0F)));
+   public static final DeferredBlock<Block> TAINTED_SKULL_CEILING = BLOCKS.register("tainted_skull_ceiling",
+      () -> new TaintedStatue(Properties.ofFullCopy(Blocks.BONE_BLOCK).strength(1.0F, 6.0F)));
+
+   public static final DeferredBlock<Block> TAINTED_FLESH_VEINS = BLOCKS.register("tainted_flesh_veins",
+      () -> new TaintedVeinBlock(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.4F).sound(SoundType.SLIME_BLOCK)));
+   public static final DeferredBlock<Block> WITHERED_PHLEGM_BLOCK = BLOCKS.register("withered_phlegm_block",
+      () -> new WitheredPhlegmBlock(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.5F)
+         .sound(SoundType.SLIME_BLOCK).lightLevel(state -> 4).emissiveRendering((state, level, pos) -> true)));
+
+   public static final DeferredBlock<Block> TAINTED_SIGN = BLOCKS.register("tainted_sign",
+      () -> new StandingSignBlock(TAINTED, Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollision()));
+   public static final DeferredBlock<Block> TAINTED_WALL_SIGN = BLOCKS.register("tainted_wall_sign",
+      () -> new WallSignBlock(TAINTED, Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollision()));
+   public static final DeferredBlock<Block> TAINTED_HANGING_SIGN = BLOCKS.register("tainted_hanging_sign",
+      () -> new CeilingHangingSignBlock(TAINTED, Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollision()));
+   public static final DeferredBlock<Block> TAINTED_WALL_HANGING_SIGN = BLOCKS.register("tainted_wall_hanging_sign",
+      () -> new WallHangingSignBlock(TAINTED, Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).noCollision()));
+
+   public static final DeferredBlock<Block> TAINTED_DUST_BLOCK = BLOCKS.register("tainted_dust_block",
+      () -> new ColoredFallingBlock(new ColorRGBA(10708917), Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.5F).sound(SoundType.SAND)));
+   public static final DeferredBlock<Block> TAINTED_WIRE = BLOCKS.register("tainted_wire",
+      () -> new WireBlock(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.0F).noOcclusion().noCollission()));
 }
