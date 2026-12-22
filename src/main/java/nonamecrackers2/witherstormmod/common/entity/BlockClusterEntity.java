@@ -83,6 +83,7 @@ public class BlockClusterEntity extends Entity {
       if (level().isClientSide) return;
       setBlocks(new HashMap<>());
       hasOrigin = false;
+      stormOwner = null;
       discard();
    }
 
