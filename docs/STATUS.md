@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.7.
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.8 (core fixes; not yet built or tested in-game).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry
@@ -14,10 +14,10 @@ Version in `gradle.properties` is the source of truth. Last updated for 0.0.7.
 - [ ] Withered Symbiont, remaining mobs, tools/armour, potions/effects, particles, advancements, config, networking, command, mixins
 
 ## Wither Storm (`WitherStormEntity`, extends vanilla `WitherBoss` for now)
-- [~] Phases 0-7, consumption thresholds, growth, size per phase, head tracking, jaws
+- [~] Phases 0-7, consumption thresholds, growth and size per phase. Core fixes in 0.0.8: preserve consumption overflow across evolution, trigger at the exact threshold, and scale maximum health from 400 (phases 0-3) to 1024 (phases 4-7). Runtime health is preserved proportionally during phase changes. These changes are not yet built or tested in-game.
 - [~] Real models and textures for every phase (phase 4-7 meshes come from recorded data files). Sub-phase switching uses the original thresholds. Never seen in-game yet for phases 4+
-- [~] Absorbs items, mobs and block clusters; cluster pulling is simplified (spinning blocks, no shake or fade)
-- [~] Tractor beams (0.0.5): beam logic in `WitherStormEntity` (`tractorBeams`, `getHeadPos`, `insideBeam`) and beam drawing in `WitherStormRenderer.renderBeams` (1.21 vertex API). Simplified: heads pick targets (players first, then mobs); beam length 160 blocks or until a block; pulled mobs are eaten at the mouth, players take 30 damage. Original beam config, fade colours, injury of heads and distraction (TNT, formidibomb) are not ported. Head positions are computed from the model offsets and are untested in-game
+- [~] Absorbs items, mobs and block clusters; candidate selection now uses a spherical distance check and the phase-3 radius is capped to avoid dropping at phase 4. Cluster entities now save their origin and restore extracted blocks when their 2,400-tick lifetime expires; occupied positions produce block drops rather than overwriting later world changes. Restoration is not yet tested in-game. Cluster pulling is simplified (spinning blocks, no shake or fade)
+- [~] Tractor beams (0.0.5): beam logic in `WitherStormEntity` (`tractorBeams`, `getHeadPos`, `insideBeam`) and beam drawing in `WitherStormRenderer.renderBeams` (1.21 vertex API). Heads select distinct eligible targets (players first, then mobs) within a spherical range; beam length is 160 blocks or until a block; pulled mobs are eaten at the mouth, players take 30 damage. Original beam config, fade colours, injury of heads and distraction (TNT, formidibomb) are not ported. Head positions are computed from model offsets and are untested in-game
 - [~] Movement (0.0.6): `StormChaseGoal` drifts towards the main target at a stand-off distance on top of the vanilla Wither goals (the vanilla skull attack is still there). Sounds: roar, evolve, hurt, death, bite, beam activation, and three distance-faded loops (`client/StormLoopSound`). The original uses a behaviour system (`common/entity/ai/**`) that is not ported; speeds are guesses
 - [ ] Tentacle entities and grabbing, the original AI/behaviour system, segments and splitting, severed heads
 - [ ] Torn/dying states and `WitherStormTornEvolvedDevourerModel` (deleted; needs a death sequence), low-res/distant renderer, phase texture sets from the original JSON config
