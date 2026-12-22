@@ -13,7 +13,9 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -36,6 +38,7 @@ public class BlockClusterEntity extends Entity {
       Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("witherstormmod", "block_clusters_cannot_place")
    );
    private static final EntityDataAccessor<CompoundTag> BLOCKS = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.COMPOUND_TAG);
+   private static final EntityDataAccessor<Integer> DIAMETER = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.INT);
    private static final int MAX_LIFETIME = 2400;
    private Map<BlockPos, BlockState> blocks = new HashMap<>();
    private BlockPos origin = BlockPos.ZERO;
@@ -45,11 +48,24 @@ public class BlockClusterEntity extends Entity {
    public BlockClusterEntity(EntityType<? extends BlockClusterEntity> type, Level level) {
       super(type, level);
       this.noPhysics = true;
+      this.setNoGravity(true);
    }
 
    @Override
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
       builder.define(BLOCKS, new CompoundTag());
+      builder.define(DIAMETER, 1);
+   }
+
+   @Override
+   public EntityDimensions getDimensions(Pose pose) {
+      int diameter = Math.max(1, entityData.get(DIAMETER));
+      return EntityDimensions.scalable((float) diameter, (float) diameter);
+   }
+
+   private void setClusterDiameter(int diameter) {
+      entityData.set(DIAMETER, Math.max(1, diameter));
+      refreshDimensions();
    }
 
    public Map<BlockPos, BlockState> getBlocks() {
@@ -91,8 +107,11 @@ public class BlockClusterEntity extends Entity {
    public void populateWithRadius(BlockPos center, float radius) {
       origin = center.immutable();
       hasOrigin = true;
-      setPos(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5);
       int r = Mth.ceil(radius);
+      // Match the original cluster's physical dimensions and position: its bounding-box
+      // centre stays on the extracted block while its feet are offset by half the size.
+      setClusterDiameter(Math.max(1, r * 2 - 1));
+      setPos(center.getX() + 0.5, center.getY() - getBbHeight() / 2.0 + 0.5, center.getZ() + 0.5);
       Map<BlockPos, BlockState> taken = new HashMap<>();
       for (int x = -r; x <= r; x++) {
          for (int y = -r; y <= r; y++) {
@@ -237,14 +256,28 @@ public class BlockClusterEntity extends Entity {
          origin = BlockPos.of(tag.getLong("Origin"));
       }
       stormOwner = tag.hasUUID("StormOwner") ? tag.getUUID("StormOwner") : null;
+      if (tag.contains("ClusterDiameter")) {
+         setClusterDiameter(tag.getInt("ClusterDiameter"));
+      }
       if (tag.contains("Blocks")) {
          setBlocks(decode(tag.getCompound("Blocks")));
+      } else {
+         setBlocks(new HashMap<>());
+      }
+      // Backward compatibility for clusters saved before their bounds were persisted.
+      if (!tag.contains("ClusterDiameter") && !blocks.isEmpty()) {
+         int extent = 0;
+         for (BlockPos relative : blocks.keySet()) {
+            extent = Math.max(extent, Math.max(Math.abs(relative.getX()), Math.max(Math.abs(relative.getY()), Math.abs(relative.getZ()))));
+         }
+         setClusterDiameter(Math.max(1, extent * 2 + 1));
       }
    }
 
    @Override
    protected void addAdditionalSaveData(CompoundTag tag) {
       tag.put("Blocks", entityData.get(BLOCKS));
+      tag.putInt("ClusterDiameter", entityData.get(DIAMETER));
       if (hasOrigin) {
          tag.putLong("Origin", origin.asLong());
       }
