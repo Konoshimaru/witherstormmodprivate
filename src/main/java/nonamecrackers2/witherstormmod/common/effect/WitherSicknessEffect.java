@@ -2,13 +2,20 @@ package nonamecrackers2.witherstormmod.common.effect;
 
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.LivingEntity;
 import nonamecrackers2.witherstormmod.common.entity.WitherSicknessTracker;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModDamageTypes;
 
 public final class WitherSicknessEffect extends MobEffect {
+   private static final ResourceLocation MAX_HEALTH_MODIFIER =
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_sickness_max_health");
    public WitherSicknessEffect(MobEffectCategory category, int color) {
       super(category, color);
+      this.addAttributeModifier(Attributes.MAX_HEALTH, MAX_HEALTH_MODIFIER, 0.0D, AttributeModifier.Operation.ADDITION);
    }
 
    @Override
@@ -19,8 +26,31 @@ public final class WitherSicknessEffect extends MobEffect {
             ? 1.0F : 2.0F;
          entity.hurt(WitherStormModDamageTypes.source(entity.level().registryAccess(),
             WitherStormModDamageTypes.WITHER_SICKNESS), damage);
+         this.reduceMaximumHealth(entity);
       }
       return true;
+   }
+
+   private void reduceMaximumHealth(LivingEntity entity) {
+      AttributeInstance maximumHealth = entity.getAttributes().getInstance(Attributes.MAX_HEALTH);
+      if (maximumHealth == null) {
+         return;
+      }
+
+      AttributeModifier modifier = maximumHealth.getModifier(MAX_HEALTH_MODIFIER);
+      if (modifier == null) {
+         return;
+      }
+
+      double minimumModifier = -entity.getAttributeBaseValue(Attributes.MAX_HEALTH) + 1.0D;
+      double reducedAmount = Math.max(minimumModifier, modifier.amount() - 0.5D);
+      if (reducedAmount >= modifier.amount()) {
+         return;
+      }
+
+      maximumHealth.removeModifier(MAX_HEALTH_MODIFIER);
+      maximumHealth.addPermanentModifier(
+         new AttributeModifier(MAX_HEALTH_MODIFIER, reducedAmount, modifier.operation()));
    }
 
    @Override
