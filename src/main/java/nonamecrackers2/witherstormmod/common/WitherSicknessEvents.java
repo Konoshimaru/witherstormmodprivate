@@ -1,5 +1,6 @@
 package nonamecrackers2.witherstormmod.common;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -20,6 +21,8 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 @EventBusSubscriber(modid = "witherstormmod")
 public final class WitherSicknessEvents {
    private static final double EXPOSURE_RADIUS = 128.0D;
+   private static final ResourceLocation BOWELS_DIMENSION =
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "bowels");
 
    private WitherSicknessEvents() {
    }
@@ -31,12 +34,14 @@ public final class WitherSicknessEvents {
          return;
       }
 
-      boolean nearStorm = living.level().getEntitiesOfClass(
+      boolean sicknessEnabled = WitherStormModConfig.WITHER_SICKNESS_ENABLED.get();
+      boolean inBowels = living.level().dimension().location().equals(BOWELS_DIMENSION);
+      boolean nearStorm = sicknessEnabled && (inBowels || living.level().getEntitiesOfClass(
             WitherStormEntity.class,
             living.getBoundingBox().inflate(EXPOSURE_RADIUS),
-            storm -> WitherStormModConfig.WITHER_SICKNESS_ENABLED.get() && storm.getPhase() > 1
+            storm -> storm.getPhase() > 1
                && storm.distanceToSqr(living) <= EXPOSURE_RADIUS * EXPOSURE_RADIUS)
-         .stream().findAny().isPresent();
+         .stream().findAny().isPresent());
 
       WitherSicknessTracker.tick(living, nearStorm);
    }
