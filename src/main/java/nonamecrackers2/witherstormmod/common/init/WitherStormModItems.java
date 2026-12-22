@@ -1,0 +1,107 @@
+package nonamecrackers2.witherstormmod.common.init;
+
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.Items;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.StandingAndWallBlockItem;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public class WitherStormModItems {
+   public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("witherstormmod");
+   public static final DeferredItem<Item> WITHERED_BONE = ITEMS.registerSimpleItem("withered_bone", new Item.Properties().rarity(Rarity.UNCOMMON));
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_FLESH_BLOCK); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.INFECTED_FLESH_BLOCK); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.HARDENED_FLESH_BLOCK); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_STONE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_STONE_STAIRS); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_STONE_SLAB); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_STONE_BUTTON); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_STONE_PRESSURE_PLATE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_COBBLESTONE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_COBBLESTONE_STAIRS); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_COBBLESTONE_SLAB); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_COBBLESTONE_WALL); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SAND); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_DIRT); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SANDSTONE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SANDSTONE_SLAB); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SANDSTONE_STAIRS); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SANDSTONE_WALL); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_CUT_SANDSTONE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_CUT_SANDSTONE_SLAB); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_CHISELED_SANDSTONE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SMOOTH_SANDSTONE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SMOOTH_SANDSTONE_SLAB); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SMOOTH_SANDSTONE_STAIRS); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SMOOTH_SANDSTONE_WALL); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_GLASS); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_PLANKS); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.STRIPPED_TAINTED_LOG); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.STRIPPED_TAINTED_WOOD); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_LEAVES); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_DOOR); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_TRAPDOOR); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_BUTTON); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_PRESSURE_PLATE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_STAIRS); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SLAB); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_FENCE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_FENCE_GATE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_GLASS_PANE); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_LOG); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_WOOD); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_MUSHROOM); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_PUMPKIN); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_CARVED_PUMPKIN); }
+   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_JACK_O_LANTERN); }
+   public static final DeferredItem<StandingAndWallBlockItem> TAINTED_TORCH = ITEMS.register("tainted_torch",
+      () -> new StandingAndWallBlockItem(WitherStormModBlocks.TAINTED_TORCH.get(), WitherStormModBlocks.TAINTED_WALL_TORCH.get(), new Item.Properties(), Direction.DOWN));
+   private static final FoodProperties WITHERED_FLESH_FOOD = new FoodProperties.Builder().nutrition(4).saturationModifier(0.1F).effect(() -> new MobEffectInstance(MobEffects.HUNGER, 800, 0), 0.8F).effect(() -> new MobEffectInstance(MobEffects.WITHER, 400, 0), 1.0F).build();
+   private static final FoodProperties WITHERED_SPIDER_EYE_FOOD = new FoodProperties.Builder().nutrition(2).saturationModifier(0.8F).effect(() -> new MobEffectInstance(MobEffects.POISON, 200, 0), 1.0F).effect(() -> new MobEffectInstance(MobEffects.WITHER, 400, 0), 1.0F).build();
+   private static final FoodProperties GOLDEN_APPLE_STEW_FOOD = new FoodProperties.Builder().nutrition(5).saturationModifier(1.0F).effect(() -> new MobEffectInstance(MobEffects.ABSORPTION, 2600, 0), 1.0F).effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 200, 0), 1.0F).alwaysEdible().usingConvertsTo(Items.BOWL).build();
+   public static final DeferredItem<Item> WITHERED_FLESH = ITEMS.registerSimpleItem("withered_flesh",
+      new Item.Properties().food(WITHERED_FLESH_FOOD).rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> WITHERED_SPIDER_EYE = ITEMS.registerSimpleItem("withered_spider_eye",
+      new Item.Properties().food(WITHERED_SPIDER_EYE_FOOD).rarity(Rarity.UNCOMMON));
+   // Curing sickness comes back when the infection system is ported.
+   public static final DeferredItem<Item> GOLDEN_APPLE_STEW = ITEMS.registerSimpleItem("golden_apple_stew",
+      new Item.Properties().food(GOLDEN_APPLE_STEW_FOOD).rarity(Rarity.RARE).stacksTo(1));
+   public static final DeferredItem<Item> WITHERED_NETHER_STAR = ITEMS.registerSimpleItem("withered_nether_star",
+      new Item.Properties().rarity(Rarity.EPIC).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true).fireResistant());
+   public static final DeferredItem<Item> COMMAND_BLOCK_BOOK = ITEMS.registerSimpleItem("command_block_book",
+      new Item.Properties().rarity(Rarity.RARE).stacksTo(1).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true).fireResistant());
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_ZOMBIE_SPAWN_EGG = ITEMS.register("sickened_zombie_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_ZOMBIE, 4808027, 10648470, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_SKELETON_SPAWN_EGG = ITEMS.register("sickened_skeleton_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_SKELETON, 13606575, 3612758, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_SPIDER_SPAWN_EGG = ITEMS.register("sickened_spider_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_SPIDER, 2827051, 16056399, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_CREEPER_SPAWN_EGG = ITEMS.register("sickened_creeper_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_CREEPER, 9851315, 3278099, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_COW_SPAWN_EGG = ITEMS.register("sickened_cow_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_COW, 3613496, 10066329, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_PIG_SPAWN_EGG = ITEMS.register("sickened_pig_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_PIG, 6706811, 5786734, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_CHICKEN_SPAWN_EGG = ITEMS.register("sickened_chicken_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_CHICKEN, 5977232, 5570648, new Item.Properties()));
+   public static final DeferredItem<net.minecraft.world.item.BlockItem> SUPER_TNT = ITEMS.register("super_tnt",
+      () -> new net.minecraft.world.item.BlockItem(WitherStormModBlocks.SUPER_TNT.get(), new Item.Properties().rarity(Rarity.RARE)));
+
+   public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "witherstormmod");
+   public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
+      .title(Component.literal("Wither Storm (port)"))
+      .icon(() -> WITHERED_BONE.get().getDefaultInstance())
+      .displayItems((params, output) -> ITEMS.getEntries().forEach(e -> output.accept(e.get())))
+      .build());
+}

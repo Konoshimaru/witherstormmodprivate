@@ -1,0 +1,42 @@
+package nonamecrackers2.witherstormmod;
+
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.entity.SickenedCow;
+import nonamecrackers2.witherstormmod.common.entity.SickenedPig;
+import nonamecrackers2.witherstormmod.common.entity.SickenedChicken;
+import nonamecrackers2.witherstormmod.common.entity.SickenedCreeper;
+import nonamecrackers2.witherstormmod.common.entity.SickenedSpider;
+import nonamecrackers2.witherstormmod.common.entity.SickenedSkeleton;
+import nonamecrackers2.witherstormmod.common.entity.SickenedZombie;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import nonamecrackers2.witherstormmod.common.init.*;
+
+@Mod(WitherStormMod.MODID)
+public class WitherStormMod {
+   public static final String MODID = "witherstormmod";
+
+   public WitherStormMod(IEventBus modBus) {
+      modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
+         ((FlowerPotBlock) Blocks.FLOWER_POT).addPlant(WitherStormModBlocks.TAINTED_MUSHROOM.getId(), WitherStormModBlocks.POTTED_TAINTED_MUSHROOM)));
+      WitherStormModEntityTypes.ENTITIES.register(modBus);
+      modBus.addListener((EntityAttributeCreationEvent event) -> {
+         event.put(WitherStormModEntityTypes.SICKENED_ZOMBIE.get(), SickenedZombie.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_SKELETON.get(), SickenedSkeleton.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_SPIDER.get(), SickenedSpider.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_CREEPER.get(), SickenedCreeper.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_COW.get(), SickenedCow.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_PIG.get(), SickenedPig.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.SICKENED_CHICKEN.get(), SickenedChicken.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormEntity.createStormAttributes().build());
+      });
+      WitherStormModSoundEvents.SOUND_EVENTS.register(modBus);
+      WitherStormModBlocks.BLOCKS.register(modBus);
+      WitherStormModItems.ITEMS.register(modBus);
+      WitherStormModItems.TABS.register(modBus);
+   }
+}

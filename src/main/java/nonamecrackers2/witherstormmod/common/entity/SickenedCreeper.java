@@ -1,0 +1,40 @@
+package nonamecrackers2.witherstormmod.common.entity;
+
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.monster.Creeper;
+
+public class SickenedCreeper extends Creeper implements WitherSickened {
+   public SickenedCreeper(EntityType<? extends SickenedCreeper> type, Level level) {
+      super(type, level);
+      explosionRadius = 5;
+   }
+
+   public static AttributeSupplier.Builder createSickenedAttributes() {
+      return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.255).add(Attributes.MAX_HEALTH, 26.0).add(Attributes.FOLLOW_RANGE, 18.0);
+   }
+
+   @Override
+   protected void registerGoals() {
+      super.registerGoals();
+      targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+   }
+
+   @Override
+   public boolean doHurtTarget(Entity target) {
+      boolean hit = super.doHurtTarget(target);
+      if (hit && getMainHandItem().isEmpty() && target instanceof LivingEntity living) {
+         living.addEffect(new MobEffectInstance(MobEffects.WITHER, 120 * (int) level().getCurrentDifficultyAt(blockPosition()).getEffectiveDifficulty()), this);
+      }
+      return hit;
+   }
+}

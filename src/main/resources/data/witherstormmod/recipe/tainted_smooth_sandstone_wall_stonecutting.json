@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "witherstormmod:tainted_smooth_sandstone"
+  },
+  "result": {
+    "id": "witherstormmod:tainted_smooth_sandstone_wall",
+    "count": 1
+  }
+}

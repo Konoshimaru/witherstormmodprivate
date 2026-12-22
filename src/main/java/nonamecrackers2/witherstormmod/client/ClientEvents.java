@@ -1,0 +1,84 @@
+package nonamecrackers2.witherstormmod.client;
+
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormCommandBlockModel;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchbackModel;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchback1_1Model;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchback1_2Model;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormGrowingHunchbackModel;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchback2_1Model;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormPregnantHunchbackModel;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchback3_1Model;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchback3_2Model;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormDestroyerModel;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormIntermediateEvolvedDestroyerModel;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormEvolvedDestroyerModel;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormIntermediateDevourerModel;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormDevourerModel;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormIntermediateEvolvedDevourerModel;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormEvolvedDevourerModel;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormDismantledModel;
+
+@EventBusSubscriber(modid = "witherstormmod", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public class ClientEvents {
+   public static final ModelLayerLocation P0 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase0");
+   public static final ModelLayerLocation P1 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase1");
+   public static final ModelLayerLocation P1_1 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase1_1");
+   public static final ModelLayerLocation P1_2 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase1_2");
+   public static final ModelLayerLocation P2 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase2");
+   public static final ModelLayerLocation P2_1 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase2_1");
+   public static final ModelLayerLocation P3 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase3");
+   public static final ModelLayerLocation P3_1 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase3_1");
+   public static final ModelLayerLocation P3_2 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase3_2");
+
+   public static final ModelLayerLocation P4 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase4");
+   public static final ModelLayerLocation P4_5 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase4_5");
+   public static final ModelLayerLocation P5 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase5");
+   public static final ModelLayerLocation P5_5 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase5_5");
+   public static final ModelLayerLocation P6 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase6");
+   public static final ModelLayerLocation P6_5 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase6_5");
+   public static final ModelLayerLocation P7 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase7");
+   public static final ModelLayerLocation PD = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "dismantled");
+
+   @SubscribeEvent
+   public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+      event.registerLayerDefinition(P0, () -> WitherStormCommandBlockModel.createLayerDefinition(CubeDeformation.NONE));
+      event.registerLayerDefinition(P1, () -> WitherStormHunchbackModel.createLayerDefinition(CubeDeformation.NONE));
+      event.registerLayerDefinition(P1_1, () -> WitherStormHunchback1_1Model.createLayerDefinition(CubeDeformation.NONE));
+      event.registerLayerDefinition(P1_2, () -> WitherStormHunchback1_2Model.createLayerDefinition(CubeDeformation.NONE));
+      event.registerLayerDefinition(P2, () -> WitherStormGrowingHunchbackModel.createLayerDefinition(CubeDeformation.NONE));
+      event.registerLayerDefinition(P2_1, () -> WitherStormHunchback2_1Model.createLayerDefinition(CubeDeformation.NONE));
+      event.registerLayerDefinition(P3, () -> WitherStormPregnantHunchbackModel.createLayerDefinition(CubeDeformation.NONE));
+      event.registerLayerDefinition(P3_1, () -> WitherStormHunchback3_1Model.createLayerDefinition(CubeDeformation.NONE));
+      event.registerLayerDefinition(P3_2, () -> WitherStormHunchback3_2Model.createLayerDefinition(CubeDeformation.NONE));
+      event.registerLayerDefinition(P4, WitherStormDestroyerModel::createLayerDefinition);
+      event.registerLayerDefinition(P4_5, WitherStormIntermediateEvolvedDestroyerModel::createLayerDefinition);
+      event.registerLayerDefinition(P5, WitherStormEvolvedDestroyerModel::createLayerDefinition);
+      event.registerLayerDefinition(P5_5, WitherStormIntermediateDevourerModel::createLayerDefinition);
+      event.registerLayerDefinition(P6, WitherStormDevourerModel::createLayerDefinition);
+      event.registerLayerDefinition(P6_5, WitherStormIntermediateEvolvedDevourerModel::createLayerDefinition);
+      event.registerLayerDefinition(P7, WitherStormEvolvedDevourerModel::createLayerDefinition);
+      event.registerLayerDefinition(PD, WitherStormDismantledModel::createLayerDefinition);
+   }
+
+   @SubscribeEvent
+   public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+      event.registerEntityRenderer(WitherStormModEntityTypes.SICKENED_ZOMBIE.get(), SickenedZombieRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.SICKENED_SKELETON.get(), SickenedSkeletonRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.SICKENED_SPIDER.get(), SickenedSpiderRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.SICKENED_CREEPER.get(), SickenedCreeperRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.SICKENED_COW.get(), SickenedCowRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.SICKENED_PIG.get(), SickenedPigRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.SICKENED_CHICKEN.get(), SickenedChickenRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.BLOCK_CLUSTER.get(), BlockClusterRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.SUPER_TNT.get(), net.minecraft.client.renderer.entity.TntRenderer::new);
+   }
+}

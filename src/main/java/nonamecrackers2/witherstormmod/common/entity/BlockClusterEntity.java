@@ -1,0 +1,132 @@
+package nonamecrackers2.witherstormmod.common.entity;
+
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * A chunk of terrain torn out of the world and carried towards the storm. Blocks are stored relative to
+ * the entity's centre and synced as one compound tag (packed positions plus block state ids).
+ */
+public class BlockClusterEntity extends Entity {
+   private static final EntityDataAccessor<CompoundTag> BLOCKS = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.COMPOUND_TAG);
+   private static final int MAX_LIFETIME = 2400;
+   private Map<BlockPos, BlockState> blocks = new HashMap<>();
+
+   public BlockClusterEntity(EntityType<? extends BlockClusterEntity> type, Level level) {
+      super(type, level);
+      this.noPhysics = true;
+   }
+
+   @Override
+   protected void defineSynchedData(SynchedEntityData.Builder builder) {
+      builder.define(BLOCKS, new CompoundTag());
+   }
+
+   public Map<BlockPos, BlockState> getBlocks() {
+      return blocks;
+   }
+
+   public int getBlockCount() {
+      return blocks.size();
+   }
+
+   /** Takes every breakable block within the radius out of the world and stores it in the cluster. */
+   public void populateWithRadius(BlockPos center, float radius) {
+      setPos(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5);
+      int r = Mth.ceil(radius);
+      Map<BlockPos, BlockState> taken = new HashMap<>();
+      for (int x = -r; x <= r; x++) {
+         for (int y = -r; y <= r; y++) {
+            for (int z = -r; z <= r; z++) {
+               if (x * x + y * y + z * z >= radius * radius) continue;
+               BlockPos pos = center.offset(x, y, z);
+               if (!level().isLoaded(pos)) continue;
+               BlockState state = level().getBlockState(pos);
+               if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()
+                     || state.getDestroySpeed(level(), pos) < 0.0F) continue;
+               taken.put(new BlockPos(x, y, z), state);
+            }
+         }
+      }
+      for (BlockPos relative : taken.keySet()) {
+         level().setBlock(center.offset(relative), Blocks.AIR.defaultBlockState(), 3);
+      }
+      setBlocks(taken);
+   }
+
+   private void setBlocks(Map<BlockPos, BlockState> map) {
+      blocks = map;
+      long[] positions = new long[map.size()];
+      int[] states = new int[map.size()];
+      int i = 0;
+      for (Map.Entry<BlockPos, BlockState> entry : map.entrySet()) {
+         positions[i] = entry.getKey().asLong();
+         states[i] = Block.BLOCK_STATE_REGISTRY.getId(entry.getValue());
+         i++;
+      }
+      CompoundTag tag = new CompoundTag();
+      tag.putLongArray("Pos", positions);
+      tag.putIntArray("State", states);
+      entityData.set(BLOCKS, tag);
+   }
+
+   private static Map<BlockPos, BlockState> decode(CompoundTag tag) {
+      Map<BlockPos, BlockState> map = new HashMap<>();
+      long[] positions = tag.getLongArray("Pos");
+      int[] states = tag.getIntArray("State");
+      for (int i = 0; i < Math.min(positions.length, states.length); i++) {
+         BlockState state = Block.BLOCK_STATE_REGISTRY.byId(states[i]);
+         if (state != null) {
+            map.put(BlockPos.of(positions[i]), state);
+         }
+      }
+      return map;
+   }
+
+   @Override
+   public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+      super.onSyncedDataUpdated(accessor);
+      if (BLOCKS.equals(accessor)) {
+         blocks = decode(entityData.get(BLOCKS));
+      }
+   }
+
+   @Override
+   public void tick() {
+      super.tick();
+      move(MoverType.SELF, getDeltaMovement());
+      if (!level().isClientSide && (tickCount > MAX_LIFETIME || blocks.isEmpty())) {
+         discard();
+      }
+   }
+
+   @Override
+   public boolean isPickable() {
+      return false;
+   }
+
+   @Override
+   protected void readAdditionalSaveData(CompoundTag tag) {
+      if (tag.contains("Blocks")) {
+         setBlocks(decode(tag.getCompound("Blocks")));
+      }
+   }
+
+   @Override
+   protected void addAdditionalSaveData(CompoundTag tag) {
+      tag.put("Blocks", entityData.get(BLOCKS));
+   }
+}
