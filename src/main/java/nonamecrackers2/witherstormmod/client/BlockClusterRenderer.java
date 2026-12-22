@@ -21,7 +21,9 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
 
    @Override
    public boolean shouldRender(BlockClusterEntity entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
-      return true;
+      // The entity's vanilla AABB is only 1x1, while the rendered block cluster can extend
+      // three blocks from its centre and rotates. Inflate the culling bounds to cover it.
+      return frustum.isVisible(entity.getBoundingBox().inflate(4.0));
    }
 
    @Override
