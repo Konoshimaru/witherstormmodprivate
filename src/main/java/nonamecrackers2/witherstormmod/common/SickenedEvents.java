@@ -47,6 +47,10 @@ public class SickenedEvents {
       return null;
    }
 
+   public static boolean canBecomeSickened(EntityType<?> type) {
+      return sickenedOf(type) != null;
+   }
+
    private static EntityType<? extends Mob> originalOf(EntityType<?> type) {
       if (type == WitherStormModEntityTypes.SICKENED_ZOMBIE.get()) return EntityType.ZOMBIE;
       if (type == WitherStormModEntityTypes.SICKENED_SKELETON.get()) return EntityType.SKELETON;
