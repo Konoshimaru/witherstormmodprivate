@@ -792,28 +792,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
     * contact bite when a tracked creature approaches the head. This supplements, but
     * does not replace, the original ranged-attack cycle that remains unported.
     */
-   private void tickCloseRangeBites() {
-      if (getPhase() >= 2 || isDeadOrPlayingDead()) return;
 
-      for (int head = 0; head < 3; head++) {
-         LivingEntity target = getHeadTarget(head);
-         if (target == null || headBiteCooldown[head] > 0 || !target.isAlive()) continue;
-
-         Vec3 headPos = getHeadPos(head);
-         Vec3 toTarget = target.getBoundingBox().getCenter().subtract(headPos);
-         double distanceSqr = toTarget.lengthSqr();
-         if (distanceSqr < 1.0E-4 || distanceSqr > 9.0) continue;
-
-         Vec3 direction = toTarget.normalize();
-         if (getHeadViewVector(head).normalize().dot(direction) < 0.35) continue;
-         if (!canHeadSee(head, target)) continue;
-
-         AABB mouth = getHeadBoundingBox(head).inflate(1.25, 1.0, 1.25);
-         if (mouth.intersects(target.getBoundingBox())) {
-            performHeadBite(head, target, 25);
-         }
-      }
-   }
 
    private void tractorBeams() {
       Set<Integer> handledTargets = new HashSet<>();
@@ -1039,7 +1018,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             || (e instanceof BlockClusterEntity cluster && cluster.isOwnedBy(getUUID())));
 
       tractorBeams();
-       tickCloseRangeBites();
+
 
       if (tickCount % 20 == 0 && getChaseTarget() != null && random.nextInt(12) == 0) {
          stormSound(WitherStormModSoundEvents.WITHER_STORM_ROAR.get(), 4.0F, 10.0F);
