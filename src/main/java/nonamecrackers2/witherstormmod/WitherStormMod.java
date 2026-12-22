@@ -23,6 +23,8 @@ public class WitherStormMod {
    public WitherStormMod(IEventBus modBus) {
       modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
          ((FlowerPotBlock) Blocks.FLOWER_POT).addPlant(WitherStormModBlocks.TAINTED_MUSHROOM.getId(), WitherStormModBlocks.POTTED_TAINTED_MUSHROOM)));
+      WitherStormModAttachments.ATTACHMENTS.register(modBus);
+      WitherStormModEffects.EFFECTS.register(modBus);
       WitherStormModEntityTypes.ENTITIES.register(modBus);
       modBus.addListener((EntityAttributeCreationEvent event) -> {
          event.put(WitherStormModEntityTypes.SICKENED_ZOMBIE.get(), SickenedZombie.createSickenedAttributes().build());
