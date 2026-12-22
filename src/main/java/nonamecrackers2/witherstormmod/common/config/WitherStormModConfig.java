@@ -8,6 +8,7 @@ public final class WitherStormModConfig {
 
    public static final ModConfigSpec.BooleanValue WITHER_SICKNESS_ENABLED;
    public static final ModConfigSpec.BooleanValue INCREASE_AMPLIFIER;
+   public static final ModConfigSpec.BooleanValue KEEP_SICKNESS_AFTER_RESPAWN;
    public static final ModConfigSpec.IntValue REQUIRED_CONTACTS;
    public static final ModConfigSpec.IntValue REQUIRED_PROXIMITY_SECONDS;
    public static final ModConfigSpec.IntValue APPLICATION_DELAY;
@@ -31,6 +32,9 @@ public final class WitherStormModConfig {
       INCREASE_AMPLIFIER = BUILDER
          .comment("Whether repeated infections increase the strength of the next Wither Sickness effect.")
          .define("increaseAmplifier", false);
+      KEEP_SICKNESS_AFTER_RESPAWN = BUILDER
+         .comment("Whether Wither Sickness should be preserved after a player respawns.")
+         .define("keepSicknessAfterRespawn", false);
       REQUIRED_CONTACTS = BUILDER
          .comment("Number of Storm target contacts required before a low-immunity entity begins infection.")
          .defineInRange("requiredContacts", 6, 1, 40);

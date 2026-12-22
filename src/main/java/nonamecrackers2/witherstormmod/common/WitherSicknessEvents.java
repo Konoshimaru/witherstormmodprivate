@@ -1,6 +1,7 @@
 package nonamecrackers2.witherstormmod.common;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -11,6 +12,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
@@ -53,6 +55,25 @@ public final class WitherSicknessEvents {
       if (event.getEntity() instanceof WitherStormEntity storm && storm.getPhase() > 1
             && event.getNewAboutToBeSetTarget() instanceof LivingEntity target) {
          WitherSicknessTracker.countContact(target);
+      }
+   }
+
+   /** Restores the original sickness-after-death option. */
+   @SubscribeEvent
+   public static void onPlayerClone(PlayerEvent.Clone event) {
+      if (!event.isWasDeath()) {
+         return;
+      }
+
+      Player original = event.getOriginal();
+      Player replacement = event.getEntity();
+      if (WitherStormModConfig.KEEP_SICKNESS_AFTER_RESPAWN.get()) {
+         MobEffectInstance sickness = original.getEffect(WitherStormModEffects.WITHER_SICKNESS);
+         if (sickness != null) {
+            replacement.addEffect(sickness);
+         }
+      } else {
+         WitherSicknessTracker.resetAfterRespawn(replacement);
       }
    }
 

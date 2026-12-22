@@ -284,6 +284,19 @@ public final class WitherSicknessTracker {
       return data(entity).getInt(CURE_TICKS);
    }
 
+   /** Applies the original non-persistent sickness state reset after a player death. */
+   public static void resetAfterRespawn(LivingEntity entity) {
+      if (entity.level().isClientSide) {
+         return;
+      }
+      CompoundTag tag = data(entity);
+      tag.putBoolean(INFECTED, false);
+      tag.putInt(PROXIMITY_TICKS, 0);
+      tag.putInt(CONTACTS, 0);
+      tag.putInt(CONTACT_DECAY, 0);
+      entity.syncData(WitherStormModAttachments.WITHER_SICKNESS_TRACKER);
+   }
+
    public static boolean beginCure(LivingEntity entity) {
       if (entity.level().isClientSide || immune(entity)) {
          return false;
