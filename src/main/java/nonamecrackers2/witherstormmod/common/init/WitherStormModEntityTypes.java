@@ -6,6 +6,18 @@ import net.minecraft.world.entity.MobCategory;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.entity.SickenedGoat;
+import nonamecrackers2.witherstormmod.common.entity.SickenedSnowGolem;
+import nonamecrackers2.witherstormmod.common.entity.SickenedIronGolem;
+import nonamecrackers2.witherstormmod.common.entity.SickenedVindicator;
+import nonamecrackers2.witherstormmod.common.entity.SickenedPillager;
+import nonamecrackers2.witherstormmod.common.entity.SickenedBee;
+import nonamecrackers2.witherstormmod.common.entity.SickenedMushroomCow;
+import nonamecrackers2.witherstormmod.common.entity.SickenedCat;
+import nonamecrackers2.witherstormmod.common.entity.SickenedWolf;
+import nonamecrackers2.witherstormmod.common.entity.SickenedParrot;
+import nonamecrackers2.witherstormmod.common.entity.SickenedPhantom;
+import nonamecrackers2.witherstormmod.common.entity.SickenedVillager;
 import nonamecrackers2.witherstormmod.common.entity.SickenedCow;
 import nonamecrackers2.witherstormmod.common.entity.SickenedPig;
 import nonamecrackers2.witherstormmod.common.entity.SickenedChicken;
@@ -32,6 +44,30 @@ public class WitherStormModEntityTypes {
       () -> EntityType.Builder.<SickenedPig>of(SickenedPig::new, MobCategory.MONSTER).sized(0.9F, 0.9F).clientTrackingRange(10).build("sickened_pig"));
    public static final DeferredHolder<EntityType<?>, EntityType<SickenedChicken>> SICKENED_CHICKEN = ENTITIES.register("sickened_chicken",
       () -> EntityType.Builder.<SickenedChicken>of(SickenedChicken::new, MobCategory.MONSTER).sized(0.4F, 0.7F).clientTrackingRange(10).build("sickened_chicken"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedVillager>> SICKENED_VILLAGER = ENTITIES.register("sickened_villager",
+      () -> EntityType.Builder.<SickenedVillager>of(SickenedVillager::new, MobCategory.MONSTER).sized(0.6F, 1.95F).clientTrackingRange(10).build("sickened_villager"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedPhantom>> SICKENED_PHANTOM = ENTITIES.register("sickened_phantom",
+      () -> EntityType.Builder.<SickenedPhantom>of(SickenedPhantom::new, MobCategory.MONSTER).sized(0.9F, 0.5F).clientTrackingRange(10).build("sickened_phantom"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedParrot>> SICKENED_PARROT = ENTITIES.register("sickened_parrot",
+      () -> EntityType.Builder.<SickenedParrot>of(SickenedParrot::new, MobCategory.MONSTER).sized(0.5F, 0.9F).clientTrackingRange(10).build("sickened_parrot"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedWolf>> SICKENED_WOLF = ENTITIES.register("sickened_wolf",
+      () -> EntityType.Builder.<SickenedWolf>of(SickenedWolf::new, MobCategory.MONSTER).sized(0.6F, 0.85F).clientTrackingRange(10).build("sickened_wolf"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedCat>> SICKENED_CAT = ENTITIES.register("sickened_cat",
+      () -> EntityType.Builder.<SickenedCat>of(SickenedCat::new, MobCategory.MONSTER).sized(0.6F, 0.7F).clientTrackingRange(10).build("sickened_cat"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedMushroomCow>> SICKENED_MUSHROOM_COW = ENTITIES.register("sickened_mushroom_cow",
+      () -> EntityType.Builder.<SickenedMushroomCow>of(SickenedMushroomCow::new, MobCategory.MONSTER).sized(0.9F, 1.4F).clientTrackingRange(10).build("sickened_mushroom_cow"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedBee>> SICKENED_BEE = ENTITIES.register("sickened_bee",
+      () -> EntityType.Builder.<SickenedBee>of(SickenedBee::new, MobCategory.MONSTER).sized(0.7F, 0.6F).clientTrackingRange(10).build("sickened_bee"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedPillager>> SICKENED_PILLAGER = ENTITIES.register("sickened_pillager",
+      () -> EntityType.Builder.<SickenedPillager>of(SickenedPillager::new, MobCategory.MONSTER).sized(0.6F, 1.95F).clientTrackingRange(10).build("sickened_pillager"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedVindicator>> SICKENED_VINDICATOR = ENTITIES.register("sickened_vindicator",
+      () -> EntityType.Builder.<SickenedVindicator>of(SickenedVindicator::new, MobCategory.MONSTER).sized(0.6F, 1.95F).clientTrackingRange(10).build("sickened_vindicator"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedIronGolem>> SICKENED_IRON_GOLEM = ENTITIES.register("sickened_iron_golem",
+      () -> EntityType.Builder.<SickenedIronGolem>of(SickenedIronGolem::new, MobCategory.MONSTER).sized(1.4F, 2.7F).clientTrackingRange(10).build("sickened_iron_golem"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedSnowGolem>> SICKENED_SNOW_GOLEM = ENTITIES.register("sickened_snow_golem",
+      () -> EntityType.Builder.<SickenedSnowGolem>of(SickenedSnowGolem::new, MobCategory.MONSTER).sized(0.7F, 1.9F).clientTrackingRange(10).build("sickened_snow_golem"));
+   public static final DeferredHolder<EntityType<?>, EntityType<SickenedGoat>> SICKENED_GOAT = ENTITIES.register("sickened_goat",
+      () -> EntityType.Builder.<SickenedGoat>of(SickenedGoat::new, MobCategory.MONSTER).sized(0.9F, 1.3F).clientTrackingRange(10).build("sickened_goat"));
    public static final DeferredHolder<EntityType<?>, EntityType<WitherStormEntity>> WITHER_STORM = ENTITIES.register("wither_storm",
       () -> EntityType.Builder.<WitherStormEntity>of(WitherStormEntity::new, MobCategory.MONSTER).sized(0.9F, 3.5F).fireImmune().clientTrackingRange(10).build("wither_storm"));
    public static final DeferredHolder<EntityType<?>, EntityType<BlockClusterEntity>> BLOCK_CLUSTER = ENTITIES.register("block_cluster",
