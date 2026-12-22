@@ -11,6 +11,7 @@ import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherSicknessTracker;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEffects;
@@ -33,7 +34,7 @@ public final class WitherSicknessEvents {
       boolean nearStorm = living.level().getEntitiesOfClass(
             WitherStormEntity.class,
             living.getBoundingBox().inflate(EXPOSURE_RADIUS),
-            storm -> storm.getPhase() > 1
+            storm -> WitherStormModConfig.WITHER_SICKNESS_ENABLED.get() && storm.getPhase() > 1
                && storm.distanceToSqr(living) <= EXPOSURE_RADIUS * EXPOSURE_RADIUS)
          .stream().findAny().isPresent();
 
