@@ -82,7 +82,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final float[] headXRotO = new float[3];
    private final boolean[] beamLocked = new boolean[3];
    private final int[] headTargetUnseenTicks = new int[3];
-   private final Vec3[] headTargetLastPositions = new Vec3[3];
    private final int[] headInjuryCooldown = new int[3];
    private final int[] headBiteCooldown = new int[3];
    private final int[] headHits = new int[3];
@@ -606,30 +605,27 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       for (int head = 0; head < 3; head++) {
          LivingEntity current = getHeadTarget(head);
          if (current != null) {
-            boolean withinFollowRange = distanceToSqr(current) <= (range + 100.0) * (range + 100.0);
-            boolean movedTooFar = headTargetLastPositions[head] != null
-               && current.position().distanceTo(headTargetLastPositions[head]) > 20.0;
+            boolean withinFollowRange = getHeadPos(head).distanceToSqr(absorptionTargetCenter(current)) <= range * range;
             boolean alreadyTaken = isAlreadyTargetedByAnotherHead(head, current);
 
-            if (!withinFollowRange || movedTooFar || alreadyTaken) {
+            if (!withinFollowRange || alreadyTaken) {
                current = null;
             } else if (canHeadSee(head, current)) {
                headTargetUnseenTicks[head] = 0;
-            } else if (++headTargetUnseenTicks[head] > (getPhase() < 4 ? 80 : 20)) {
+            } else if ((headTargetUnseenTicks[head] += 5) > (getPhase() < 4 ? 80 : 20)) {
                current = null;
             }
 
-            if (current != null) {
-               headTargetLastPositions[head] = current.position();
-            }
          }
 
          if (current == null && !isDeadOrDying()) {
             LivingEntity nearest = null;
             double nearestDistance = Double.MAX_VALUE;
             Vec3 headPosition = getHeadPos(head);
+            double headRangeSqr = range * range;
             for (LivingEntity candidate : candidates) {
                if (!candidate.isAlive() || isAlreadyTargetedByAnotherHead(head, candidate)) continue;
+               if (headPosition.distanceToSqr(absorptionTargetCenter(candidate)) > headRangeSqr) continue;
                if (!canHeadSee(head, candidate)) continue;
                // The original occasionally ignores tiny entities so that they do not
                // monopolize the heads' target selectors.
@@ -644,7 +640,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
             current = nearest;
             headTargetUnseenTicks[head] = 0;
-            headTargetLastPositions[head] = current == null ? null : current.position();
          }
 
          entityData.set(headTargetAccessor(head), current == null ? -1 : current.getId());
@@ -904,7 +899,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
       if (tickCount >= nextFlightHeightCheck || Double.isNaN(cachedFlightHeight)) {
          int radius = Math.max(1, (int) (getBbWidth() * 1.5F));
-         double yToStart = Math.min(level().getMaxBuildHeight() - 1.0, getBoundingBox().getCenter().y);
          Heightmap.Types heightmap = giant
             ? Heightmap.Types.MOTION_BLOCKING_NO_LEAVES
             : Heightmap.Types.WORLD_SURFACE;
