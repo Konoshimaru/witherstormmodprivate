@@ -856,9 +856,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             || (getPhase() < 2 && e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof WitherBoss)))
             && isWithinAbsorptionRange(e, radiusSqr));
       if (tickCount % 10 == 0) spawnClusters();
-      if (getPhase() < 4) {
+      if (getPhase() < 2) {
          pullHeadTargets();
       } else {
+         // The original activates only the main-head beam in phases 2-3;
+         // phase 4 enables the three independent beams.
          tractorBeams();
       }
       if (tickCount % 20 == 0 && getChaseTarget() != null && random.nextInt(12) == 0) {
