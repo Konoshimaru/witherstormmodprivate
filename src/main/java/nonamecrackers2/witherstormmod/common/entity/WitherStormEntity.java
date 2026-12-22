@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -42,7 +43,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModDamageTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 
-/** Phases, growth and absorption are ported. Models, heads and behaviour are still the vanilla Wither. */
+/** Phase progression, absorption and Storm-specific rendering hooks; vanilla Wither inheritance is retained for now. */
 public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public static final int MAX_PHASE = 7;
    private static final String PULLED_TAG = "witherstormmod_pulled";
@@ -106,8 +107,27 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    public void setPhase(int phase) {
       if (phase < 0 || phase > MAX_PHASE) return;
+
+      // Preserve consumption overflow. A manually forced evolution still starts at least at
+      // the previous phase's threshold, matching the old Command Block Book testing behaviour.
+      int previousConsumed = getConsumedEntities();
+      double previousMaxHealth = getMaxHealth();
+      float previousHealth = getHealth();
+
       entityData.set(PHASE, phase);
-      entityData.set(CONSUMED, getConsumptionAmountForPhase(phase - 1));
+      entityData.set(CONSUMED, Math.max(previousConsumed, getConsumptionAmountForPhase(phase - 1)));
+
+      AttributeInstance maxHealth = getAttribute(Attributes.MAX_HEALTH);
+      if (maxHealth != null) {
+         maxHealth.setBaseValue(phase >= 4 ? 1024.0 : 400.0);
+         double newMaxHealth = getMaxHealth();
+         if (previousMaxHealth > 0.0) {
+            setHealth((float) (previousHealth / previousMaxHealth * newMaxHealth));
+         } else {
+            setHealth((float) newMaxHealth);
+         }
+      }
+
       Vec3 pos = position();
       refreshDimensions();
       setPos(pos);
@@ -134,7 +154,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    private double absorptionRadius() {
-      return getPhase() > 3 ? 80.0 : 12.0 + Math.round(getConsumedEntities() * 0.00445F);
+      // Keep the radius continuous when the Storm crosses from phase 3 into phase 4.
+      return Math.min(80.0, 12.0 + getConsumedEntities() * 0.00445);
    }
 
    @Override
@@ -210,11 +231,20 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    /** Each head picks its own target: players first, then the nearest mobs. */
    private void updateHeadTargets() {
-      double range = Math.min(absorptionRadius(), 80.0);
-      List<LivingEntity> candidates = new ArrayList<>(level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range), this::isPullTarget));
-      candidates.sort(Comparator.<LivingEntity>comparingInt(e -> e instanceof Player ? 0 : 1).thenComparingDouble(e -> e.distanceToSqr(this)));
+      double range = absorptionRadius();
+      double rangeSqr = range * range;
+      List<LivingEntity> candidates = new ArrayList<>(level().getEntitiesOfClass(
+         LivingEntity.class,
+         getBoundingBox().inflate(range),
+         entity -> isPullTarget(entity) && entity.distanceToSqr(this) <= rangeSqr
+      ));
+      candidates.sort(Comparator.<LivingEntity>comparingInt(e -> e instanceof Player ? 0 : 1)
+         .thenComparingDouble(e -> e.distanceToSqr(this)));
+
+      // Assign distinct candidates. Empty slots remain idle instead of making multiple heads
+      // converge on the same last candidate.
       for (int i = 0; i < 3; i++) {
-         headTargets[i] = candidates.isEmpty() ? null : candidates.get(Math.min(i, candidates.size() - 1));
+         headTargets[i] = i < candidates.size() ? candidates.get(i) : null;
       }
    }
 
@@ -274,7 +304,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    /** Pulls everything inside an active beam towards its head. Whatever reaches the head is bitten. */
    private void tractorBeams() {
       double range = Math.min(absorptionRadius(), 80.0);
-      List<LivingEntity> candidates = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range), this::isPullTarget);
+      double rangeSqr = range * range;
+      List<LivingEntity> candidates = level().getEntitiesOfClass(
+         LivingEntity.class,
+         getBoundingBox().inflate(range),
+         entity -> isPullTarget(entity) && entity.distanceToSqr(this) <= rangeSqr
+      );
       for (int head = 0; head < 3; head++) {
          boolean pulling = false;
          if (!tractorBeamActive(head)) {
@@ -355,7 +390,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          if (cluster == null) continue;
          cluster.populateWithRadius(center, radius);
          if (cluster.getBlockCount() == 0) continue;
-         level().addFreshEntity(cluster);
+         // populateWithRadius removes the terrain immediately, so put it back if the entity
+         // cannot be added to the world.
+         if (!level().addFreshEntity(cluster)) {
+            cluster.restoreToOrigin();
+         }
       }
    }
 
@@ -364,8 +403,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.aiStep();
       if (level().isClientSide || !isAlive() || getInvulnerableTicks() > 0) return;
       double radius = absorptionRadius();
+      double radiusSqr = radius * radius;
       List<Entity> nearby = level().getEntities(this, getBoundingBox().inflate(radius),
-         e -> e instanceof ItemEntity || e instanceof BlockClusterEntity || (getPhase() < 2 && e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof WitherBoss)));
+         e -> (e instanceof ItemEntity || e instanceof BlockClusterEntity
+            || (getPhase() < 2 && e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof WitherBoss)))
+            && e.distanceToSqr(this) <= radiusSqr);
       if (tickCount % 10 == 0) spawnClusters();
       if (getPhase() >= 2) tractorBeams();
       if (tickCount % 20 == 0 && getChaseTarget() != null && random.nextInt(12) == 0) {
@@ -388,7 +430,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             entity.hurtMarked = true;
          }
       }
-      if (getConsumedEntities() > getConsumptionAmountForPhase(getPhase())) {
+      if (getConsumedEntities() >= getConsumptionAmountForPhase(getPhase())) {
          evolve();
       }
    }
@@ -419,12 +461,19 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    @Override
    public void readAdditionalSaveData(CompoundTag tag) {
-      super.readAdditionalSaveData(tag);
+      // Set the phase-dependent maximum before vanilla reads the saved health value.
       if (tag.contains("Phase")) {
-         setPhase(tag.getInt("Phase"));
+         int savedPhase = Mth.clamp(tag.getInt("Phase"), 0, MAX_PHASE);
+         entityData.set(PHASE, savedPhase);
+         AttributeInstance maxHealth = getAttribute(Attributes.MAX_HEALTH);
+         if (maxHealth != null) {
+            maxHealth.setBaseValue(savedPhase >= 4 ? 1024.0 : 400.0);
+         }
       }
+      super.readAdditionalSaveData(tag);
       if (tag.contains("ConsumedEntities")) {
-         entityData.set(CONSUMED, tag.getInt("ConsumedEntities"));
+         entityData.set(CONSUMED, Math.max(0, tag.getInt("ConsumedEntities")));
       }
+      refreshDimensions();
    }
 }
