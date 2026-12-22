@@ -52,7 +52,7 @@ public final class WitherStormUltimateTargetManager {
          List<ServerPlayer> players = level.players();
          selected = players.stream()
             .filter(player -> player.isAlive() && !player.isSpectator())
-            .min(Comparator.comparingDouble(this.storm::distanceToSqr))
+            .min(Comparator.comparingDouble((ServerPlayer player) -> this.storm.distanceToSqr(player)))
             .orElse(null);
       }
 
@@ -83,9 +83,10 @@ public final class WitherStormUltimateTargetManager {
             candidate -> candidate != this.storm
                && candidate.isAlive()
                && !candidate.isDeadOrDying()
-               && candidate.getConsumedEntities() > this.storm.getConsumedEntities())
+               && candidate.getConsumedEntities() > this.storm.getConsumedEntities()
+               && this.storm.distanceTo(candidate) < 1000.0F)
          .stream()
-         .min(Comparator.comparingDouble(this.storm::distanceToSqr))
+         .min(Comparator.comparingDouble((WitherStormEntity candidate) -> this.storm.distanceToSqr(candidate)))
          .orElse(null);
    }
 
