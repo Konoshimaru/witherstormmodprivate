@@ -23,7 +23,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
-import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -49,7 +48,6 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 /** Phase progression, absorption and Storm-specific rendering hooks; vanilla Wither inheritance is retained for now. */
 public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public static final int MAX_PHASE = 7;
-   private static final String PULLED_TAG = "witherstormmod_pulled";
    private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> CONSUMED = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> HEAD_TARGET_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
