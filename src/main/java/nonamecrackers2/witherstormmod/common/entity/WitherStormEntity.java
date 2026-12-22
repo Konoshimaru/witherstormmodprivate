@@ -993,11 +993,13 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
       double radius = absorptionRadius();
       double radiusSqr = radius * radius;
-      // The body only absorbs items and block clusters. Living entities are pulled solely
-      // by an active tractor beam and one of its head-specific targets.
-      List<Entity> nearby = level().getEntities(this, absorptionSearchBox(radius),
-         e -> (e instanceof ItemEntity || e instanceof BlockClusterEntity)
-            && isWithinAbsorptionRange(e, radiusSqr));
+      // Items use the normal spherical absorption radius. Owned terrain clusters are
+      // tracked over the wider pickup volume because their source blocks can be below the
+      // flying Storm and therefore outside that sphere; unrelated clusters are never pulled.
+      AABB pickupArea = absorptionSearchBox(radius + 20.0);
+      List<Entity> nearby = level().getEntities(this, pickupArea,
+         e -> (e instanceof ItemEntity && isWithinAbsorptionRange(e, radiusSqr))
+            || (e instanceof BlockClusterEntity cluster && cluster.isOwnedBy(getUUID())));
 
       tractorBeams();
 
