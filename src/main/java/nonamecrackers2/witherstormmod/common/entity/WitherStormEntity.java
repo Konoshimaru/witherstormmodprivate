@@ -77,6 +77,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final int[] headTargetUnseenTicks = new int[3];
    private final Vec3[] headTargetLastPositions = new Vec3[3];
    private final int[] headInjuryCooldown = new int[3];
+   private final int[] headBiteCooldown = new int[3];
    private final int[] headHits = new int[3];
    private final int[] requiredHeadHits = {3, 3, 3};
    private final WitherStormHeadPart[] headParts;
@@ -438,6 +439,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             }
          }
          if (headInjuryCooldown[head] > 0) headInjuryCooldown[head]--;
+         if (headBiteCooldown[head] > 0) headBiteCooldown[head]--;
          float shake = entityData.get(headShakeAccessor(head));
          if (shake > 0.0F) {
             entityData.set(headShakeAccessor(head), Math.max(0.0F, shake - 0.08F));
@@ -649,53 +651,97 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return off <= 4.0 * (distance + 30.0) * 0.014;
    }
 
-   /** Pulls everything inside an active beam towards its head. Whatever reaches the head is bitten. */
+   /**
+    * Before phase 4 the original uses the individual head targets directly; the hunchback has
+    * no tractor-beam pickup system yet. Each head pulls only its own selected target.
+    */
+   private void pullHeadTargets() {
+      for (int head = 0; head < 3; head++) {
+         LivingEntity target = getHeadTarget(head);
+         if (target == null || !target.isAlive()) continue;
+
+         Vec3 headPos = getHeadPos(head);
+         Vec3 targetPos = target.position();
+         Vec3 toHead = headPos.subtract(targetPos);
+         double distance = toHead.length();
+         if (distance < 1.0E-4) continue;
+
+         // Players are pulled directly to the mouth. Mobs further away are attracted to
+         // the head's forward capture point rather than to the Storm body's centre.
+         Vec3 pullPoint = headPos;
+         double speed = 0.2 * Mth.clamp(distance, 0.1, 1.0);
+         Vec3 motion = pullPoint.subtract(targetPos).normalize().scale(speed);
+         target.setDeltaMovement(motion);
+         target.hurtMarked = true;
+         target.fallDistance = 0.0F;
+
+         AABB mouthBox = getHeadBoundingBox(head).inflate(0.5, 1.0, 0.5);
+         if (mouthBox.intersects(target.getBoundingBox()) && headBiteCooldown[head] <= 0) {
+            headBiteCooldown[head] = 10;
+            mouth[head] = 1.6F;
+            level().playSound(null, headPos.x, headPos.y, headPos.z,
+               WitherStormModSoundEvents.WITHER_STORM_BITE.get(), SoundSource.HOSTILE,
+               4.0F, 1.0F);
+            if (target instanceof Player player) {
+               player.hurt(WitherStormModDamageTypes.witherStormAttack(this),
+                  (float) getAttributeValue(Attributes.ATTACK_DAMAGE));
+               if (!player.isAlive()) addConsumed(1);
+            } else {
+               addConsumed(1);
+               heal(target.getMaxHealth() / 2.0F);
+               target.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
+            }
+         }
+      }
+   }
+
+   /** Pulls the target assigned to each active tractor-beam head. */
    private void tractorBeams() {
-      double range = Math.min(absorptionRadius(), 80.0);
-      double rangeSqr = range * range;
-      List<LivingEntity> candidates = level().getEntitiesOfClass(
-         LivingEntity.class,
-         absorptionSearchBox(range),
-         entity -> isPullTarget(entity) && isWithinAbsorptionRange(entity, rangeSqr)
-      );
       Set<Integer> handledTargets = new HashSet<>();
       for (int head = 0; head < 3; head++) {
-         boolean pulling = false;
-         if (!tractorBeamActive(head)) {
+         LivingEntity target = getHeadTarget(head);
+         if (!tractorBeamActive(head) || target == null || !target.isAlive()
+               || handledTargets.contains(target.getId()) || !insideBeam(target, head)) {
             beamLocked[head] = false;
             continue;
          }
+
          Vec3 headPos = getHeadPos(head);
-         AABB mouthBox = new AABB(headPos.x - 2.0, headPos.y - 4.0, headPos.z - 2.0, headPos.x + 2.0, headPos.y + 2.0, headPos.z + 2.0);
-         for (LivingEntity target : candidates) {
-            if (!target.isAlive() || handledTargets.contains(target.getId()) || !insideBeam(target, head)) continue;
-            boolean seen = level().clip(new ClipContext(headPos, target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
-            if (!seen) continue;
-            handledTargets.add(target.getId());
-            pulling = true;
-            if (!beamLocked[head]) {
-               beamLocked[head] = true;
-               level().playSound(null, headPos.x, headPos.y, headPos.z, WitherStormModSoundEvents.WITHER_STORM_TRACTOR_BEAM_ACTIVATES.get(), SoundSource.HOSTILE, getPhase() >= 4 ? 10.0F : 4.0F, 1.0F);
-            }
-            double distance = target.position().distanceTo(headPos);
-            double speed = 0.45 * Mth.clamp(distance, 0.1, 1.0);
-            target.setDeltaMovement(headPos.subtract(target.position()).normalize().scale(speed));
-            target.hurtMarked = true;
-            target.fallDistance = 0.0F;
-            if (mouthBox.intersects(target.getBoundingBox())) {
-               if (target instanceof Player player) {
-                  player.hurt(WitherStormModDamageTypes.witherStormAttack(this), 30.0F);
-                  if (!player.isAlive()) addConsumed(1);
-               } else {
-                  addConsumed(1);
-                  heal(target.getMaxHealth() / 2.0F);
-                  target.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
-               }
-               mouth[head] = 1.6F;
-               level().playSound(null, headPos.x, headPos.y, headPos.z, WitherStormModSoundEvents.WITHER_STORM_BITE.get(), SoundSource.HOSTILE, getPhase() >= 4 ? 10.0F : 4.0F, 1.0F);
+         boolean seen = level().clip(new ClipContext(
+            headPos, target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this
+         )).getType() == HitResult.Type.MISS;
+         if (!seen) continue;
+
+         handledTargets.add(target.getId());
+         if (!beamLocked[head]) {
+            beamLocked[head] = true;
+            level().playSound(null, headPos.x, headPos.y, headPos.z,
+               WitherStormModSoundEvents.WITHER_STORM_TRACTOR_BEAM_ACTIVATES.get(),
+               SoundSource.HOSTILE, 10.0F, 1.0F);
+         }
+
+         double distance = target.position().distanceTo(headPos);
+         double speed = 0.45 * Mth.clamp(distance, 0.1, 1.0);
+         target.setDeltaMovement(headPos.subtract(target.position()).normalize().scale(speed));
+         target.hurtMarked = true;
+         target.fallDistance = 0.0F;
+
+         AABB mouthBox = getHeadBoundingBox(head).inflate(0.5, 1.0, 0.5);
+         if (mouthBox.intersects(target.getBoundingBox()) && headBiteCooldown[head] <= 0) {
+            headBiteCooldown[head] = 10;
+            mouth[head] = 1.6F;
+            level().playSound(null, headPos.x, headPos.y, headPos.z,
+               WitherStormModSoundEvents.WITHER_STORM_BITE.get(),
+               SoundSource.HOSTILE, 10.0F, 1.0F);
+            if (target instanceof Player player) {
+               player.hurt(WitherStormModDamageTypes.witherStormAttack(this), 30.0F);
+               if (!player.isAlive()) addConsumed(1);
+            } else {
+               addConsumed(1);
+               heal(target.getMaxHealth() / 2.0F);
+               target.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
             }
          }
-         if (!pulling) beamLocked[head] = false;
       }
    }
 
@@ -761,7 +807,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             || (getPhase() < 2 && e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof WitherBoss)))
             && isWithinAbsorptionRange(e, radiusSqr));
       if (tickCount % 10 == 0) spawnClusters();
-      if (getPhase() >= 2) tractorBeams();
+      if (getPhase() < 4) {
+         pullHeadTargets();
+      } else {
+         tractorBeams();
+      }
       if (tickCount % 20 == 0 && getChaseTarget() != null && random.nextInt(12) == 0) {
          stormSound(WitherStormModSoundEvents.WITHER_STORM_ROAR.get(), 4.0F, 10.0F);
       }
