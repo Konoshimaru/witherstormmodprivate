@@ -14,6 +14,7 @@ import nonamecrackers2.witherstormmod.client.SickenedSnowGolemRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedGoatRenderer;
 
 import net.minecraft.client.model.GoatModel;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -22,6 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
@@ -30,6 +32,7 @@ import nonamecrackers2.witherstormmod.client.particle.PhlegmBlockParticle;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModMenuTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormCommandBlockModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchbackModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchback1_1Model;
@@ -74,6 +77,11 @@ public class ClientEvents {
    @SubscribeEvent
    public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
       event.registerSpriteSet(WitherStormModParticleTypes.PHLEGM.get(), PhlegmBlockParticle.Provider::new);
+   }
+
+   @SubscribeEvent
+   public static void setupClient(FMLClientSetupEvent event) {
+      event.enqueueWork(() -> Sheets.addWoodType(WitherStormModBlocks.TAINTED));
    }
 
    @SubscribeEvent

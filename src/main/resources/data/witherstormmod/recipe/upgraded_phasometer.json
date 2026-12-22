@@ -17,9 +17,11 @@
     }
   },
   "result": {
-    "nbt": {
-      "IsUpgraded": true
-    },
-    "id": "witherstormmod:phasometer"
+    "id": "witherstormmod:phasometer",
+    "components": {
+      "minecraft:custom_data": {
+        "IsUpgraded": true
+      }
+    }
   }
 }

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "decorations",
+  "pattern": [
+    "C C",
+    "###",
+    "###"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:chain"
+    },
+    "#": {
+      "item": "witherstormmod:stripped_tainted_log"
+    }
+  },
+  "result": {
+    "count": 6,
+    "id": "witherstormmod:tainted_hanging_sign"
+  }
+}

@@ -1184,7 +1184,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          Vec3 ultimateTarget = getUltimateTargetPos();
          if (ultimateTarget != null) {
             Vec3 toTarget = new Vec3(ultimateTarget.x - getX(), 0.0, ultimateTarget.z - getZ());
-            double minimumDistanceSqr = giant ? 6000.0 : 12000.0;
+            double minimumDistanceSqr = giant ? 6000.0 : 400.0;
             if (toTarget.lengthSqr() > minimumDistanceSqr) {
                Vec3 direction = toTarget.normalize();
                double targetDistance = position().distanceTo(ultimateTarget);

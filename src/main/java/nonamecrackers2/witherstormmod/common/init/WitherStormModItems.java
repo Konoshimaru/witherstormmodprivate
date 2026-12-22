@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SpyglassItem;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -149,7 +150,7 @@ public class WitherStormModItems {
    public static final DeferredItem<Item> AMULET = ITEMS.registerSimpleItem("amulet", new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
    public static final DeferredItem<Item> EYE_OF_THE_STORM = ITEMS.registerSimpleItem("eye_of_the_storm", new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
    public static final DeferredItem<Item> FORMIDI_BLADE = ITEMS.registerSimpleItem("formidi_blade", new Item.Properties().rarity(Rarity.EPIC));
-   public static final DeferredItem<Item> PHASOMETER = ITEMS.registerSimpleItem("phasometer", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<SpyglassItem> PHASOMETER = ITEMS.register("phasometer", () -> new SpyglassItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
    public static final DeferredItem<Item> COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
    public static final DeferredItem<Item> COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
    public static final DeferredItem<Item> COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));

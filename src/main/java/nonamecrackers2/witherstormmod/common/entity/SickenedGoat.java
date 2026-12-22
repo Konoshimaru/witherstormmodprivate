@@ -6,6 +6,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.animal.goat.Goat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -22,6 +26,14 @@ public class SickenedGoat extends Goat implements WitherSickened {
          .add(Attributes.MOVEMENT_SPEED, 0.2D)
          .add(Attributes.ATTACK_DAMAGE, 2.0D)
          .add(Attributes.FOLLOW_RANGE, 24.0D);
+   }
+
+   @Override
+   protected void registerGoals() {
+      super.registerGoals();
+      this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2D, false));
+      this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+      this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
    }
 
    @Override
