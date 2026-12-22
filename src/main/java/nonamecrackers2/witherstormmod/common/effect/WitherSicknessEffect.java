@@ -15,7 +15,7 @@ public final class WitherSicknessEffect extends MobEffect {
       ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_sickness_max_health");
    public WitherSicknessEffect(MobEffectCategory category, int color) {
       super(category, color);
-      this.addAttributeModifier(Attributes.MAX_HEALTH, MAX_HEALTH_MODIFIER, 0.0D, AttributeModifier.Operation.ADDITION);
+      this.addAttributeModifier(Attributes.MAX_HEALTH, MAX_HEALTH_MODIFIER, 0.0D, AttributeModifier.Operation.ADD_VALUE);
    }
 
    @Override
