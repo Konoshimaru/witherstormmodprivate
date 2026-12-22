@@ -35,8 +35,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import nonamecrackers2.witherstormmod.api.common.entity.WitherStormBase;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import nonamecrackers2.witherstormmod.common.entity.goal.StormChaseGoal;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModDamageTypes;
@@ -62,8 +65,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final float[] headYRotO = new float[3];
    private final float[] headXRot = new float[3];
    private final float[] headXRotO = new float[3];
-   private final LivingEntity[] headTargets = new LivingEntity[3];
    private final boolean[] beamLocked = new boolean[3];
+   private final ServerBossEvent stormBossEvent = new ServerBossEvent(
+      getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS
+   ).setDarkenScreen(true);
    private final float[] mouth = new float[3];
    private final float[] mouthO = new float[3];
 
@@ -236,8 +241,35 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    @Override
    protected void registerGoals() {
-      super.registerGoals();
+      // Do not register WitherBoss's ranged attack, random flight and target-selection goals.
+      // The Storm has its own head targets and movement goal.
       goalSelector.addGoal(1, new StormChaseGoal(this));
+   }
+
+   @Override
+   protected void customServerAiStep() {
+      // WitherBoss.customServerAiStep performs vanilla skull attacks and block destruction.
+      // Replace it with Storm-specific boss-bar updates instead.
+      stormBossEvent.setProgress(getMaxHealth() <= 0.0F ? 0.0F : Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
+      if (getInvulnerableTicks() > 0) {
+         setInvulnerableTicks(getInvulnerableTicks() - 1);
+      }
+   }
+
+   @Override
+   public void startSeenByPlayer(ServerPlayer player) {
+      stormBossEvent.addPlayer(player);
+   }
+
+   @Override
+   public void stopSeenByPlayer(ServerPlayer player) {
+      stormBossEvent.removePlayer(player);
+   }
+
+   @Override
+   public void setCustomName(Component name) {
+      super.setCustomName(name);
+      stormBossEvent.setName(getDisplayName());
    }
 
    private void stormSound(SoundEvent sound, float volumeFor3, float volumeFor4) {
@@ -513,6 +545,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (tag.contains("ConsumedEntities")) {
          entityData.set(CONSUMED, Math.max(0, tag.getInt("ConsumedEntities")));
       }
+      stormBossEvent.setName(getDisplayName());
       refreshDimensions();
    }
 }
