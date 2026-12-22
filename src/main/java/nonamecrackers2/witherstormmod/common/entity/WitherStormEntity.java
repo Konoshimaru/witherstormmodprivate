@@ -9,6 +9,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -173,6 +174,14 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             this.headParts[i].setId(id + i + 1);
          }
       }
+   }
+
+   @Override
+   public void recreateFromPacket(ClientboundAddEntityPacket packet) {
+      super.recreateFromPacket(packet);
+      // Reassign the multipart IDs after client-side entity recreation as well.
+      setId(getId());
+      updateHeadParts();
    }
 
    /** The union of the body's bounds and all three independent head hitboxes. */
