@@ -1,6 +1,9 @@
 package nonamecrackers2.witherstormmod;
 
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
@@ -20,7 +23,8 @@ import nonamecrackers2.witherstormmod.common.init.*;
 public class WitherStormMod {
    public static final String MODID = "witherstormmod";
 
-   public WitherStormMod(IEventBus modBus) {
+   public WitherStormMod(IEventBus modBus, ModContainer modContainer) {
+      modContainer.registerConfig(ModConfig.Type.SERVER, WitherStormModConfig.SPEC);
       modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
          ((FlowerPotBlock) Blocks.FLOWER_POT).addPlant(WitherStormModBlocks.TAINTED_MUSHROOM.getId(), WitherStormModBlocks.POTTED_TAINTED_MUSHROOM)));
       WitherStormModAttachments.ATTACHMENTS.register(modBus);
