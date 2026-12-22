@@ -151,10 +151,6 @@ public final class WitherStormUltimateTargetManager {
       }
 
       this.target = null;
-      this.ignoredTarget = tag.hasUUID("IgnoredTarget") ? tag.getUUID("IgnoredTarget") : null;
-      this.ignoringTargetFor = Math.max(0, tag.getInt("IgnoringTargetFor"));
-      this.cannotReachTargetFor = Math.max(0, tag.getInt("CannotReachTargetFor"));
-      this.timeTillIgnoreTarget = Math.max(1200, tag.getInt("TimeTillIgnoreTarget"));
       return null;
    }
 
@@ -228,5 +224,10 @@ public final class WitherStormUltimateTargetManager {
       this.alternativeTarget = tag.getBoolean("HasAlternativeUltimateTarget")
          ? new BlockPos(tag.getInt("AlternativeTargetX"), tag.getInt("AlternativeTargetY"), tag.getInt("AlternativeTargetZ"))
          : null;
+      this.ignoredTarget = tag.hasUUID("IgnoredTarget") ? tag.getUUID("IgnoredTarget") : null;
+      this.ignoringTargetFor = Math.max(0, tag.getInt("IgnoringTargetFor"));
+      this.cannotReachTargetFor = Math.max(0, tag.getInt("CannotReachTargetFor"));
+      int savedIgnoreDelay = tag.getInt("TimeTillIgnoreTarget");
+      this.timeTillIgnoreTarget = savedIgnoreDelay > 0 ? Math.max(1200, savedIgnoreDelay) : 1500;
    }
 }
