@@ -181,12 +181,16 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       );
    }
 
-   private boolean isWithinAbsorptionRange(Entity entity, double radiusSqr) {
+   private Vec3 absorptionTargetCenter(Entity entity) {
       Vec3 targetCenter = entity.position();
       if (entity instanceof LivingEntity living) {
          targetCenter = targetCenter.add(0.0, living.getBbHeight() * 0.5, 0.0);
       }
-      return absorptionCenter().distanceToSqr(targetCenter) <= radiusSqr;
+      return targetCenter;
+   }
+
+   private boolean isWithinAbsorptionRange(Entity entity, double radiusSqr) {
+      return absorptionCenter().distanceToSqr(absorptionTargetCenter(entity)) <= radiusSqr;
    }
 
    @Override
@@ -310,8 +314,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          absorptionSearchBox(range),
          entity -> isPullTarget(entity) && isWithinAbsorptionRange(entity, rangeSqr)
       ));
+      Vec3 stormCenter = absorptionCenter();
       candidates.sort(Comparator.<LivingEntity>comparingInt(e -> e instanceof Player ? 0 : 1)
-         .thenComparingDouble(e -> e.distanceToSqr(this)));
+         .thenComparingDouble(e -> stormCenter.distanceToSqr(absorptionTargetCenter(e))));
 
       // Assign distinct candidates. Empty slots remain idle instead of making multiple heads
       // converge on the same last candidate.
