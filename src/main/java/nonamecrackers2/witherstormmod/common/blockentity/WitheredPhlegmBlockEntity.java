@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -145,6 +146,15 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
       }
    }
 
+   private boolean isInventoryFull() {
+      for (ItemStack stack : this.items) {
+         if (stack.isEmpty() || stack.getCount() < Math.min(this.getMaxStackSize(), stack.getMaxStackSize())) {
+            return false;
+         }
+      }
+      return true;
+   }
+
    public int getStoredXp() {
       return this.storedExperience;
    }
@@ -161,7 +171,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
    }
 
    public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredPhlegmBlockEntity entity) {
-      if (state.getValue(WitheredPhlegmBlock.POWERED) || entity.isFull()) {
+      if (state.getValue(WitheredPhlegmBlock.POWERED) || entity.isInventoryFull()) {
          return;
       }
 
@@ -187,7 +197,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
          if (item.getBoundingBox().intersects(containerBounds.inflate(0.5D))
                && HopperBlockEntity.addItem(entity, item)) {
             level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1.0F, 1.0F);
-            if (entity.isFull()) {
+            if (entity.isInventoryFull()) {
                break;
             }
          }
