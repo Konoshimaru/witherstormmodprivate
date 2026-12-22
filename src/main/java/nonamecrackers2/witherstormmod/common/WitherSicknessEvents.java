@@ -9,6 +9,7 @@ import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -52,6 +53,15 @@ public final class WitherSicknessEvents {
       if (event.getEntity() instanceof WitherStormEntity storm && storm.getPhase() > 1
             && event.getNewAboutToBeSetTarget() instanceof LivingEntity target) {
          WitherSicknessTracker.countContact(target);
+      }
+   }
+
+   /** Infected or actively curing mobs remain in the world instead of naturally despawning. */
+   @SubscribeEvent
+   public static void onMobDespawn(MobDespawnEvent event) {
+      LivingEntity entity = event.getEntity();
+      if (WitherSicknessTracker.isInfected(entity) || WitherSicknessTracker.isBeingCured(entity)) {
+         event.setResult(MobDespawnEvent.Result.DENY);
       }
    }
 
