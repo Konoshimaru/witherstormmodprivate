@@ -27,33 +27,33 @@ public class TaintedStatue extends Block {
    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
    public static final VoxelShape ZOMBIE_SITTING = union(
-      box(4, 9, 3, 12, 17, 11),
-      box(4, 1, 9, 12, 13, 14),
-      box(0, 0, 6, 4, 13, 11),
-      box(12, 0, 8, 17, 13, 13),
-      box(0, 0, 1, 16, 5, 14));
+      shapeBox(4, 9, 3, 12, 17, 11),
+      shapeBox(4, 1, 9, 12, 13, 14),
+      shapeBox(0, 0, 6, 4, 13, 11),
+      shapeBox(12, 0, 8, 17, 13, 13),
+      shapeBox(0, 0, 1, 16, 5, 14));
 
    public static final VoxelShape ZOMBIE_WALL = union(
-      box(2, 0, 10, 16, 25, 19));
+      shapeBox(2, 0, 10, 16, 25, 19));
 
    public static final VoxelShape ZOMBIE_LYING = union(
-      box(4, 0, 13, 12, 6, 22),
-      box(4, 0, 2, 12, 4, 14),
-      box(-2, 0, 3, 2, 4, 16),
-      box(11, 0, 9, 24, 4, 14),
-      box(2, 0, -9, 16, 4, 5));
+      shapeBox(4, 0, 13, 12, 6, 22),
+      shapeBox(4, 0, 2, 12, 4, 14),
+      shapeBox(-2, 0, 3, 2, 4, 16),
+      shapeBox(11, 0, 9, 24, 4, 14),
+      shapeBox(2, 0, -9, 16, 4, 5));
 
    public static final VoxelShape BONE_PILE = union(
-      box(1, 0, 2, 11, 5, 16),
-      box(9, 0, -3, 12, 3, 10),
-      box(12, 3, 1, 15, 16, 4),
-      box(10, 0, 4, 13, 6, 7));
+      shapeBox(1, 0, 2, 11, 5, 16),
+      shapeBox(9, 0, -3, 12, 3, 10),
+      shapeBox(12, 3, 1, 15, 16, 4),
+      shapeBox(10, 0, 4, 13, 6, 7));
 
    public static final VoxelShape SKELETON_WALL = union(
-      box(2, 0, 10, 16, 25, 19));
+      shapeBox(2, 0, 10, 16, 25, 19));
 
    public static final VoxelShape SKULL_CEILING = union(
-      box(4, 9, 4, 12, 19, 13));
+      shapeBox(4, 9, 4, 12, 19, 13));
 
    private final VoxelShape northShape;
    private final Map<Direction, VoxelShape> rotatedShapes = new EnumMap<>(Direction.class);
@@ -65,7 +65,7 @@ public class TaintedStatue extends Block {
       this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
    }
 
-   private static VoxelShape box(double x0, double y0, double z0,
+   private static VoxelShape shapeBox(double x0, double y0, double z0,
          double x1, double y1, double z1) {
       return Shapes.box(x0 / 16.0D, y0 / 16.0D, z0 / 16.0D,
          x1 / 16.0D, y1 / 16.0D, z1 / 16.0D);

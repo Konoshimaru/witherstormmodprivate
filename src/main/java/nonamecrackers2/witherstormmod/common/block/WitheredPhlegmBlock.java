@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -87,8 +88,8 @@ public class WitheredPhlegmBlock extends BaseEntityBlock {
    @Override
    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
       super.setPlacedBy(level, pos, state, placer, stack);
-      if (stack.hasCustomHoverName() && level.getBlockEntity(pos) instanceof WitheredPhlegmBlockEntity phlegm) {
-         phlegm.setCustomName(stack.getHoverName());
+      if (stack.has(DataComponents.CUSTOM_NAME) && level.getBlockEntity(pos) instanceof WitheredPhlegmBlockEntity phlegm) {
+         phlegm.applyComponentsFromItemStack(stack);
       }
    }
 
