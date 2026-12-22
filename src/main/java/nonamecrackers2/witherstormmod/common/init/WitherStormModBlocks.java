@@ -185,6 +185,6 @@ public class WitherStormModBlocks {
 
    public static final DeferredBlock<Block> TAINTED_DUST_BLOCK = BLOCKS.register("tainted_dust_block",
       () -> new ColoredFallingBlock(new ColorRGBA(10708917), Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.5F).sound(SoundType.SAND)));
-   public static final DeferredBlock<Block> TAINTED_WIRE = BLOCKS.register("tainted_wire",
+   public static final DeferredBlock<Block> TAINTED_DUST = BLOCKS.register("tainted_dust",
       () -> new WireBlock(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.0F).noOcclusion().noCollission()));
 }
