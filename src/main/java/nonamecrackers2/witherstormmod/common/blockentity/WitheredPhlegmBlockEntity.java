@@ -2,11 +2,8 @@ package nonamecrackers2.witherstormmod.common.blockentity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
-import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -57,7 +54,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
 
    private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
       @Override
-      protected void openerCountChanged(Level level, BlockPos pos, BlockState state, int oldCount, int newCount) {
+      protected void openerCountChanged(Level level, BlockPos pos, BlockState state, int count, int openCount) {
       }
 
       @Override
@@ -186,8 +183,6 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
          Vec3 movement = item.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
             .add(pull.multiply(1.0D, 0.2D, 1.0D));
          item.setDeltaMovement(movement);
-         item.hasImpulse = true;
-         ((ServerChunkCache) level.getChunkSource()).broadcast(item, new ClientboundSetEntityMotionPacket(item));
 
          if (item.getBoundingBox().intersects(containerBounds.inflate(0.5D))
                && HopperBlockEntity.addItem(entity, item)) {
