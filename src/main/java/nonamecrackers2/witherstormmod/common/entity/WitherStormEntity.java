@@ -987,6 +987,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       tag.putInt("ConsumedEntities", getConsumedEntities());
       for (int head = 0; head < 3; head++) {
          tag.putInt("HeadInjury" + head, entityData.get(headInjuryAccessor(head)));
+         tag.putInt("HeadHits" + head, headHits[head]);
+         tag.putInt("HeadRequiredHits" + head, requiredHeadHits[head]);
+         tag.putInt("HeadInjuryCooldown" + head, headInjuryCooldown[head]);
+         tag.putFloat("HeadYaw" + head, entityData.get(headYawAccessor(head)));
+         tag.putFloat("HeadPitch" + head, entityData.get(headPitchAccessor(head)));
+         tag.putFloat("HeadMouth" + head, entityData.get(headMouthAccessor(head)));
       }
    }
 
@@ -1007,6 +1013,13 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
       for (int head = 0; head < 3; head++) {
          entityData.set(headInjuryAccessor(head), Math.max(0, tag.getInt("HeadInjury" + head)));
+         headHits[head] = Mth.clamp(tag.getInt("HeadHits" + head), 0, 5);
+         requiredHeadHits[head] = Mth.clamp(tag.getInt("HeadRequiredHits" + head),
+            getPhase() >= 4 ? 3 : 1, getPhase() >= 4 ? 5 : 2);
+         headInjuryCooldown[head] = Math.max(0, tag.getInt("HeadInjuryCooldown" + head));
+         entityData.set(headYawAccessor(head), tag.getFloat("HeadYaw" + head));
+         entityData.set(headPitchAccessor(head), tag.getFloat("HeadPitch" + head));
+         entityData.set(headMouthAccessor(head), tag.getFloat("HeadMouth" + head));
       }
       stormBossEvent.setName(getDisplayName());
       refreshDimensions();
