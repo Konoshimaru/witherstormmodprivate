@@ -439,6 +439,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             addConsumed(amount);
             if (entity instanceof LivingEntity living) {
                living.hurt(damageSources().mobAttack(this), Float.MAX_VALUE);
+            } else if (entity instanceof BlockClusterEntity cluster) {
+               cluster.consumeByStorm();
             } else {
                entity.discard();
             }
