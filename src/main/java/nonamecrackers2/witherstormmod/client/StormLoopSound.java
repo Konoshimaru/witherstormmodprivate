@@ -13,18 +13,13 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 /** A looping sound that follows the storm and fades in and out with the listener's distance. */
 public class StormLoopSound extends AbstractTickableSoundInstance {
    private final WitherStormEntity storm;
-   private final double fadeInDistance;
-   private final double fullVolumeStart;
-   private final double fullVolumeEnd;
+   private final double fullVolumeDistance;
    private final double silentDistance;
 
-   private StormLoopSound(SoundEvent sound, WitherStormEntity storm,
-         double fadeInDistance, double fullVolumeStart, double fullVolumeEnd, double silentDistance) {
+   private StormLoopSound(SoundEvent sound, WitherStormEntity storm, double fullVolumeDistance, double silentDistance) {
       super(sound, SoundSource.HOSTILE, SoundInstance.createUnseededRandom());
       this.storm = storm;
-      this.fadeInDistance = fadeInDistance;
-      this.fullVolumeStart = fullVolumeStart;
-      this.fullVolumeEnd = fullVolumeEnd;
+      this.fullVolumeDistance = fullVolumeDistance;
       this.silentDistance = silentDistance;
       this.looping = true;
       this.delay = 0;
@@ -37,13 +32,9 @@ public class StormLoopSound extends AbstractTickableSoundInstance {
 
    public static void start(WitherStormEntity storm) {
       Minecraft mc = Minecraft.getInstance();
-      // Crossfade the three distance layers instead of playing all of them at full volume nearby.
-      mc.getSoundManager().play(new StormLoopSound(
-         WitherStormModSoundEvents.WITHER_STORM_CLOSE_LOOP.get(), storm, 0.0, 0.0, 40.0, 160.0));
-      mc.getSoundManager().play(new StormLoopSound(
-         WitherStormModSoundEvents.WITHER_STORM_DISTANT_LOOP.get(), storm, 40.0, 160.0, 160.0, 400.0));
-      mc.getSoundManager().play(new StormLoopSound(
-         WitherStormModSoundEvents.WITHER_STORM_FAR_LOOP.get(), storm, 160.0, 400.0, 400.0, 900.0));
+      mc.getSoundManager().play(new StormLoopSound(WitherStormModSoundEvents.WITHER_STORM_CLOSE_LOOP.get(), storm, 40.0, 160.0));
+      mc.getSoundManager().play(new StormLoopSound(WitherStormModSoundEvents.WITHER_STORM_DISTANT_LOOP.get(), storm, 160.0, 400.0));
+      mc.getSoundManager().play(new StormLoopSound(WitherStormModSoundEvents.WITHER_STORM_FAR_LOOP.get(), storm, 400.0, 900.0));
    }
 
    @Override
@@ -58,18 +49,6 @@ public class StormLoopSound extends AbstractTickableSoundInstance {
       Player player = Minecraft.getInstance().player;
       if (player == null) return;
       double distance = player.position().distanceTo(storm.position());
-      double layerVolume;
-      if (distance < fadeInDistance || distance >= silentDistance) {
-         layerVolume = 0.0;
-      } else if (distance < fullVolumeStart) {
-         double fadeInLength = fullVolumeStart - fadeInDistance;
-         layerVolume = fadeInLength <= 0.0 ? 1.0 : (distance - fadeInDistance) / fadeInLength;
-      } else if (distance <= fullVolumeEnd) {
-         layerVolume = 1.0;
-      } else {
-         double fadeOutLength = silentDistance - fullVolumeEnd;
-         layerVolume = fadeOutLength <= 0.0 ? 0.0 : (silentDistance - distance) / fadeOutLength;
-      }
-      this.volume = (float) Mth.clamp(layerVolume, 0.0, 1.0) * 0.8F;
+      this.volume = (float) Mth.clamp(1.0 - (distance - fullVolumeDistance) / (silentDistance - fullVolumeDistance), 0.0, 1.0) * 0.8F;
    }
 }
