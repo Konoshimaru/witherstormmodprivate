@@ -832,35 +832,154 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
    @Override public boolean isDeadOrPlayingDead() { return isDeadOrDying(); }
 
-   /** Tears chunks of terrain out of the world as clusters that fly towards the storm. */
+   /**
+    * Hunchback and evolved cluster sources. The original searches down from the Storm's
+    * eye level for exposed terrain rather than sampling a random surface-height sphere.
+    */
    private void spawnClusters() {
       if (!level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
-      double range = Math.min(absorptionRadius(), 40.0);
-      int alive = level().getEntitiesOfClass(BlockClusterEntity.class, absorptionSearchBox(range + 20.0)).size();
+      if (tickCount < nextClusterPickupTick) return;
+
+      double range = Math.max(4.0, Math.min(absorptionRadius(), 40.0));
+      AABB searchBox = absorptionSearchBox(range + 20.0);
+      int alive = level().getEntitiesOfClass(BlockClusterEntity.class, searchBox).size();
       if (alive >= (getPhase() > 3 ? 40 : 14)) return;
-      float radius = Math.min(1.5F + getPhase() * 0.5F, 3.0F);
-      int tries = getPhase() > 3 ? 3 : 1;
-      for (int i = 0; i < tries; i++) {
-         double angle = random.nextDouble() * Math.PI * 2.0;
-         double dist = 6.0 + random.nextDouble() * Math.max(1.0, range - 6.0);
-         int x = Mth.floor(getX() + Math.cos(angle) * dist);
-         int z = Mth.floor(getZ() + Math.sin(angle) * dist);
-         if (!level().isLoaded(new BlockPos(x, getBlockY(), z))) continue;
-         int y = level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
-         BlockPos center = new BlockPos(x, y, z);
-         BlockState state = level().getBlockState(center);
-         if (state.isAir() || state.getDestroySpeed(level(), center) < 0.0F) continue;
-         BlockClusterEntity cluster = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level());
-         if (cluster == null) continue;
-         cluster.populateWithRadius(center, radius);
-         if (cluster.getBlockCount() == 0) continue;
-         cluster.setStormOwner(getUUID());
-         // populateWithRadius removes the terrain immediately, so put it back if the entity
-         // cannot be added to the world.
-         if (!level().addFreshEntity(cluster)) {
-            cluster.restoreToOrigin();
+
+      int interval;
+      int amount;
+      float clusterRadius;
+      if (getPhase() <= 3) {
+         interval = Math.max(1, 60 - Math.round(getConsumedEntities() * 0.00375F));
+         amount = switch (getPhase()) {
+            case 1 -> 3;
+            case 2 -> 9;
+            case 3 -> 18;
+            default -> 1;
+         };
+         clusterRadius = 1.0F;
+      } else {
+         interval = switch (getPhase()) {
+            case 4 -> 30;
+            case 5 -> 25;
+            case 6 -> 20;
+            default -> 15;
+         };
+         amount = switch (getPhase()) {
+            case 4 -> 4;
+            case 5 -> 5;
+            case 6 -> 6;
+            default -> 8;
+         };
+         clusterRadius = Math.min(1.5F + (getPhase() - 4) * 0.5F, 3.0F);
+      }
+      nextClusterPickupTick = tickCount + interval;
+
+      int searchRadius = Math.max(1, (int) range);
+      BlockPos searchCenter = BlockPos.containing(
+         getX(), Math.min(level().getMaxBuildHeight() - 1, getEyeY() + 1.0), getZ()
+      );
+      for (int clusterIndex = 0; clusterIndex < amount && alive + clusterIndex < (getPhase() > 3 ? 40 : 14); clusterIndex++) {
+         for (int attempt = 0; attempt < 256; attempt++) {
+            int dx = random.nextInt(searchRadius * 2) - searchRadius;
+            int dz = random.nextInt(searchRadius * 2) - searchRadius;
+            if ((double) dx * dx + (double) dz * dz >= range * range) continue;
+
+            BlockPos candidate = new BlockPos(searchCenter.getX() + dx, searchCenter.getY(), searchCenter.getZ() + dz);
+            if (!level().isLoaded(candidate)) break;
+
+            BlockState state = level().getBlockState(candidate);
+            while (candidate.getY() > level().getMinBuildHeight()
+                  && (state.isAir() || !state.getFluidState().isEmpty())) {
+               candidate = candidate.below();
+               state = level().getBlockState(candidate);
+            }
+
+            if (state.isAir() || state.getDestroySpeed(level(), candidate) < 0.0F
+                  || !isExposedClusterBlock(candidate)) {
+               continue;
+            }
+
+            BlockClusterEntity cluster = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level());
+            if (cluster == null) break;
+            cluster.populateWithRadius(candidate, clusterRadius);
+            if (cluster.getBlockCount() == 0) continue;
+            cluster.setStormOwner(getUUID());
+            cluster.setNoGravity(true);
+            if (!level().addFreshEntity(cluster)) {
+               cluster.restoreToOrigin();
+            }
+            break;
          }
       }
+   }
+
+   /** A source block must have at least one open face, as in the original WorldUtil check. */
+   private boolean isExposedClusterBlock(BlockPos pos) {
+      return level().getBlockState(pos.above()).isAir()
+         || level().getBlockState(pos.below()).isAir()
+         || level().getBlockState(pos.north()).isAir()
+         || level().getBlockState(pos.south()).isAir()
+         || level().getBlockState(pos.east()).isAir()
+         || level().getBlockState(pos.west()).isAir();
+   }
+
+   /**
+    * The original heads extract a cluster at the first block hit by their tractor beam.
+    * Keep each pickup tied to its source head so terrain is removed from the actual beam
+    * path instead of appearing as an unrelated clump at a random ground position.
+    */
+   private void createClusterFromLook(int head) {
+      Vec3 origin = getHeadPos(head);
+      Vec3 end = origin.add(getHeadViewVector(head).scale(200.0));
+      BlockHitResult hit = level().clip(new ClipContext(
+         origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this
+      ));
+      if (hit.getType() != HitResult.Type.BLOCK) return;
+
+      BlockPos hitPos = hit.getBlockPos();
+      if (!level().isLoaded(hitPos)) return;
+      double spread = getPhase() <= 3 ? 1.0 : 2.25;
+      for (int attempt = 0; attempt < 512; attempt++) {
+         int dx = (int) Math.round(random.nextGaussian() * spread);
+         int dy = (int) Math.round(random.nextGaussian() * spread);
+         int dz = (int) Math.round(random.nextGaussian() * spread);
+         BlockPos candidate = hitPos.offset(dx, dy, dz);
+         if (!level().isLoaded(candidate) || !isExposedClusterBlock(candidate)) continue;
+
+         BlockState state = level().getBlockState(candidate);
+         if (state.isAir() || !state.getFluidState().isEmpty()
+               || state.hasBlockEntity() || state.getDestroySpeed(level(), candidate) < 0.0F) {
+            continue;
+         }
+
+         float radius = 1.0F;
+         if (getPhase() == 4) radius = (float) Mth.clamp(1.0 + 0.125 * random.nextGaussian(), 1.0, 1.5);
+         else if (getPhase() == 5) radius = (float) Mth.clamp(1.0 + 0.5 * random.nextGaussian(), 1.0, 3.0);
+         else if (getPhase() == 6) radius = (float) Mth.clamp(1.0 + 0.75 * random.nextGaussian(), 1.0, 4.5);
+         else if (getPhase() >= 7) radius = (float) Mth.clamp(1.5 + 1.25 * random.nextGaussian(), 1.0, 8.0);
+
+         BlockClusterEntity cluster = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level());
+         if (cluster == null) return;
+         cluster.populateWithRadius(candidate, radius);
+         if (cluster.getBlockCount() == 0) continue;
+         cluster.setStormOwner(getUUID());
+         cluster.setNoGravity(true);
+         // The beam creates the cluster at its far end; begin moving it back along that beam.
+         Vec3 pull = origin.subtract(cluster.position());
+         if (pull.lengthSqr() > 1.0E-4) cluster.setDeltaMovement(pull.normalize().scale(0.35));
+         if (!level().addFreshEntity(cluster)) cluster.restoreToOrigin();
+         return;
+      }
+   }
+
+   private int getBeamClusterPickupInterval() {
+      return switch (getPhase()) {
+         case 0, 1, 2 -> 24;
+         case 3 -> 15;
+         case 4 -> 5 + random.nextInt(20);
+         case 5 -> 5 + random.nextInt(15);
+         default -> random.nextInt(15);
+      };
    }
 
    @Override
