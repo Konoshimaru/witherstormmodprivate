@@ -9,6 +9,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -98,6 +101,13 @@ public class WitheredPhlegmBlock extends BaseEntityBlock {
       return level.isClientSide ? null
          : createTickerHelper(type, WitherStormModBlockEntityTypes.WITHERED_PHLEGM.get(),
             WitheredPhlegmBlockEntity::serverTick);
+   }
+
+   @Override
+   public int getExpDrop(BlockState state, LevelAccessor level, BlockPos pos,
+         BlockEntity blockEntity, Entity breaker, ItemStack tool) {
+      return blockEntity instanceof WitheredPhlegmBlockEntity phlegm
+         ? Math.max(0, phlegm.getStoredXp()) : 0;
    }
 
    @Override
