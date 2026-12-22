@@ -63,15 +63,22 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private static final EntityDataAccessor<Float> HEAD_SHAKE_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDataAccessor<Float> HEAD_SHAKE_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDataAccessor<Float> HEAD_SHAKE_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_YAW_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_YAW_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_YAW_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_PITCH_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_PITCH_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_PITCH_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_MOUTH_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_MOUTH_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_MOUTH_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDimensions[] SIZES = {
       EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F),
       EntityDimensions.scalable(10.0F, 30.0F), EntityDimensions.scalable(10.0F, 60.0F),
       EntityDimensions.scalable(15.0F, 90.0F), EntityDimensions.scalable(15.0F, 120.0F)
    };
 
-   private final float[] headYRot = new float[3];
    private final float[] headYRotO = new float[3];
-   private final float[] headXRot = new float[3];
    private final float[] headXRotO = new float[3];
    private final boolean[] beamLocked = new boolean[3];
    private final int[] headTargetUnseenTicks = new int[3];
@@ -103,6 +110,33 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       };
    }
 
+   private EntityDataAccessor<Float> headYawAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_YAW_A;
+         case 1 -> HEAD_YAW_B;
+         case 2 -> HEAD_YAW_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
+
+   private EntityDataAccessor<Float> headPitchAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_PITCH_A;
+         case 1 -> HEAD_PITCH_B;
+         case 2 -> HEAD_PITCH_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
+
+   private EntityDataAccessor<Float> headMouthAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_MOUTH_A;
+         case 1 -> HEAD_MOUTH_B;
+         case 2 -> HEAD_MOUTH_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
+
    private ServerBossEvent createStormBossEvent() {
       ServerBossEvent event = new ServerBossEvent(
          getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS
@@ -110,7 +144,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       event.setDarkenScreen(true);
       return event;
    }
-   private final float[] mouth = new float[3];
    private final float[] mouthO = new float[3];
 
    public WitherStormEntity(EntityType<? extends WitherStormEntity> type, Level level) {
@@ -233,6 +266,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       builder.define(HEAD_SHAKE_A, 0.0F);
       builder.define(HEAD_SHAKE_B, 0.0F);
       builder.define(HEAD_SHAKE_C, 0.0F);
+      for (int head = 0; head < 3; head++) {
+         builder.define(headYawAccessor(head), 0.0F);
+         builder.define(headPitchAccessor(head), 0.0F);
+         builder.define(headMouthAccessor(head), 0.0F);
+      }
    }
 
    public int getPhase() {
@@ -355,9 +393,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          }
       }
       for (int i = 0; i < 3; i++) {
-         headYRotO[i] = headYRot[i];
-         headXRotO[i] = headXRot[i];
-         mouthO[i] = mouth[i];
+         headYRotO[i] = entityData.get(headYawAccessor(i));
+         headXRotO[i] = entityData.get(headPitchAccessor(i));
+         mouthO[i] = entityData.get(headMouthAccessor(i));
+         if (level().isClientSide) continue;
+
          float wantYaw = yBodyRot;
          float wantPitch = 0.0F;
          boolean open = false;
@@ -369,10 +409,15 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             wantPitch = (float) -(Mth.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)) * (180.0 / Math.PI));
             open = tractorBeamActive(i) || (to.length() < 40.0 && (tickCount + i * 20) % 80 < 25);
          }
-         float speed = 4.0F + i;
-         headYRot[i] = Mth.approachDegrees(headYRot[i], wantYaw, speed);
-         headXRot[i] = Mth.approach(headXRot[i], Mth.clamp(wantPitch, -70.0F, 70.0F), speed);
-         mouth[i] = Mth.approach(mouth[i], open ? 1.6F : 0.0F, 0.2F);
+
+         float speed = getPhase() >= 4 ? 1.0F : 4.0F + i;
+         float yaw = Mth.approachDegrees(entityData.get(headYawAccessor(i)), wantYaw, speed);
+         float pitch = Mth.approach(entityData.get(headPitchAccessor(i)),
+            Mth.clamp(wantPitch, -70.0F, 70.0F), speed);
+         float mouth = Mth.approach(entityData.get(headMouthAccessor(i)), open ? 1.6F : 0.0F, 0.2F);
+         entityData.set(headYawAccessor(i), yaw);
+         entityData.set(headPitchAccessor(i), pitch);
+         entityData.set(headMouthAccessor(i), mouth);
       }
    }
 
@@ -629,8 +674,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    public Vec3 getHeadViewVector(int head) {
-      float pitch = headXRot[head] * (float) (Math.PI / 180.0);
-      float yaw = -headYRot[head] * (float) (Math.PI / 180.0);
+      float pitch = getHeadXRot(head) * (float) (Math.PI / 180.0);
+      float yaw = -getHeadYRot(head) * (float) (Math.PI / 180.0);
       return new Vec3(Mth.sin(yaw) * Mth.cos(pitch), -Mth.sin(pitch), Mth.cos(yaw) * Mth.cos(pitch));
    }
 
@@ -678,7 +723,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          AABB mouthBox = getHeadBoundingBox(head).inflate(0.5, 1.0, 0.5);
          if (mouthBox.intersects(target.getBoundingBox()) && headBiteCooldown[head] <= 0) {
             headBiteCooldown[head] = 10;
-            mouth[head] = 1.6F;
+            entityData.set(headMouthAccessor(head), 1.6F);
             level().playSound(null, headPos.x, headPos.y, headPos.z,
                WitherStormModSoundEvents.WITHER_STORM_BITE.get(), SoundSource.HOSTILE,
                4.0F, 1.0F);
@@ -729,7 +774,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          AABB mouthBox = getHeadBoundingBox(head).inflate(0.5, 1.0, 0.5);
          if (mouthBox.intersects(target.getBoundingBox()) && headBiteCooldown[head] <= 0) {
             headBiteCooldown[head] = 10;
-            mouth[head] = 1.6F;
+            entityData.set(headMouthAccessor(head), 1.6F);
             level().playSound(null, headPos.x, headPos.y, headPos.z,
                WitherStormModSoundEvents.WITHER_STORM_BITE.get(),
                SoundSource.HOSTILE, 10.0F, 1.0F);
@@ -745,12 +790,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
    }
 
-   @Override public float getMouthAnimation(int head, float pt) { return Mth.lerp(pt, mouthO[head], mouth[head]); }
+   @Override public float getMouthAnimation(int head, float pt) { return Mth.lerp(pt, mouthO[head], entityData.get(headMouthAccessor(head))); }
    @Override public float getBrokenJawAnimation(int head, float pt) { return 0.0F; }
    @Override public float getTentacleAnimation(float pt) { return tickCount + pt; }
-   @Override public float getHeadYRot(int head) { return headYRot[head]; }
+   @Override public float getHeadYRot(int head) { return entityData.get(headYawAccessor(head)); }
    @Override public float getHeadYRotO(int head) { return headYRotO[head]; }
-   @Override public float getHeadXRot(int head) { return headXRot[head]; }
+   @Override public float getHeadXRot(int head) { return entityData.get(headPitchAccessor(head)); }
    @Override public float getHeadXRotO(int head) { return headXRotO[head]; }
    @Override public float getXBodyRot() { return 0.0F; }
    @Override public float getXBodyRotO() { return 0.0F; }
