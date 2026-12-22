@@ -4,6 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import nonamecrackers2.witherstormmod.common.SickenedEvents;
+import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModAttachments;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEffects;
 import nonamecrackers2.witherstormmod.common.tags.WitherStormModEntityTags;
@@ -211,16 +212,19 @@ public final class WitherSicknessTracker {
       entity.addEffect(new MobEffectInstance(WitherStormModEffects.WITHER_SICKNESS,
          EFFECT_DURATION, amplifier, false, false, true));
       tag.putInt(TOTAL_INFECTIONS, tag.getInt(TOTAL_INFECTIONS) + 1);
+      if (WitherStormModConfig.INCREASE_AMPLIFIER.get()) {
+         tag.putInt(AMPLIFIER, tag.getInt(AMPLIFIER) + 1);
+      }
    }
 
    public static void countContact(LivingEntity entity) {
-      if (entity.level().isClientSide || immune(entity)) {
+      if (entity.level().isClientSide || immune(entity) || !WitherStormModConfig.WITHER_SICKNESS_ENABLED.get()) {
          return;
       }
       CompoundTag tag = data(entity);
       int contacts = tag.getInt(CONTACTS) + 1;
       tag.putInt(CONTACTS, contacts);
-      if (contacts > REQUIRED_CONTACTS) {
+      if (contacts > WitherStormModConfig.REQUIRED_CONTACTS.get()) {
          beginInfection(tag);
       }
       entity.syncData(WitherStormModAttachments.WITHER_SICKNESS_TRACKER);
