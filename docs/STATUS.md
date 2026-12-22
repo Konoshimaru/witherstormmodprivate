@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.45 (fixes reported NeoForge 1.21.1 compile errors: obsolete projectile power-field assignments, a TaintedStatue helper-name collision, and Withered Phlegm custom-name component handling. Build and in-game tests remain pending).
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.45 (fixes the reported non-projectile compile errors: the TaintedStatue helper-name collision and Withered Phlegm custom-name component handling. The owner-reported build remains blocked by the separate `FlamingWitherSkullEntity` API error; projectile code is unchanged. Build and in-game tests remain pending).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry
@@ -30,7 +30,7 @@ Version in `gradle.properties` is the source of truth. Last updated for 0.0.45 (
 - Original behaviour to read next: `WitherStormEntity` (about 3,600 lines in the reference source), `TentacleEntity`, `WitherStormSegmentEntity`, `WitherStormHead`, `CommandBlockEntity`.
 
 ## Next steps (suggested order)
-1. Build 0.0.45 with JDK 21. Test Super Beacon pyramid tiers, each support colour and its 3x3 base, support-to-main linking, effect cycling, main 128-block radius and directional support sectors. Also test Withered Phlegm item suction radius, redstone disable/enable, all 25 slots, item persistence after save/reload, menu shift-click transfers, close/open sounds, comparator output, content drops and XP display. Also test Wither Sickness immunity tags, randomized exposure/application/cure delays, damage intervals, stew cure and persistence; phase 3 -> 4 health scaling, overflow and exact threshold; confirm vanilla Wither behaviour remains disabled.
+1. After the remaining `FlamingWitherSkullEntity` compile blocker is addressed, build 0.0.45 with JDK 21. Test Super Beacon pyramid tiers, each support colour and its 3x3 base, support-to-main linking, effect cycling, main 128-block radius and directional support sectors. Also test Withered Phlegm item suction radius, redstone disable/enable, all 25 slots, item persistence after save/reload, menu shift-click transfers, close/open sounds, comparator output, content drops and XP display. Also test Wither Sickness immunity tags, randomized exposure/application/cure delays, damage intervals, stew cure and persistence; phase 3 -> 4 health scaling, overflow and exact threshold; confirm vanilla Wither behaviour remains disabled.
 2. Test cluster extraction tags, cluster restoration and Storm-owned cluster release as previously listed in this checklist.
 3. With the 0.0.45 build, test head collision alignment in phases 0-3 and 4+, beam direction, phase-specific living-entity suction, terrain-cluster lift and restoration, and global-target persistence/long-range flight.
 4. Confirm phases 0-1 do not bite without a beam; verify the existing bite only occurs after an active beam pulls its target into the head. Test hidden-target ignoring in multiplayer (target hidden for 60-90 seconds, alternate player selection, and target re-eligibility after 10-15 minutes), then test the three independent head hitboxes in phases 0-3 and phase 4, all three head rotations on a second client, main-head beam behaviour in phases 2-3, phase-4 beams, individual head injury and recovery after 720 ticks. Confirm the visible head centres align with their collision parts and beam origins.
