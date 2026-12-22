@@ -49,6 +49,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private static final String PULLED_TAG = "witherstormmod_pulled";
    private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> CONSUMED = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_TARGET_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_TARGET_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_TARGET_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDimensions[] SIZES = {
       EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F),
       EntityDimensions.scalable(10.0F, 30.0F), EntityDimensions.scalable(10.0F, 60.0F),
@@ -81,6 +84,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.defineSynchedData(builder);
       builder.define(PHASE, 0);
       builder.define(CONSUMED, 0);
+      builder.define(HEAD_TARGET_A, 0);
+      builder.define(HEAD_TARGET_B, 0);
+      builder.define(HEAD_TARGET_C, 0);
    }
 
    public int getPhase() {
@@ -157,7 +163,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override
    public void tick() {
       super.tick();
-      if (tickCount % 5 == 0) {
+      if (!level().isClientSide && tickCount % 5 == 0) {
          updateHeadTargets();
       }
       for (int i = 0; i < 3; i++) {
@@ -167,7 +173,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          float wantYaw = yBodyRot;
          float wantPitch = 0.0F;
          boolean open = false;
-         LivingEntity target = headTargets[i];
+         LivingEntity target = getHeadTarget(i);
          if (target != null && target.isAlive()) {
             Vec3 from = getHeadPos(i);
             Vec3 to = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0).subtract(from);
@@ -191,7 +197,21 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    public LivingEntity getChaseTarget() {
-      return headTargets[0];
+      return getHeadTarget(0);
+   }
+
+   private EntityDataAccessor<Integer> headTargetAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_TARGET_A;
+         case 1 -> HEAD_TARGET_B;
+         case 2 -> HEAD_TARGET_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
+
+   private LivingEntity getHeadTarget(int head) {
+      Entity target = level().getEntity(entityData.get(headTargetAccessor(head)));
+      return target instanceof LivingEntity living && isPullTarget(living) ? living : null;
    }
 
    @Override
@@ -240,7 +260,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       // Assign distinct candidates. Empty slots remain idle instead of making multiple heads
       // converge on the same last candidate.
       for (int i = 0; i < 3; i++) {
-         headTargets[i] = i < candidates.size() ? candidates.get(i) : null;
+         LivingEntity target = i < candidates.size() ? candidates.get(i) : null;
+         entityData.set(headTargetAccessor(i), target == null ? 0 : target.getId());
       }
    }
 
