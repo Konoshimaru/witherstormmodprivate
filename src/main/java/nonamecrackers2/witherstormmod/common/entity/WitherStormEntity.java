@@ -20,7 +20,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ShieldItem;
 import net.neoforged.neoforge.entity.PartEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -439,7 +438,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
          float speed = getPhase() >= 4 ? 1.0F : 4.0F + i;
          float currentYaw = i == 0 ? yHeadRot : entityData.get(headYawAccessor(i));
-         float currentPitch = i == 0 ? getXRot() : entityData.get(headPitchAccessor(i));
+         float currentPitch = entityData.get(headPitchAccessor(i));
          float yaw = Mth.approachDegrees(currentYaw, wantYaw, speed);
          float pitch = Mth.approach(currentPitch, Mth.clamp(wantPitch, -70.0F, 70.0F), speed);
          float mouth = Mth.approach(entityData.get(headMouthAccessor(i)), open ? 1.6F : 0.0F, 0.2F);
@@ -447,7 +446,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          // maintain independent rotation values.
          if (i == 0) {
             setYHeadRot(yaw);
-            setXRot(pitch);
          }
          entityData.set(headYawAccessor(i), yaw);
          entityData.set(headPitchAccessor(i), pitch);
@@ -482,21 +480,14 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    private boolean isHeadTargetEligible(LivingEntity entity) {
-      if (!isPullTarget(entity)) return false;
-      if (getPhase() >= 4 && entity.isInvisible()) return false;
-      if (entity instanceof Player player) {
-         if (player.isCreative() || player.isSpectator() || player.getAbilities().invulnerable) return false;
-         if (player.isUsingItem() && (player.getMainHandItem().getItem() instanceof ShieldItem
-               || player.getOffhandItem().getItem() instanceof ShieldItem)) return false;
-      }
-      return true;
+      return isPullTarget(entity);
    }
 
    private boolean canHeadSee(int head, LivingEntity target) {
-      Vec3 origin = getHeadPos(head);
-      return level().clip(new ClipContext(
-         origin, target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this
-      )).getType() == HitResult.Type.MISS;
+      // The multipart head position is a visual/collision anchor and may sit inside the
+      // Storm's own geometry. Use the owning Mob's LOS routine so its own body cannot
+      // occlude every candidate before the head has acquired one.
+      return hasLineOfSight(target);
    }
 
    private boolean isAlreadyTargetedByAnotherHead(int head, LivingEntity target) {
@@ -529,6 +520,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
     */
    public boolean hurtHeadPart(int head, DamageSource source, float amount) {
       if (!isAlive() || isDeadOrDying()) return false;
+      entityData.set(headShakeAccessor(head), 1.0F);
       if (getPhase() < 4 || !(source.getDirectEntity() instanceof Projectile)) {
          return hurt(source, amount);
       }
@@ -606,8 +598,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    private boolean isPullTarget(LivingEntity entity) {
-      if (entity == this || entity instanceof WitherBoss || entity instanceof WitherSickened || !entity.isAlive()) return false;
-      if (entity instanceof Player player) return !player.isCreative() && !player.isSpectator();
+      if (entity == this || !entity.isAlive()) return false;
+      if (entity instanceof Player player) {
+         return !player.isCreative() && !player.isSpectator() && !player.getAbilities().invulnerable;
+      }
+      // Every other living creature is eligible, including Withered/Sickened mobs and
+      // vanilla Withers. The Storm itself remains excluded above.
       return true;
    }
 
@@ -655,18 +651,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                if (!candidate.isAlive() || isAlreadyTargetedByAnotherHead(head, candidate)) continue;
                if (headPosition.distanceToSqr(absorptionTargetCenter(candidate)) > headRangeSqr) continue;
                if (!canHeadSee(head, candidate)) continue;
-               // The original occasionally ignores tiny entities so that they do not
-               // monopolize the heads' target selectors.
-               if (candidate.getBoundingBox().getSize() <= 0.5 && random.nextInt(4) != 0) continue;
-
                double distance = candidate.position().distanceToSqr(headPosition);
-               // In the early phases, the Storm should visibly acknowledge a nearby player
-               // instead of becoming distracted by a closer passive mob.
-               boolean candidateIsPlayer = candidate instanceof Player;
-               boolean nearestIsPlayer = nearest instanceof Player;
-               if (nearest == null
-                     || (candidateIsPlayer && !nearestIsPlayer)
-                     || (candidateIsPlayer == nearestIsPlayer && distance < nearestDistance)) {
+               if (distance < nearestDistance) {
                   nearestDistance = distance;
                   nearest = candidate;
                }
@@ -827,8 +813,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override public float getTentacleAnimation(float pt) { return tickCount + pt; }
    @Override public float getHeadYRot(int head) { return head == 0 ? yHeadRot : entityData.get(headYawAccessor(head)); }
    @Override public float getHeadYRotO(int head) { return head == 0 ? yHeadRotO : headYRotO[head]; }
-   @Override public float getHeadXRot(int head) { return head == 0 ? getXRot() : entityData.get(headPitchAccessor(head)); }
-   @Override public float getHeadXRotO(int head) { return head == 0 ? xRotO : headXRotO[head]; }
+   @Override public float getHeadXRot(int head) { return entityData.get(headPitchAccessor(head)); }
+   @Override public float getHeadXRotO(int head) { return headXRotO[head]; }
    // Minecraft 1.21.1 has no separate xBodyRot fields; the entity pitch is the body pitch.
    @Override public float getXBodyRot() { return getXRot(); }
    @Override public float getXBodyRotO() { return xRotO; }
