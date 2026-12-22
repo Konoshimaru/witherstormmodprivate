@@ -120,6 +120,31 @@ public class WitherStormModItems {
    public static final DeferredItem<Item> TAINTED_DUST = ITEMS.registerSimpleItem("tainted_dust",
       new Item.Properties().rarity(Rarity.UNCOMMON));
 
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_VILLAGER_SPAWN_EGG = ITEMS.register("sickened_villager_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_VILLAGER, 7230309, 12163979, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_PHANTOM_SPAWN_EGG = ITEMS.register("sickened_phantom_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_PHANTOM, 3689333, 10190294, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_PARROT_SPAWN_EGG = ITEMS.register("sickened_parrot_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_PARROT, 6109247, 11950710, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_WOLF_SPAWN_EGG = ITEMS.register("sickened_wolf_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_WOLF, 5196373, 10656680, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_CAT_SPAWN_EGG = ITEMS.register("sickened_cat_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_CAT, 5719135, 11898556, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_MUSHROOM_COW_SPAWN_EGG = ITEMS.register("sickened_mushroom_cow_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_MUSHROOM_COW, 7090507, 14068151, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_BEE_SPAWN_EGG = ITEMS.register("sickened_bee_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_BEE, 5718814, 13019210, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_PILLAGER_SPAWN_EGG = ITEMS.register("sickened_pillager_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_PILLAGER, 4539473, 10127263, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_VINDICATOR_SPAWN_EGG = ITEMS.register("sickened_vindicator_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_VINDICATOR, 5324877, 11770530, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_IRON_GOLEM_SPAWN_EGG = ITEMS.register("sickened_iron_golem_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_IRON_GOLEM, 6580844, 11511719, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_SNOW_GOLEM_SPAWN_EGG = ITEMS.register("sickened_snow_golem_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_SNOW_GOLEM, 6516613, 12700630, new Item.Properties()));
+   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_GOAT_SPAWN_EGG = ITEMS.register("sickened_goat_spawn_egg",
+      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_GOAT, 5917507, 11903121, new Item.Properties()));
+
    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "witherstormmod");
    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
       .title(Component.literal("Wither Storm (port)"))
