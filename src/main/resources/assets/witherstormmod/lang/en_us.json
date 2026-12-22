@@ -792,5 +792,7 @@
   "witherstormmod.subtitle.withered_symbiont_step": "Withered Symbiont steps",
   "witherstormmod.subtitle.withered_symbiont_summon": "Withered Symbiont summons",
   "witherstormmod.subtitle.withered_symbiont_theme": "Withered Symbiont theme plays",
-  "witherstormmod.watermark.withered_symbiont_theme": "Bound by Darkness by Mar Mar"
+  "witherstormmod.watermark.withered_symbiont_theme": "Bound by Darkness by Mar Mar",
+  "description.withered_beacon.cycle_effect": "Right-click to cycle the selected effect.",
+  "description.withered_support_beacon.cycle_effect": "Right-click to cycle this support's effect."
 }
