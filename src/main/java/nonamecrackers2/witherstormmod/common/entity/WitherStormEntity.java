@@ -72,6 +72,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final float[] headXRotO = new float[3];
    private final boolean[] beamLocked = new boolean[3];
    private final int[] headTargetUnseenTicks = new int[3];
+   private final Vec3[] headTargetLastPositions = new Vec3[3];
    private final int[] headInjuryCooldown = new int[3];
    private final int[] headHits = new int[3];
    private final int[] requiredHeadHits = {3, 3, 3};
@@ -503,55 +504,99 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return true;
    }
 
-   /** Each head picks its own target: players first, then the nearest mobs. */
+   /**
+    * Each head retains its own target and independently searches from its own head position.
+    * This follows the original per-head TargetingGoal pattern rather than assigning the same
+    * globally sorted list to the three heads.
+    */
    private void updateHeadTargets() {
-      double range = absorptionRadius();
-      double rangeSqr = range * range;
-      List<LivingEntity> candidates = new ArrayList<>(level().getEntitiesOfClass(
-         LivingEntity.class,
-         absorptionSearchBox(range),
-         entity -> isPullTarget(entity) && isWithinAbsorptionRange(entity, rangeSqr)
-      ));
-      Vec3 stormCenter = absorptionCenter();
-      candidates.sort(Comparator.<LivingEntity>comparingInt(e -> e instanceof Player ? 0 : 1)
-         .thenComparingDouble(e -> stormCenter.distanceToSqr(absorptionTargetCenter(e))));
+      double range = getAttributeValue(Attributes.FOLLOW_RANGE);
+      // The original uses a separate HUNCHBACK_FOLLOW_RANGE attribute before phase 4.
+      // That custom attribute is not registered in this port yet, so use a conservative
+      // phase-specific fallback rather than the giant-form follow range.
+      if (getPhase() < 4) {
+         range = Math.min(range, 64.0);
+      }
 
-      // Assign distinct candidates. Empty slots remain idle instead of making multiple heads
-      // converge on the same last candidate.
-      for (int i = 0; i < 3; i++) {
-         LivingEntity target = i < candidates.size() ? candidates.get(i) : null;
-         entityData.set(headTargetAccessor(i), target == null ? -1 : target.getId());
+      AABB searchArea = getPhase() >= 4
+         ? getBoundingBox().inflate(range, range + 50.0, range)
+         : getBoundingBox().inflate(range, range * 2.0, range);
+      List<LivingEntity> candidates = new ArrayList<>(level().getEntitiesOfClass(
+         LivingEntity.class, searchArea, this::isHeadTargetEligible
+      ));
+
+      for (int head = 0; head < 3; head++) {
+         LivingEntity current = getHeadTarget(head);
+         if (current != null) {
+            boolean withinFollowRange = distanceToSqr(current) <= (range + 100.0) * (range + 100.0);
+            boolean movedTooFar = headTargetLastPositions[head] != null
+               && current.position().distanceTo(headTargetLastPositions[head]) > 20.0;
+            boolean alreadyTaken = isAlreadyTargetedByAnotherHead(head, current);
+
+            if (!withinFollowRange || movedTooFar || alreadyTaken) {
+               current = null;
+            } else if (canHeadSee(head, current)) {
+               headTargetUnseenTicks[head] = 0;
+            } else if (++headTargetUnseenTicks[head] > (getPhase() < 4 ? 80 : 20)) {
+               current = null;
+            }
+
+            if (current != null) {
+               headTargetLastPositions[head] = current.position();
+            }
+         }
+
+         if (current == null && !isDeadOrDying()) {
+            LivingEntity nearest = null;
+            double nearestDistance = Double.MAX_VALUE;
+            Vec3 headPosition = getHeadPos(head);
+            for (LivingEntity candidate : candidates) {
+               if (!candidate.isAlive() || isAlreadyTargetedByAnotherHead(head, candidate)) continue;
+               if (!canHeadSee(head, candidate)) continue;
+               // The original occasionally ignores tiny entities so that they do not
+               // monopolize the heads' target selectors.
+               if (candidate.getBoundingBox().getSize() <= 0.5 && random.nextInt(4) != 0) continue;
+
+               double distance = candidate.position().distanceToSqr(headPosition);
+               if (distance < nearestDistance) {
+                  nearestDistance = distance;
+                  nearest = candidate;
+               }
+            }
+
+            current = nearest;
+            headTargetUnseenTicks[head] = 0;
+            headTargetLastPositions[head] = current == null ? null : current.position();
+         }
+
+         entityData.set(headTargetAccessor(head), current == null ? -1 : current.getId());
       }
    }
 
    /** Phases 2 and 3 have one beam from the main head, phase 4 and up have all three. */
    @Override
    public boolean tractorBeamActive(int head) {
-      boolean active = getPhase() < 4 ? head == 0 && getPhase() > 1 : true;
+      boolean active = getPhase() < 4 ? head == 0 && getPhase() > 1 : getPhase() > 1;
       if (areOtherHeadsDisabled()) {
          active = active && head == 0;
       }
-      return active && !isDeadOrDying();
+      return active && !isHeadInjured(head) && !isDeadOrPlayingDead();
    }
 
-   /** World position of a head, worked out from the model's head offsets and the renderer's transforms. */
+   /** The original head manager maintains an injury timer separately for each head. */
+   @Override
+   public boolean isHeadInjured(int head) {
+      return entityData.get(headInjuryAccessor(head)) > 0;
+   }
+
+   @Override
+   public float getHeadShakeAnim(int head, float partialTick) {
+      return Mth.clamp(headShake[head], 0.0F, 1.0F);
+   }
+
    @Override
    public Vec3 getHeadPos(int head) {
-      double dx = 0.0;
-      double dy = 3.002;
-      double dz = 0.0;
-      if (getPhase() >= 4) {
-         double k = 3.0 * 2.0 / 16.0;
-         float[][] poses = {{0.0F, -32.0F, -23.0F}, {32.0F, -60.0F, -24.0F}, {-22.0F, -65.0F, -40.0F}};
-         float[] pose = poses[Mth.clamp(head, 0, 2)];
-         dx = -k * pose[0];
-         dy = -k * pose[1] + 3.002;
-         dz = k * pose[2];
-      }
-      double angle = Math.toRadians(180.0F - yBodyRot);
-      double sin = Math.sin(angle);
-      double cos = Math.cos(angle);
-      return position().add(dx * cos + dz * sin, dy, -dx * sin + dz * cos);
+      return calculateHeadPosition(head);
    }
 
    public Vec3 getHeadViewVector(int head) {
@@ -642,8 +687,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       int amount = getConsumptionAmountForPhase(phase - 1);
       return amount + (getConsumptionAmountForPhase(phase) - amount) / 2;
    }
-   @Override public boolean isHeadInjured(int head) { return false; }
-   @Override public float getHeadShakeAnim(int head, float pt) { return 0.0F; }
    @Override public boolean isDeadOrPlayingDead() { return isDeadOrDying(); }
 
    /** Tears chunks of terrain out of the world as clusters that fly towards the storm. */
