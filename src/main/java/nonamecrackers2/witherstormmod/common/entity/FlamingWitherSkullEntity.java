@@ -32,9 +32,6 @@ public class FlamingWitherSkullEntity extends AbstractHurtingProjectile {
 
    public FlamingWitherSkullEntity(EntityType<? extends FlamingWitherSkullEntity> type, Level level, LivingEntity owner, double x, double y, double z) {
       super(type, owner, new Vec3(x, y, z), level);
-      this.xPower = x * 0.1;
-      this.yPower = y * 0.1;
-      this.zPower = z * 0.1;
    }
 
    public FlamingWitherSkullEntity(Level level, LivingEntity owner, double x, double y, double z) {
