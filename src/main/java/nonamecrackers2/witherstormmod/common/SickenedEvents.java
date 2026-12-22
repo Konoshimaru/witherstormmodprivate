@@ -32,6 +32,18 @@ public class SickenedEvents {
       if (type == EntityType.COW) return WitherStormModEntityTypes.SICKENED_COW.get();
       if (type == EntityType.PIG) return WitherStormModEntityTypes.SICKENED_PIG.get();
       if (type == EntityType.CHICKEN) return WitherStormModEntityTypes.SICKENED_CHICKEN.get();
+      if (type == EntityType.VILLAGER) return WitherStormModEntityTypes.SICKENED_VILLAGER.get();
+      if (type == EntityType.PHANTOM) return WitherStormModEntityTypes.SICKENED_PHANTOM.get();
+      if (type == EntityType.PARROT) return WitherStormModEntityTypes.SICKENED_PARROT.get();
+      if (type == EntityType.WOLF) return WitherStormModEntityTypes.SICKENED_WOLF.get();
+      if (type == EntityType.CAT) return WitherStormModEntityTypes.SICKENED_CAT.get();
+      if (type == EntityType.MOOSHROOM) return WitherStormModEntityTypes.SICKENED_MUSHROOM_COW.get();
+      if (type == EntityType.BEE) return WitherStormModEntityTypes.SICKENED_BEE.get();
+      if (type == EntityType.PILLAGER) return WitherStormModEntityTypes.SICKENED_PILLAGER.get();
+      if (type == EntityType.VINDICATOR) return WitherStormModEntityTypes.SICKENED_VINDICATOR.get();
+      if (type == EntityType.IRON_GOLEM) return WitherStormModEntityTypes.SICKENED_IRON_GOLEM.get();
+      if (type == EntityType.SNOW_GOLEM) return WitherStormModEntityTypes.SICKENED_SNOW_GOLEM.get();
+      if (type == EntityType.GOAT) return WitherStormModEntityTypes.SICKENED_GOAT.get();
       return null;
    }
 
@@ -43,6 +55,18 @@ public class SickenedEvents {
       if (type == WitherStormModEntityTypes.SICKENED_COW.get()) return EntityType.COW;
       if (type == WitherStormModEntityTypes.SICKENED_PIG.get()) return EntityType.PIG;
       if (type == WitherStormModEntityTypes.SICKENED_CHICKEN.get()) return EntityType.CHICKEN;
+      if (type == WitherStormModEntityTypes.SICKENED_VILLAGER.get()) return EntityType.VILLAGER;
+      if (type == WitherStormModEntityTypes.SICKENED_PHANTOM.get()) return EntityType.PHANTOM;
+      if (type == WitherStormModEntityTypes.SICKENED_PARROT.get()) return EntityType.PARROT;
+      if (type == WitherStormModEntityTypes.SICKENED_WOLF.get()) return EntityType.WOLF;
+      if (type == WitherStormModEntityTypes.SICKENED_CAT.get()) return EntityType.CAT;
+      if (type == WitherStormModEntityTypes.SICKENED_MUSHROOM_COW.get()) return EntityType.MOOSHROOM;
+      if (type == WitherStormModEntityTypes.SICKENED_BEE.get()) return EntityType.BEE;
+      if (type == WitherStormModEntityTypes.SICKENED_PILLAGER.get()) return EntityType.PILLAGER;
+      if (type == WitherStormModEntityTypes.SICKENED_VINDICATOR.get()) return EntityType.VINDICATOR;
+      if (type == WitherStormModEntityTypes.SICKENED_IRON_GOLEM.get()) return EntityType.IRON_GOLEM;
+      if (type == WitherStormModEntityTypes.SICKENED_SNOW_GOLEM.get()) return EntityType.SNOW_GOLEM;
+      if (type == WitherStormModEntityTypes.SICKENED_GOAT.get()) return EntityType.GOAT;
       return null;
    }
 
