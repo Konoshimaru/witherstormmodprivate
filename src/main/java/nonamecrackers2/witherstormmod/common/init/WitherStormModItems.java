@@ -8,6 +8,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.StandingAndWallBlockItem;
+import net.minecraft.world.item.SignItem;
+import net.minecraft.world.item.HangingSignItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -111,12 +113,12 @@ public class WitherStormModItems {
    static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SKULL_CEILING); }
    static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_FLESH_VEINS); }
    static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.WITHERED_PHLEGM_BLOCK); }
-   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_SIGN); }
-   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_WALL_SIGN); }
-   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_HANGING_SIGN); }
-   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_WALL_HANGING_SIGN); }
    static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_DUST_BLOCK); }
    static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.TAINTED_WIRE); }
+   public static final DeferredItem<SignItem> TAINTED_SIGN = ITEMS.register("tainted_sign",
+      () -> new SignItem(new Item.Properties(), WitherStormModBlocks.TAINTED_SIGN.get(), WitherStormModBlocks.TAINTED_WALL_SIGN.get()));
+   public static final DeferredItem<HangingSignItem> TAINTED_HANGING_SIGN = ITEMS.register("tainted_hanging_sign",
+      () -> new HangingSignItem(WitherStormModBlocks.TAINTED_HANGING_SIGN.get(), WitherStormModBlocks.TAINTED_WALL_HANGING_SIGN.get(), new Item.Properties()));
    public static final DeferredItem<Item> TAINTED_DUST = ITEMS.registerSimpleItem("tainted_dust",
       new Item.Properties().rarity(Rarity.UNCOMMON));
 
