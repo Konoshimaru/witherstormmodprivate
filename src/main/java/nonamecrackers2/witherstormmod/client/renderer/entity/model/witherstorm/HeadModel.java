@@ -147,15 +147,18 @@ public class HeadModel<T extends LivingEntity & WitherStormBase> {
    }
 
    public void setupAnimations(T entity, float partialTicks, float tickCount, float yRot, float xRot, int head) {
-      // All three heads use the same synchronized world-space head rotations. Previously
-      // head 0 used vanilla Wither yHeadRot/xRot, even though its target and beam were driven
-      // by the Storm's custom head controller; that made the visible head disagree with its
-      // own hitbox and beam direction.
-      float bodyYaw = Mth.lerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
-      float headYaw = Mth.lerp(partialTicks, entity.getHeadYRotO(head), entity.getHeadYRot(head));
-      float headPitch = Mth.lerp(partialTicks, entity.getHeadXRotO(head), entity.getHeadXRot(head));
-      this.head.yRot = 3.1416F + (headYaw - bodyYaw) * (float) (Math.PI / 180.0);
-      this.head.xRot = -(headPitch * (float) (Math.PI / 180.0));
+      // The reference uses the native Wither head rotation for the main head and
+      // independent synchronized rotations only for heads 1 and 2.
+      if (head == 0) {
+         this.head.yRot = 3.1416F + yRot * (float) (Math.PI / 180.0);
+         this.head.xRot = -xRot * (float) (Math.PI / 180.0);
+      } else {
+         float bodyYaw = Mth.lerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
+         float headYaw = Mth.lerp(partialTicks, entity.getHeadYRotO(head), entity.getHeadYRot(head));
+         float headPitch = Mth.lerp(partialTicks, entity.getHeadXRotO(head), entity.getHeadXRot(head));
+         this.head.yRot = 3.1416F + (headYaw - bodyYaw) * (float) (Math.PI / 180.0);
+         this.head.xRot = -(headPitch * (float) (Math.PI / 180.0));
+      }
 
       float hinge = entity.getMouthAnimation(head, partialTicks);
       this.jawHinge = hinge * 0.3F;
