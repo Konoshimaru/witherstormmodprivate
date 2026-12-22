@@ -1,6 +1,6 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "decorations",
+  "category": "misc",
   "pattern": [
     "C C",
     "###",
@@ -17,5 +17,6 @@
   "result": {
     "count": 6,
     "id": "witherstormmod:tainted_hanging_sign"
-  }
+  },
+  "group": "wooden_hanging_sign"
 }

@@ -100,7 +100,7 @@ public final class PhasometerOverlay {
       double closestDistance = Double.MAX_VALUE;
 
       for (WitherStormEntity storm : minecraft.level.getEntitiesOfClass(
-            WitherStormEntity.class, searchBounds, Entity -> Entity.isAlive())) {
+            WitherStormEntity.class, searchBounds, stormEntity -> stormEntity.isAlive())) {
          Optional<Vec3> hit = storm.getBoundingBox().inflate(0.25D).clip(start, end);
          if (hit.isEmpty()) {
             continue;
