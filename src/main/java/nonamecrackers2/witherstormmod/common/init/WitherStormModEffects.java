@@ -13,7 +13,7 @@ public final class WitherStormModEffects {
 
    public static final DeferredHolder<MobEffect, WitherSicknessEffect> WITHER_SICKNESS =
       EFFECTS.register("wither_sickness",
-         () -> new WitherSicknessEffect(MobEffectCategory.HARMFUL, 0x5B3B62));
+         () -> new WitherSicknessEffect(MobEffectCategory.HARMFUL, 8192505));
 
    private WitherStormModEffects() {
    }
