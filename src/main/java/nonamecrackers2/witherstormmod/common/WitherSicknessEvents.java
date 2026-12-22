@@ -51,11 +51,11 @@ public final class WitherSicknessEvents {
    @SubscribeEvent
    public static void onCureInteract(PlayerInteractEvent.EntityInteract event) {
       if (!(event.getTarget() instanceof LivingEntity target)
-            || !(event.getEntity() instanceof Player player)
             || !event.getItemStack().is(WitherStormModItems.GOLDEN_APPLE_STEW.get())
             || !WitherSicknessTracker.beginCure(target)) {
          return;
       }
+      Player player = event.getEntity();
 
       if (!target.level().isClientSide && !player.getAbilities().instabuild) {
          ItemStack stack = event.getItemStack();
