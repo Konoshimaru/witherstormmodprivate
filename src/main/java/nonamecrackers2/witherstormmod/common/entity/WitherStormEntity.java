@@ -66,9 +66,15 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final float[] headXRot = new float[3];
    private final float[] headXRotO = new float[3];
    private final boolean[] beamLocked = new boolean[3];
-   private final ServerBossEvent stormBossEvent = new ServerBossEvent(
-      getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS
-   ).setDarkenScreen(true);
+   private final ServerBossEvent stormBossEvent = createStormBossEvent();
+
+   private ServerBossEvent createStormBossEvent() {
+      ServerBossEvent event = new ServerBossEvent(
+         getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS
+      );
+      event.setDarkenScreen(true);
+      return event;
+   }
    private final float[] mouth = new float[3];
    private final float[] mouthO = new float[3];
 
