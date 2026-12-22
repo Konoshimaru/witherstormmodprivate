@@ -1126,7 +1126,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public void remove(Entity.RemovalReason reason) {
       // Do not release clusters when their owner is merely being saved for a chunk unload.
       if (!level().isClientSide && reason != Entity.RemovalReason.UNLOADED_TO_CHUNK) {
-         AABB searchBounds = getBoundingBox().inflate(128.0);
+         AABB searchBounds = getBoundingBox().inflate(256.0);
          for (BlockClusterEntity cluster : level().getEntitiesOfClass(BlockClusterEntity.class, searchBounds)) {
             if (cluster.isOwnedBy(getUUID())) {
                cluster.releaseFromStorm();
