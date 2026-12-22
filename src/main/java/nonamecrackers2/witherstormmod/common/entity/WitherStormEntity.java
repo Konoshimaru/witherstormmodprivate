@@ -244,7 +244,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
       double bodyYaw = Math.toRadians(yBodyRot + 180.0F);
       double bodyYaw90 = Math.toRadians(yBodyRot + 270.0F);
-      double bodyPitch = Math.toRadians(-(xBodyRot + 270.0F));
+      double bodyPitch = Math.toRadians(-(getXBodyRot() + 270.0F));
       double xYawOffset = Math.cos(bodyYaw) * offsetX;
       double zYawOffset = Math.sin(bodyYaw) * offsetX;
       double offsetAngle = Math.atan2(offsetZ, offsetY);
@@ -823,8 +823,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override public float getHeadYRotO(int head) { return head == 0 ? yHeadRotO : headYRotO[head]; }
    @Override public float getHeadXRot(int head) { return head == 0 ? getXRot() : entityData.get(headPitchAccessor(head)); }
    @Override public float getHeadXRotO(int head) { return head == 0 ? xRotO : headXRotO[head]; }
-   @Override public float getXBodyRot() { return xBodyRot; }
-   @Override public float getXBodyRotO() { return xBodyRotO; }
+   // Minecraft 1.21.1 has no separate xBodyRot fields; the entity pitch is the body pitch.
+   @Override public float getXBodyRot() { return getXRot(); }
+   @Override public float getXBodyRotO() { return xRotO; }
    @Override public boolean areOtherHeadsDisabled() { return getPhase() == 6 && getConsumedEntities() <= getSubPhaseRequirement(6); }
 
    public static int getSubPhaseRequirement(int phase) {
