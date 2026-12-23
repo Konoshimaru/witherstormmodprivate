@@ -13,5 +13,17 @@
   "block.witherstormmod.tainted_glass": "Tainted Glass",
   "block.witherstormmod.tainted_log": "Tainted Log",
   "block.witherstormmod.tainted_leaves": "Tainted Leaves",
-  "block.witherstormmod.tainted_dust_block": "Tainted Dust Block"
+  "block.witherstormmod.tainted_dust_block": "Tainted Dust Block",
+  "block.witherstormmod.tainted_stone_stairs": "Tainted Stone Stairs",
+  "block.witherstormmod.tainted_stone_slab": "Tainted Stone Slab",
+  "block.witherstormmod.tainted_cobblestone_stairs": "Tainted Cobblestone Stairs",
+  "block.witherstormmod.tainted_cobblestone_slab": "Tainted Cobblestone Slab",
+  "block.witherstormmod.tainted_cobblestone_wall": "Tainted Cobblestone Wall",
+  "block.witherstormmod.tainted_sandstone_slab": "Tainted Sandstone Slab",
+  "block.witherstormmod.tainted_sandstone_stairs": "Tainted Sandstone Stairs",
+  "block.witherstormmod.tainted_sandstone_wall": "Tainted Sandstone Wall",
+  "block.witherstormmod.tainted_cut_sandstone_slab": "Tainted Cut Sandstone Slab",
+  "block.witherstormmod.tainted_smooth_sandstone_slab": "Tainted Smooth Sandstone Slab",
+  "block.witherstormmod.tainted_smooth_sandstone_stairs": "Tainted Smooth Sandstone Stairs",
+  "block.witherstormmod.tainted_smooth_sandstone_wall": "Tainted Smooth Sandstone Wall"
 }

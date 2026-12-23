@@ -14,6 +14,18 @@ public final class WitherStormModCreativeTabs {
                 output.accept(WitherStormModEnvironmentalItems.TAINTED_LOG.get());
                 output.accept(WitherStormModEnvironmentalItems.TAINTED_LEAVES.get());
                 output.accept(WitherStormModEnvironmentalItems.TAINTED_DUST_BLOCK.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_STONE_STAIRS_ITEM.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_STONE_SLAB_ITEM.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_COBBLESTONE_STAIRS_ITEM.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_COBBLESTONE_SLAB_ITEM.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_COBBLESTONE_WALL_ITEM.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_SANDSTONE_SLAB_ITEM.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_SANDSTONE_STAIRS_ITEM.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_SANDSTONE_WALL_ITEM.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_CUT_SANDSTONE_SLAB_ITEM.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_SMOOTH_SANDSTONE_SLAB_ITEM.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_SMOOTH_SANDSTONE_STAIRS_ITEM.get());
+                output.accept(WitherStormModShapeBlocks.TAINTED_SMOOTH_SANDSTONE_WALL_ITEM.get());
  }).build());
  private WitherStormModCreativeTabs(){}
 }
