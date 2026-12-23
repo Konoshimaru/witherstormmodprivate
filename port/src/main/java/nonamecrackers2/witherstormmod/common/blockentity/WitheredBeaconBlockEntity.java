@@ -50,6 +50,11 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  private final NonNullList<ItemStack> items=NonNullList.withSize(INVENTORY_SIZE,ItemStack.EMPTY);
  private int beaconLevel;
  private int ticks;
+ private int activationTime;
+ private int beamHeight;
+ private float activateAnim;
+ private float activateAnimO;
+ private boolean active;
  private boolean showWorkingArea;
  private MobEffect selectedEffect=MobEffects.MOVEMENT_SPEED;
  private Component customName;
@@ -61,16 +66,31 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  };
  public WitheredBeaconBlockEntity(BlockPos pos,BlockState state){super(WitherStormModBlockEntityTypes.SUPER_BEACON.get(),pos,state);}
  public static void serverTick(Level level,BlockPos pos,BlockState state,WitheredBeaconBlockEntity beacon){
+  beacon.ticks++;
+  beacon.activationTime++;
+  if(beacon.activationTime>0&&beacon.beamHeight<1024)
+   beacon.beamHeight+=beacon.activationTime/2;
+  beacon.activateAnimO=beacon.activateAnim;
+  if(beacon.active)beacon.activateAnim+=(1.0F-beacon.activateAnim)/8.0F;
+  else beacon.activateAnim+=(0.0F-beacon.activateAnim)/8.0F;
   if(level.isClientSide)return;
-  if(++beacon.ticks%20!=0)return;
-  if(beacon.findNearbySupportBeacons())beacon.setChanged();
   int next=beacon.calculateBeaconLevel();
-  if(next!=beacon.beaconLevel){beacon.beaconLevel=next;beacon.setChanged();level.sendBlockUpdated(pos,state,state,3);}
-  beacon.tryCraftMaterialRecipe(level, pos);
-  if(beacon.beaconLevel>0&&beacon.selectedEffect!=null){
+  if(next!=beacon.beaconLevel){
+   int previous=beacon.beaconLevel;
+   beacon.beaconLevel=next;
+   if(next>0){
+    beacon.active=true;
+    if(previous==0){beacon.activationTime=0;beacon.beamHeight=0;}
+   }else beacon.active=false;
+   beacon.setChanged();
+   level.sendBlockUpdated(pos,state,state,3);
+  }
+  if(beacon.ticks%20==0&&beacon.findNearbySupportBeacons())beacon.setChanged();
+  if(beacon.ticks%20==0)beacon.tryCraftMaterialRecipe(level,pos);
+  if(beacon.active&&beacon.selectedEffect!=null){
    AABB area=new AABB(pos).inflate(EFFECT_RADIUS,level.getMaxBuildHeight(),EFFECT_RADIUS);
    for(Player player:level.getEntitiesOfClass(Player.class,area))
-    player.addEffect(new MobEffectInstance(beacon.selectedEffect,205,Math.max(0,beacon.beaconLevel-1),true,true));
+    player.addEffect(new MobEffectInstance(beacon.selectedEffect,205,beacon.beaconLevel-1,true,true));
   }
  }
  private void tryCraftMaterialRecipe(Level level,BlockPos pos){
@@ -130,7 +150,9 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new WitheredBeaconMenu(id,inventory,this,menuData);}
  public int getTicks(){return ticks;}
  public int getBeaconLevel(){return beaconLevel;}
- public boolean isActive(){return beaconLevel>0;}
+ public boolean isActive(){return active;}
+ public int getBeamHeight(){return beamHeight;}
+ public float getActivateAnimation(float partialTick){return activateAnimO+(activateAnim-activateAnimO)*partialTick;}
  public MobEffect getSelectedEffect(){return selectedEffect;}
  public ContainerData getMenuData(){return menuData;}
  public boolean isMainActivated(){return beaconLevel>0;}
@@ -158,6 +180,6 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  @Override public void setChanged(){super.setChanged();if(level!=null&&!level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),3);}
  @Override public Packet<ClientGamePacketListener> getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
  @Override public CompoundTag getUpdateTag(){CompoundTag tag=new CompoundTag();saveAdditional(tag);return tag;}
- @Override protected void saveAdditional(CompoundTag tag){super.saveAdditional(tag);ContainerHelper.saveAllItems(tag,items);tag.putInt("BeaconLevel",beaconLevel);tag.putInt("BeaconTicks",ticks);tag.putBoolean("ShowWorkingArea",showWorkingArea);if(customName!=null)tag.putString("CustomName",Component.Serializer.toJson(customName));ResourceLocation id=BuiltInRegistries.MOB_EFFECT.getKey(selectedEffect);if(id!=null)tag.putString("SelectedEffect",id.toString());ListTag links=new ListTag();for(Map.Entry<Integer,BlockPos> entry:connectedSupportBeacons.entrySet()){CompoundTag link=new CompoundTag();link.putInt("Color",entry.getKey());link.putLong("Pos",entry.getValue().asLong());links.add(link);}tag.put("ConnectedSupportBeacons",links);}
- @Override public void load(CompoundTag tag){super.load(tag);ContainerHelper.loadAllItems(tag,items);beaconLevel=Math.max(0,Math.min(4,tag.getInt("BeaconLevel")));ticks=Math.max(0,tag.getInt("BeaconTicks"));showWorkingArea=tag.getBoolean("ShowWorkingArea");customName=tag.contains("CustomName")?Component.Serializer.fromJson(tag.getString("CustomName")):null;ResourceLocation id=ResourceLocation.tryParse(tag.getString("SelectedEffect"));if(id!=null){MobEffect effect=BuiltInRegistries.MOB_EFFECT.get(id);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}connectedSupportBeacons.clear();ListTag links=tag.getList("ConnectedSupportBeacons",10);for(int i=0;i<links.size();i++){CompoundTag link=links.getCompound(i);int color=link.getInt("Color");if(color>=0&&color<4)connectedSupportBeacons.put(color,BlockPos.of(link.getLong("Pos")));}}
+ @Override protected void saveAdditional(CompoundTag tag){super.saveAdditional(tag);ContainerHelper.saveAllItems(tag,items);tag.putInt("BeaconLevel",beaconLevel);tag.putInt("BeaconTicks",ticks);tag.putInt("ActivationTime",activationTime);tag.putInt("BeamHeight",beamHeight);tag.putFloat("ActivationAnim",activateAnim);tag.putBoolean("IsActive",active);tag.putBoolean("ShowWorkingArea",showWorkingArea);if(customName!=null)tag.putString("CustomName",Component.Serializer.toJson(customName));ResourceLocation id=BuiltInRegistries.MOB_EFFECT.getKey(selectedEffect);if(id!=null)tag.putString("SelectedEffect",id.toString());ListTag links=new ListTag();for(Map.Entry<Integer,BlockPos> entry:connectedSupportBeacons.entrySet()){CompoundTag link=new CompoundTag();link.putInt("Color",entry.getKey());link.putLong("Pos",entry.getValue().asLong());links.add(link);}tag.put("ConnectedSupportBeacons",links);}
+ @Override public void load(CompoundTag tag){super.load(tag);ContainerHelper.loadAllItems(tag,items);beaconLevel=Math.max(0,Math.min(4,tag.getInt("BeaconLevel")));ticks=Math.max(0,tag.getInt("BeaconTicks"));activationTime=Math.max(0,tag.getInt("ActivationTime"));beamHeight=Math.max(0,Math.min(1024,tag.getInt("BeamHeight")));activateAnim=tag.getFloat("ActivationAnim");activateAnimO=activateAnim;active=tag.getBoolean("IsActive");showWorkingArea=tag.getBoolean("ShowWorkingArea");customName=tag.contains("CustomName")?Component.Serializer.fromJson(tag.getString("CustomName")):null;ResourceLocation id=ResourceLocation.tryParse(tag.getString("SelectedEffect"));if(id!=null){MobEffect effect=BuiltInRegistries.MOB_EFFECT.get(id);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}connectedSupportBeacons.clear();ListTag links=tag.getList("ConnectedSupportBeacons",10);for(int i=0;i<links.size();i++){CompoundTag link=links.getCompound(i);int color=link.getInt("Color");if(color>=0&&color<4)connectedSupportBeacons.put(color,BlockPos.of(link.getLong("Pos")));}}
 }

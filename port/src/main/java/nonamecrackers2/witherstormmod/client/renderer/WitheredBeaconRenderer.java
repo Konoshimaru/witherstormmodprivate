@@ -48,21 +48,23 @@ public class WitheredBeaconRenderer implements BlockEntityRenderer<WitheredBeaco
         if (beacon.isActive()) {
             int height = Math.max(1, level.getMaxBuildHeight() - beacon.getBlockPos().getY());
             BeaconRenderer.renderBeaconBeam(poseStack, buffers, BEAM_TEXTURE, partialTick,
-                1.0F, level.getGameTime(), 0, height, new float[] {0.72F, 0.78F, 0.82F}, 0.2F, 0.25F);
+                1.0F, level.getGameTime(), 0, Math.min(height, Math.max(1, beacon.getBeamHeight())),
+                new float[] {0.72F, 0.78F, 0.82F}, 0.2F, 0.25F);
         }
 
         if (beacon.isActive() && beacon.showWorkingArea())
             renderWorkingArea(beacon, poseStack, buffers);
-        renderCrystal(poseStack, buffers, time, packedLight);
+        renderCrystal(beacon, poseStack, buffers, time, packedLight);
         renderOrbitingItems(beacon, poseStack, buffers, time, packedLight, packedOverlay);
     }
 
-    private void renderCrystal(PoseStack poseStack, MultiBufferSource buffers, float time, int packedLight) {
+    private void renderCrystal(WitheredBeaconBlockEntity beacon, PoseStack poseStack, MultiBufferSource buffers, float time, int packedLight) {
         poseStack.pushPose();
         poseStack.translate(0.5D, 1.55D, 0.5D);
-        poseStack.mulPose(Axis.YP.rotationDegrees(time * 2.0F));
-        poseStack.mulPose(Axis.XP.rotationDegrees(25.0F + (float)Math.sin(time * 0.04F) * 8.0F));
-        float scale = 0.34F + (float)Math.sin(time * 0.1F) * 0.025F;
+        float activation = beacon.getActivateAnimation(partialTick);
+        poseStack.mulPose(Axis.YP.rotationDegrees(time * 5.0F * (0.1F + 0.9F * activation)));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(time * 12.0F * (0.1F + 0.9F * activation)));
+        float scale = (activation * 0.4F + (1.0F - activation) * ((float)Math.sin(time * 0.1F) + 10.0F) * 0.05F) * 0.5F;
         poseStack.scale(scale, scale, scale);
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
         poseStack.pushPose(); poseStack.mulPose(Axis.YP.rotationDegrees(45.0F)); drawCrystalBox(consumer, poseStack, packedLight); poseStack.popPose();
