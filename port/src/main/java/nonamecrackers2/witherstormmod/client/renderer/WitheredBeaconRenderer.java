@@ -50,6 +50,8 @@ public class WitheredBeaconRenderer implements BlockEntityRenderer<WitheredBeaco
                 1.0F, level.getGameTime(), 0, height, new float[] {0.72F, 0.78F, 0.82F}, 0.2F, 0.25F);
         }
 
+        if (beacon.isActive() && beacon.showWorkingArea())
+            renderWorkingArea(poseStack, buffers);
         renderCrystal(poseStack, buffers, time, packedLight);
         renderOrbitingItems(beacon, poseStack, buffers, time, packedLight, packedOverlay);
     }
@@ -121,9 +123,29 @@ public class WitheredBeaconRenderer implements BlockEntityRenderer<WitheredBeaco
         poseStack.popPose();
     }
 
+    private void renderWorkingArea(PoseStack poseStack, MultiBufferSource buffers) {
+        poseStack.pushPose();
+        poseStack.translate(0.5D, 0.04D, 0.5D);
+        Matrix4f pose = poseStack.last().pose();
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        int segments = 128;
+        for (int i = 0; i < segments; i++) {
+            double a0 = Math.PI * 2.0D * i / segments;
+            double a1 = Math.PI * 2.0D * (i + 1) / segments;
+            float x0 = (float)(Math.cos(a0) * WitheredBeaconBlockEntity.EFFECT_RADIUS);
+            float z0 = (float)(Math.sin(a0) * WitheredBeaconBlockEntity.EFFECT_RADIUS);
+            float x1 = (float)(Math.cos(a1) * WitheredBeaconBlockEntity.EFFECT_RADIUS);
+            float z1 = (float)(Math.sin(a1) * WitheredBeaconBlockEntity.EFFECT_RADIUS);
+            lines.vertex(pose, x0, 0.0F, z0).color(0.48F, 0.72F, 0.78F, 0.58F).normal(0.0F, 1.0F, 0.0F).endVertex();
+            lines.vertex(pose, x1, 0.0F, z1).color(0.48F, 0.72F, 0.78F, 0.58F).normal(0.0F, 1.0F, 0.0F).endVertex();
+        }
+        poseStack.popPose();
+    }
+
     @Override
     public AABB getRenderBoundingBox(WitheredBeaconBlockEntity beacon) {
-        return new AABB(beacon.getBlockPos()).inflate(2.0D, 3.0D, 2.0D);
+        return new AABB(beacon.getBlockPos()).inflate(WitheredBeaconBlockEntity.EFFECT_RADIUS + 1.0D, 3.0D,
+            WitheredBeaconBlockEntity.EFFECT_RADIUS + 1.0D);
     }
 
     @Override
