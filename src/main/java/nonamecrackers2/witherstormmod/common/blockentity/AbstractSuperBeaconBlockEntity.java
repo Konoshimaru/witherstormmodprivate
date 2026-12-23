@@ -10,6 +10,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -26,6 +29,7 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
    protected boolean isActive;
    protected boolean showWorkingArea;
    protected Holder<MobEffect> effect;
+   protected int poweringUpAnimation;
 
    protected AbstractSuperBeaconBlockEntity(BlockEntityType<? extends AbstractSuperBeaconBlockEntity> type,
          net.minecraft.core.BlockPos pos, BlockState state) {
@@ -34,6 +38,19 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
 
    public void tick() {
       this.ticks++;
+      if (this.poweringUpAnimation > 0) {
+         this.poweringUpAnimation--;
+         if (this.poweringUpAnimation == 40 && this.level instanceof ServerLevel serverLevel) {
+            Vec3 center = Vec3.atCenterOf(this.getBlockPos());
+            this.level.playSound(null, this.getBlockPos(),
+               WitherStormModSoundEvents.TREMBLE.get(), SoundSource.BLOCKS, 5.0F, 1.0F);
+            serverLevel.sendParticles(ParticleTypes.DRAGON_BREATH,
+               center.x, center.y, center.z, 200, 1.0D, 1.0D, 1.0D, 0.2D);
+         }
+         if (this.poweringUpAnimation == 0) {
+            this.markUpdated();
+         }
+      }
       if (this.level != null && !this.level.isClientSide && this.isActive && this.effect != null
             && this.ticks % 80 == 0 && this.level instanceof ServerLevel serverLevel) {
          this.applyEffect(serverLevel);
@@ -41,6 +58,26 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
    }
 
    protected abstract void applyEffect(ServerLevel level);
+
+   /** Starts the original 80-tick beacon power-up visual sequence. */
+   public boolean startPowerUpSequence() {
+      if (this.level == null || this.level.isClientSide || !this.isActive || this.poweringUpAnimation > 0) {
+         return false;
+      }
+      this.poweringUpAnimation = 80;
+      this.level.playSound(null, this.getBlockPos(), WitherStormModSoundEvents.WITHERED_BEACON_POWER_UP.get(),
+         SoundSource.BLOCKS, 1.0F, 1.0F);
+      this.markUpdated();
+      return true;
+   }
+
+   public int getPoweringUpTicks() {
+      return this.poweringUpAnimation;
+   }
+
+   public boolean isPoweringUp() {
+      return this.poweringUpAnimation > 0;
+   }
 
    public abstract List<Holder<MobEffect>> getValidEffects();
 
@@ -117,6 +154,7 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
       tag.putInt("BeaconLevel", this.beaconLevel);
       tag.putBoolean("BeaconActive", this.isActive);
       tag.putBoolean("ShowWorkingArea", this.showWorkingArea);
+      tag.putInt("PoweringUpTicks", this.poweringUpAnimation);
       if (this.effect != null) {
          ResourceLocation key = BuiltInRegistries.MOB_EFFECT.getKey(this.effect.value());
          if (key != null) {
@@ -132,6 +170,7 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
       this.beaconLevel = tag.getInt("BeaconLevel");
       this.isActive = tag.getBoolean("BeaconActive");
       this.showWorkingArea = tag.getBoolean("ShowWorkingArea");
+      this.poweringUpAnimation = tag.getInt("PoweringUpTicks");
       this.effect = null;
       ResourceLocation key = ResourceLocation.tryParse(tag.getString("SelectedEffect"));
       if (key != null) {

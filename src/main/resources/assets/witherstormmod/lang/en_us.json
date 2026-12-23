@@ -819,5 +819,6 @@
   "gui.witherstormmod.super_beacon.color.green": "Green",
   "gui.witherstormmod.super_beacon.color.gray": "Gray",
   "gui.witherstormmod.super_beacon.color.red": "Red",
-  "gui.witherstormmod.super_beacon.next_effect": "Next effect"
+  "gui.witherstormmod.super_beacon.next_effect": "Next effect",
+  "gui.witherstormmod.super_beacon.power_up": "Power up"
 }

@@ -58,6 +58,24 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       }
    }
 
+   @Override
+   public boolean startPowerUpSequence() {
+      if (this.level == null || this.connectedBeacon == null
+            || !(this.level.getBlockEntity(this.connectedBeacon) instanceof SuperBeaconBlockEntity main)) {
+         return false;
+      }
+      return main.startPowerUpSequence();
+   }
+
+   /** Called by the linked main beacon as part of its power-up sequence. */
+   public boolean startPowerUpAnimationFromMain() {
+      return this.startPowerUpSequenceLocal();
+   }
+
+   private boolean startPowerUpSequenceLocal() {
+      return super.startPowerUpSequence();
+   }
+
    private SuperBeaconBlockEntity.Color findBaseColor() {
       BlockPos below = this.getBlockPos().below();
       for (SuperBeaconBlockEntity.Color candidate : SuperBeaconBlockEntity.Color.values()) {

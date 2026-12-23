@@ -31,7 +31,15 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
             if (this.minecraft != null && this.minecraft.gameMode != null) {
                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 0);
             }
-         }).bounds(this.leftPos + 28, this.topPos + 124, 120, 20).build());
+         }).bounds(this.leftPos + 8, this.topPos + 122, 78, 18).build());
+      Button powerUp = Button.builder(Component.translatable("gui.witherstormmod.super_beacon.power_up"),
+         button -> {
+            if (this.minecraft != null && this.minecraft.gameMode != null) {
+               this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 1);
+            }
+         }).bounds(this.leftPos + 90, this.topPos + 122, 78, 18).build();
+      powerUp.active = this.menu.isActive() && !this.menu.isPoweringUp();
+      this.addRenderableWidget(powerUp);
    }
 
    @Override

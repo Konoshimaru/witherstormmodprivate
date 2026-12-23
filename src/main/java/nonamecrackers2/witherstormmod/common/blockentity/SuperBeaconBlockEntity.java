@@ -4,7 +4,12 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Arrays;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -12,18 +17,31 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
 import nonamecrackers2.witherstormmod.common.tags.WitherStormModBlockTags;
+import nonamecrackers2.witherstormmod.common.recipe.BeaconItemCraftingReloadListener;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
+import net.minecraft.core.particles.ParticleTypes;
 
-public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity {
+public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity implements WorldlyContainer {
+   public static final int INVENTORY_SIZE = 16;
+   private static final int[] SLOTS = new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
+   private final NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
    public static final int EFFECT_RADIUS = 128;
    private static final int EFFECT_DURATION = 505;
    private final Map<Color, BlockPos> connected = new EnumMap<>(Color.class);
    private int supportScanCooldown;
+   private int craftingCooldown;
 
    public SuperBeaconBlockEntity(BlockPos pos, BlockState state) {
       super(WitherStormModBlockEntityTypes.SUPER_BEACON.get(), pos, state);
@@ -50,6 +68,148 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity {
          this.supportScanCooldown = 20;
          this.scanSupportBeacons();
       }
+
+      if (++this.craftingCooldown >= 20) {
+         this.craftingCooldown = 0;
+         this.tryCraftItem();
+      }
+   }
+
+   private void tryCraftItem() {
+      if (!(this.level instanceof ServerLevel serverLevel) || !this.isActive || this.isEmpty()) {
+         return;
+      }
+
+      ItemStack result = BeaconItemCraftingReloadListener.INSTANCE.findCraftResult(this);
+      if (result.isEmpty()) {
+         return;
+      }
+
+      Vec3 center = Vec3.atCenterOf(this.getBlockPos());
+      serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE,
+         center.x, center.y + 2.0D, center.z, 20, 1.0D, 1.0D, 1.0D, 0.01D);
+      serverLevel.sendParticles(WitherStormModParticleTypes.COMMAND_BLOCK.get(),
+         center.x, center.y + 2.0D, center.z, 50, 1.0D, 1.0D, 1.0D, 0.015D);
+      this.level.playSound(null, this.getBlockPos(), WitherStormModSoundEvents.COMMAND_BLOCK_ACTIVATES.get(),
+         SoundSource.BLOCKS, 10.0F, 1.0F);
+
+      ItemEntity output = new ItemEntity(this.level, center.x, center.y + 2.0D, center.z, result);
+      output.setGlowingTag(true);
+      if (this.level.addFreshEntity(output)) {
+         this.clearContent();
+      }
+   }
+
+   @Override
+   public boolean startPowerUpSequence() {
+      if (!this.isActive || this.connected.size() != 4 || !super.startPowerUpSequence()) {
+         return false;
+      }
+      for (BlockPos supportPos : this.connected.values()) {
+         if (this.level.getBlockEntity(supportPos) instanceof SuperSupportBeaconBlockEntity support) {
+            support.startPowerUpAnimationFromMain();
+         }
+      }
+      return true;
+   }
+
+   @Override
+   public int getContainerSize() {
+      return INVENTORY_SIZE;
+   }
+
+   @Override
+   public boolean isEmpty() {
+      for (ItemStack stack : this.items) {
+         if (!stack.isEmpty()) {
+            return false;
+         }
+      }
+      return true;
+   }
+
+   @Override
+   public ItemStack getItem(int slot) {
+      return slot >= 0 && slot < this.items.size() ? this.items.get(slot) : ItemStack.EMPTY;
+   }
+
+   @Override
+   public ItemStack removeItem(int slot, int amount) {
+      if (slot < 0 || slot >= this.items.size() || amount <= 0) {
+         return ItemStack.EMPTY;
+      }
+      ItemStack removed = ContainerHelper.removeItem(this.items, slot, amount);
+      if (!removed.isEmpty()) {
+         this.markUpdated();
+      }
+      return removed;
+   }
+
+   @Override
+   public ItemStack removeItemNoUpdate(int slot) {
+      return slot >= 0 && slot < this.items.size()
+         ? ContainerHelper.takeItem(this.items, slot) : ItemStack.EMPTY;
+   }
+
+   @Override
+   public void setItem(int slot, ItemStack stack) {
+      if (slot < 0 || slot >= this.items.size()) {
+         return;
+      }
+      ItemStack stored = stack;
+      if (stored.getCount() > this.getMaxStackSize()) {
+         stored = stored.copy();
+         stored.setCount(this.getMaxStackSize());
+      }
+      this.items.set(slot, stored);
+      this.markUpdated();
+   }
+
+   @Override
+   public void clearContent() {
+      for (int slot = 0; slot < this.items.size(); slot++) {
+         this.items.set(slot, ItemStack.EMPTY);
+      }
+      this.markUpdated();
+   }
+
+   @Override
+   public boolean stillValid(Player player) {
+      return Container.stillValidBlockEntity(this, player);
+   }
+
+   @Override
+   public int[] getSlotsForFace(Direction side) {
+      return SLOTS;
+   }
+
+   @Override
+   public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
+      return slot >= 0 && slot < this.items.size() && side != Direction.DOWN && !this.isPoweringUp();
+   }
+
+   @Override
+   public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+      return false;
+   }
+
+   @Override
+   public boolean canPlaceItem(int slot, ItemStack stack) {
+      return slot >= 0 && slot < this.items.size() && !this.isPoweringUp();
+   }
+
+   @Override
+   protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+      super.saveAdditional(tag, registries);
+      ContainerHelper.saveAllItems(tag, this.items, registries);
+      this.saveBeaconData(tag);
+   }
+
+   @Override
+   protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+      super.loadAdditional(tag, registries);
+      ContainerHelper.loadAllItems(tag, this.items, registries);
+      this.loadBeaconData(tag);
    }
 
    private int calculateBeaconLevel() {
@@ -141,18 +301,6 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity {
          MobEffects.REGENERATION,
          MobEffects.SATURATION
       );
-   }
-
-   @Override
-   protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-      super.saveAdditional(tag, registries);
-      this.saveBeaconData(tag);
-   }
-
-   @Override
-   protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-      super.loadAdditional(tag, registries);
-      this.loadBeaconData(tag);
    }
 
    public enum Color {

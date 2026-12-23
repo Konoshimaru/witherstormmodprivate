@@ -26,7 +26,7 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
    private final ContainerData data;
 
    public SuperBeaconMenu(int id, Inventory inventory) {
-      this(id, inventory, null, new SimpleContainerData(5));
+      this(id, inventory, null, new SimpleContainerData(6));
    }
 
    public SuperBeaconMenu(int id, Inventory inventory, AbstractSuperBeaconBlockEntity beacon) {
@@ -59,13 +59,14 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
                case 3 -> beacon instanceof SuperSupportBeaconBlockEntity support && support.getColor() != null
                   ? support.getColor().ordinal() : -1;
                case 4 -> beacon.getValidEffects().size();
+               case 5 -> beacon.getPoweringUpTicks();
                default -> 0;
             };
          }
 
          @Override
          public int getCount() {
-            return 5;
+            return 6;
          }
       };
    }
@@ -79,11 +80,17 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
 
    @Override
    public boolean clickMenuButton(Player player, int buttonId) {
-      if (buttonId != 0 || this.beacon == null || !this.stillValid(player)) {
+      if (this.beacon == null || !this.stillValid(player)) {
          return false;
       }
-      this.beacon.cycleEffect();
-      return true;
+      if (buttonId == 0) {
+         this.beacon.cycleEffect();
+         return true;
+      }
+      if (buttonId == 1) {
+         return this.beacon.startPowerUpSequence();
+      }
+      return false;
    }
 
    @Override
@@ -92,6 +99,14 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
          && player.distanceToSqr(this.beacon.getBlockPos().getX() + 0.5D,
             this.beacon.getBlockPos().getY() + 0.5D,
             this.beacon.getBlockPos().getZ() + 0.5D) <= 64.0D);
+   }
+
+   public int getPoweringUpTicks() {
+      return this.data.get(5);
+   }
+
+   public boolean isPoweringUp() {
+      return this.getPoweringUpTicks() > 0;
    }
 
    public boolean isActive() {
