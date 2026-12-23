@@ -96,9 +96,6 @@ public class WitheredPhlegmBlock extends BaseEntityBlock {
         tooltip.add(Component.translatable("description.withered_phlegm.use").withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving, boolean unused) {
-        super.onRemove(state, level, pos, newState, moving);
-    }
 
     @Override public int getExpDrop(BlockState state, LevelReader level, RandomSource random, BlockPos pos, int fortune, int silkTouch) {
         BlockEntity entity = level.getBlockEntity(pos);
