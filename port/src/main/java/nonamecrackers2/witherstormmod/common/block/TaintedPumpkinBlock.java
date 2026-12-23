@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.common.ToolActions;
+import net.minecraftforge.neoforge.common.ToolActions;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModPumpkinBlocks;
 
 public class TaintedPumpkinBlock extends Block {

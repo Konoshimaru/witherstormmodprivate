@@ -6,8 +6,8 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.ToolAction;
-import net.neoforged.neoforge.common.ToolActions;
+import net.minecraftforge.neoforge.common.ToolAction;
+import net.minecraftforge.neoforge.common.ToolActions;
 
 public class StrippableLogBlock extends RotatedPillarBlock {
     private final Supplier<Block> strippedBlock;
