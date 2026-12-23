@@ -111,6 +111,8 @@ public class ClientEvents {
          Sheets.addWoodType(WitherStormModBlocks.TAINTED);
          BlockEntityRenderers.register(WitherStormModBlockEntityTypes.TAINTED_SIGN.get(), SignRenderer::new);
          BlockEntityRenderers.register(WitherStormModBlockEntityTypes.TAINTED_HANGING_SIGN.get(), HangingSignRenderer::new);
+         BlockEntityRenderers.register(WitherStormModBlockEntityTypes.SUPER_BEACON.get(), SuperBeaconRenderer::new);
+         BlockEntityRenderers.register(WitherStormModBlockEntityTypes.SUPER_SUPPORT_BEACON.get(), SuperBeaconRenderer::new);
       });
    }
 
