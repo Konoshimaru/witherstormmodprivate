@@ -12,6 +12,7 @@ import nonamecrackers2.witherstormmod.client.SickenedVindicatorRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedIronGolemRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedSnowGolemRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedGoatRenderer;
+import nonamecrackers2.witherstormmod.client.WitheredSymbiontRenderer;
 
 import net.minecraft.client.model.GoatModel;
 import java.util.Map;
@@ -67,6 +68,7 @@ import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.i
 @EventBusSubscriber(modid = "witherstormmod", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientEvents {
    public static final ModelLayerLocation SICKENED_GOAT = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "sickened_goat"), "main");
+   public static final ModelLayerLocation WITHERED_SYMBIONT = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "withered_symbiont"), "main");
    public static final ModelLayerLocation FLAMING_SKULL = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "flaming_wither_skull"), "main");
    public static final ModelLayerLocation P0 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase0");
    public static final ModelLayerLocation P1 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase1");
@@ -137,6 +139,7 @@ public class ClientEvents {
    @SubscribeEvent
    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
       event.registerLayerDefinition(SICKENED_GOAT, GoatModel::createBodyLayer);
+       event.registerLayerDefinition(WITHERED_SYMBIONT, nonamecrackers2.witherstormmod.client.model.WitheredSymbiontModel::createLayerDefinition);
       event.registerLayerDefinition(P0, () -> WitherStormCommandBlockModel.createLayerDefinition(CubeDeformation.NONE));
       event.registerLayerDefinition(P1, () -> WitherStormHunchbackModel.createLayerDefinition(CubeDeformation.NONE));
       event.registerLayerDefinition(P1_1, () -> WitherStormHunchback1_1Model.createLayerDefinition(CubeDeformation.NONE));
@@ -185,7 +188,8 @@ public class ClientEvents {
       registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_IRON_GOLEM.get(), SickenedIronGolemRenderer::new);
       registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_SNOW_GOLEM.get(), SickenedSnowGolemRenderer::new);
       registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_GOAT.get(), SickenedGoatRenderer::new);
-      event.registerEntityRenderer(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.WITHERED_SYMBIONT.get(), WitheredSymbiontRenderer::new);
+       event.registerEntityRenderer(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.BLOCK_CLUSTER.get(), BlockClusterRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.SUPER_TNT.get(), net.minecraft.client.renderer.entity.TntRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.FLAMING_WITHER_SKULL.get(), FlamingWitherSkullRenderer::new);

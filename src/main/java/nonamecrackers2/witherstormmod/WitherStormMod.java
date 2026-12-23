@@ -7,6 +7,7 @@ import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity;
 import nonamecrackers2.witherstormmod.common.entity.SickenedCow;
 import nonamecrackers2.witherstormmod.common.entity.SickenedPig;
 import nonamecrackers2.witherstormmod.common.entity.SickenedChicken;
@@ -53,6 +54,7 @@ public class WitherStormMod {
          event.put(WitherStormModEntityTypes.SICKENED_IRON_GOLEM.get(), nonamecrackers2.witherstormmod.common.entity.SickenedIronGolem.createSickenedAttributes().build());
          event.put(WitherStormModEntityTypes.SICKENED_SNOW_GOLEM.get(), nonamecrackers2.witherstormmod.common.entity.SickenedSnowGolem.createSickenedAttributes().build());
          event.put(WitherStormModEntityTypes.SICKENED_GOAT.get(), nonamecrackers2.witherstormmod.common.entity.SickenedGoat.createSickenedAttributes().build());
+         event.put(WitherStormModEntityTypes.WITHERED_SYMBIONT.get(), WitheredSymbiontEntity.createAttributes().build());
          event.put(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormEntity.createStormAttributes().build());
       });
       WitherStormModSoundEvents.SOUND_EVENTS.register(modBus);
