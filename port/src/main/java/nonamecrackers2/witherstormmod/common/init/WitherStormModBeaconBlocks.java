@@ -15,6 +15,8 @@ public final class WitherStormModBeaconBlocks {
  public static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(BuiltInRegistries.BLOCK,WitherStormMod.MODID);
  public static final DeferredRegister<Item> ITEMS=DeferredRegister.create(BuiltInRegistries.ITEM,WitherStormMod.MODID);
  public static final Supplier<Block> SUPER_BEACON=BLOCKS.register("super_beacon",()->new WitheredBeaconBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(3.0F,6.0F).sound(SoundType.METAL).noOcclusion()));
- public static final Supplier<Item> SUPER_BEACON_ITEM=ITEMS.register("withered_beacon",()->new BlockItem(SUPER_BEACON.get(),new Item.Properties()));
+ public static final Supplier<Item> SUPER_BEACON_ITEM=ITEMS.register("super_beacon",()->new BlockItem(SUPER_BEACON.get(),new Item.Properties()));
+ public static final Supplier<Block> SUPER_SUPPORT_BEACON=BLOCKS.register("super_support_beacon",()->new WitheredSupportBeaconBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(3.0F,6.0F).sound(SoundType.METAL)));
+ public static final Supplier<Item> SUPER_SUPPORT_BEACON_ITEM=ITEMS.register("super_support_beacon",()->new BlockItem(SUPER_SUPPORT_BEACON.get(),new Item.Properties()));
  private WitherStormModBeaconBlocks(){}
 }

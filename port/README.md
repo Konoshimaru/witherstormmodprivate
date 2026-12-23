@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 24%**  
-`[█████░░░░░░░░░░░░░░░]` 24% — approximate source-port coverage; not a build or runtime pass.
+**Estimated implementation progress: 25%**  
+`[█████░░░░░░░░░░░░░░░]` 25% — approximate source-port coverage; not a build or runtime pass.
 
 This is an incomplete port foundation, not a release-ready 1:1 implementation. No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
