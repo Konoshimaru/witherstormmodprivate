@@ -5,7 +5,7 @@
 
 ## Port progress
 
-`[█████░░░░░░░░░░░░░░░]` **29%**
+`[██████░░░░░░░░░░░░]` **30%**
 
 This is an approximate estimate of implementation coverage, not a build-success percentage. The port has not yet passed a verified clean Gradle build or in-game smoke test.
 
@@ -16,11 +16,11 @@ This is an approximate estimate of implementation coverage, not a build-success 
 - [x] Withered Phlegm inventory, suction, redstone behavior, comparator output, menu and screen
 - [x] Bowels dimension data baseline and client dimension effects
 - [x] Withered Beacon (`super_beacon`): 16-slot persistent inventory, item interaction, tier detection, effect selection, area effects, menu and screen
-- [x] Support Beacon (`super_support_beacon`): colored 3×3 support-base detection, nearby main-beacon linking and directional effect distribution
+- [x] Support Beacon (`super_support_beacon`): colored 3×3 support-base detection, nearby main-beacon linking, directional effect distribution and synchronized colored beam renderer
 - [x] Resource JSON/model/tag/recipe validation task
 
 ### Remaining work
-- [ ] Withered Beacon beam rendering, exact UI parity, recipe serializers and crafting behavior
+- [ ] Exact Withered Beacon beam geometry/UI parity and remaining recipe/crafting effects
 - [ ] Full Bowels world generation, presentation, entry/exit travel and safe structures/features
 - [ ] Remaining non-combat entities, effects, attributes, spawn rules and utility systems
 - [ ] Remaining block/entity parity audits and client renderers

@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 29%**  
-`[█████░░░░░░░░░░░░░░░]` 29% — approximate source-port coverage; not a build or runtime pass.
+**Estimated implementation progress: 30%**  
+`[██████░░░░░░░░░░░░]` 30% — approximate source-port coverage; not a build or runtime pass.
 
 This is an incomplete port foundation, not a release-ready 1:1 implementation. No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -54,7 +54,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - [x] Add support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
 - [x] Add the Withered Beacon inventory menu and client screen with synchronized tier/effect data and a server-authoritative effect-cycle button.
 - [x] Add the custom 16-slot Beacon recipe type/serializer and activated-Beacon material crafting (tainted dust, withered bone and withered flesh).
-- [ ] Add beam rendering and exact crafting effects/visual parity.
+- [x] Add client-rendered vertical beams for the main Withered Beacon and colored support beacons, with synchronized support-beacon activation/color state. Exact beam geometry and texture parity still need in-game comparison.
 - [ ] Add remaining non-combat block entities, recipe serializers, packets and client renderers/screens.
 - [ ] Compare every registered block's properties, states, drops, sounds, models and recipes against the reference.
 - [ ] Run a clean Java 17 build, dedicated-server launch and in-game smoke test; resolve all errors.
