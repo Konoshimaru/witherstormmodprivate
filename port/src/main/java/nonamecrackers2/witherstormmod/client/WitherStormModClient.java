@@ -1,0 +1,19 @@
+package nonamecrackers2.witherstormmod.client;
+
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import nonamecrackers2.witherstormmod.WitherStormMod;
+import nonamecrackers2.witherstormmod.client.gui.WitheredPhlegmScreen;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModMenuTypes;
+
+@Mod.EventBusSubscriber(modid = WitherStormMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class WitherStormModClient {
+    private WitherStormModClient() {}
+    @SubscribeEvent
+    public static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(WitherStormModMenuTypes.WITHERED_PHLEGM.get(), WitheredPhlegmScreen::new);
+    }
+}
