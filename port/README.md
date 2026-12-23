@@ -6,7 +6,7 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 This is a phase tracker, not a claim that the mod is release-ready. The percentage is a rough planning estimate, not a count of individual features.
 
-**Overall port estimate:** `21%` — `[██░░░░░░░░]` foundation stage; substantial systems and all runtime verification remain.
+**Overall port estimate:** `22%` — `[██░░░░░░░░]` foundation stage; substantial systems and all runtime verification remain.
 
 | Workstream | Status |
 |---|---:|
@@ -36,6 +36,7 @@ This is a phase tracker, not a claim that the mod is release-ready. The percenta
 - [x] English names for the current standing and wall sign/torch variants.
 - [x] Gradle resource validator for JSON syntax and in-mod blockstate/model references.
 - [x] Restored mining-tool, flower-pot, impermeable-glass, slab/stair/wall, plank/sand, wooden-fence/pressure-plate, item-log and Forge material tags for implemented blocks.
+- [x] Matched tainted vein skylight propagation to its waterlogged fluid state.
 
 ### Remaining implementation
 - [ ] Finish Withered Phlegm XP accumulation/production and compare its full GUI behavior.
