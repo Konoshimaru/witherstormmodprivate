@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 43%**  
-`[████████░░░░░░░░░░]` 43% — approximate source-port coverage, not a build or runtime pass.
+**Estimated implementation progress: 44%**  
+`[████████░░░░░░░░░░]` 44% — approximate source-port coverage, not a build or runtime pass.
 
 No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -38,18 +38,18 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Added explicit `/bowels enter` and `/bowels return` commands. Entry stores the player's exact source dimension, position and rotation in persistent player data; return restores that saved location and clears it only when the destination dimension is available.
 - Restored tainted-block, tainted-log, decorative-statue, cure ingredient/base, sickened-bee conversion and junk-item tag families used by implemented content.
 - Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, live comparator updates, tier scanning, effect selection and server-side area effect application.
-- Added support-beacon color-base detection, reciprocal main/support connection tracking keyed by support color, and directional effect distribution. Main beacons now rebuild their five-block support-link map, and support beacons only accept a main beacon that has registered them. The support sector follows the reference's unbounded angular coverage rather than incorrectly truncating it at 128 blocks.
+- Added support-beacon color-base detection, reciprocal main/support connection tracking keyed by support color, and directional effect distribution. Main beacons now rebuild their five-block support-link map every tick, and support beacons recheck their colored base and reciprocal main-beacon connection every tick. The support sector follows the reference's unbounded angular coverage rather than incorrectly truncating it at 128 blocks.
 - Added the Support Beacon's own menu and screen, four-color effect whitelist, independent effect selection, persistent selection, linked tier display, and main-beacon working-area toggle. Corrected the color enum order and exact beam RGB values to match the four support-base colors.
 - Restored main Beacon interaction semantics (normal empty-hand click removes one stored item; sneak-click opens its inventory UI), custom item-name transfer on placement, and persistent custom names for both Beacon types.
 - Restored the Support Beacon's stepped pedestal collision shape and custom-name transfer.
-- Added a dedicated Beacon item-recipe matcher/serializer and activated-Beacon crafting for tainted dust, withered bone, withered flesh and tainted torches.
+- Added a dedicated Beacon item-recipe matcher/serializer and activated-Beacon crafting for tainted dust, withered bone, withered flesh and tainted torches; recipe matching now runs on the original per-tick cadence.
 - Added Withered Beacon and Support Beacon client renderers. Support Beacon renders an activation-interpolated colored directional connection beam to its linked main Beacon. Main Beacon tracks the source activation interpolation and accelerating beam-height progression, with a three-axis crystal, fixed 16-slot orbit positions, and colour-coded dashed Support Beacon sector boundaries.
 
 ## Remaining implementation
 - [x] Match the Withered Beacon's activation interpolation, accelerating beam-height progression, three-axis crystal rotation/scale, fixed per-slot orbit spacing and colour-coded Support Beacon sector-boundary dashes; synchronize the connected-support map to clients.
 - [ ] Finish exact Withered Beacon crystal texture/geometry and remaining GUI behavior.
 - [x] Enforce Support Beacon effect-selection cooldown on the server and disable the client control while it is active; optimize five-block link scanning and validate the cached link range.
-- [x] Reconcile main/support beacon links reciprocally: main beacons track one support beacon per color within the five-block scan range, and support beacons require the main beacon to register their position.
+- [x] Reconcile main/support beacon links reciprocally every tick: main beacons track one support beacon per color within the five-block scan range, and support beacons require the main beacon to register their position.
 - [x] Add Support Beacon activation interpolation, active-state persistence, and accelerating beam-height progression on both logical sides. Resummon-threshold synchronization remains unimplemented.
 - [x] Persist Beacon lock codes and enforce vanilla lock checks before inventory interaction or menu access.
 - [x] Match main Beacon one-item-per-slot insertion and sequential hopper insertion; item-removal/insertion sound and statistic parity remains.
