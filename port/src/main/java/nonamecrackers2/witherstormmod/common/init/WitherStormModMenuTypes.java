@@ -19,9 +19,10 @@ public final class WitherStormModMenuTypes {
         TYPES.register("super_beacon", () -> IForgeMenuType.create((id, inventory, data) -> {
             net.minecraft.core.BlockPos pos = data.readBlockPos();
             BlockEntity blockEntity = inventory.player.level().getBlockEntity(pos);
-            return new WitheredBeaconMenu(id, inventory,
-                blockEntity instanceof nonamecrackers2.witherstormmod.common.blockentity.WitheredBeaconBlockEntity beacon
-                    ? beacon : new SimpleContainer(16));
+            if (blockEntity instanceof nonamecrackers2.witherstormmod.common.blockentity.WitheredBeaconBlockEntity beacon) {
+                return new WitheredBeaconMenu(id, inventory, beacon, beacon.getMenuData());
+            }
+            return new WitheredBeaconMenu(id, inventory, new SimpleContainer(16), new net.minecraft.world.inventory.SimpleContainerData(2));
         }));
     private WitherStormModMenuTypes() {}
 }

@@ -18,6 +18,7 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
 import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredBeaconMenu;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.effect.MobEffect;
@@ -47,6 +48,11 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  private int beaconLevel;
  private int ticks;
  private MobEffect selectedEffect=MobEffects.MOVEMENT_SPEED;
+ private final ContainerData menuData=new ContainerData(){
+  @Override public int get(int index){return index==0?beaconLevel:index==1?BuiltInRegistries.MOB_EFFECT.getId(selectedEffect):0;}
+  @Override public void set(int index,int value){if(index==0)beaconLevel=Math.max(0,Math.min(4,value));else if(index==1){MobEffect effect=BuiltInRegistries.MOB_EFFECT.byId(value);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}}
+  @Override public int getCount(){return 2;}
+ };
  public WitheredBeaconBlockEntity(BlockPos pos,BlockState state){super(WitherStormModBlockEntityTypes.SUPER_BEACON.get(),pos,state);}
  public static void serverTick(Level level,BlockPos pos,BlockState state,WitheredBeaconBlockEntity beacon){
   if(level.isClientSide)return;
@@ -94,10 +100,11 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
   return result;
  }
  @Override public Component getDisplayName(){return Component.translatable("container.witherstormmod.withered_beacon");}
- @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new WitheredBeaconMenu(id,inventory,this);}
+ @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new WitheredBeaconMenu(id,inventory,this,menuData);}
  public int getBeaconLevel(){return beaconLevel;}
  public boolean isActive(){return beaconLevel>0;}
  public MobEffect getSelectedEffect(){return selectedEffect;}
+ public ContainerData getMenuData(){return menuData;}
  public boolean isMainActivated(){return beaconLevel>0;}
  public void cycleEffect(){int i=Arrays.asList(VALID_EFFECTS).indexOf(selectedEffect);selectedEffect=VALID_EFFECTS[(i+1)%VALID_EFFECTS.length];setChanged();}
  public boolean addItem(ItemStack stack){

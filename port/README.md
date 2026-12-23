@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 28%**  
-`[█████░░░░░░░░░░░░░░░]` 28% — approximate source-port coverage; not a build or runtime pass.
+**Estimated implementation progress: 29%**  
+`[█████░░░░░░░░░░░░░░░]` 29% — approximate source-port coverage; not a build or runtime pass.
 
 This is an incomplete port foundation, not a release-ready 1:1 implementation. No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -52,7 +52,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - [ ] Finish Bowels dimension presentation/effects, entry/exit travel, structures, features and full reference world generation. The current dimension data is a flat hardened-flesh baseline only; custom Bowels ambient/mood audio and structure generation remain outstanding.
 - [x] Add the Withered Beacon block/entity, structure-tier detection, persistent 16-slot storage, item interaction, comparator output and area-effect application.
 - [x] Add support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
-- [x] Add the Withered Beacon inventory menu and client screen.
+- [x] Add the Withered Beacon inventory menu and client screen with synchronized tier/effect data and a server-authoritative effect-cycle button.
 - [x] Add the custom 16-slot Beacon recipe type/serializer and activated-Beacon material crafting (tainted dust, withered bone and withered flesh).
 - [ ] Add beam rendering and exact crafting effects/visual parity.
 - [ ] Add remaining non-combat block entities, recipe serializers, packets and client renderers/screens.
