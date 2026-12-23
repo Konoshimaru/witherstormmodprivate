@@ -14,7 +14,8 @@ public class SickenedSnowGolemRenderer extends SnowGolemRenderer {
    private static final ResourceLocation EMISSIVE = ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/entity/sickened/sickened_snow_golem_emissive.png");
 
    public SickenedSnowGolemRenderer(EntityRendererProvider.Context context) {
-      super(context);\n      this.addLayer(new SickenedSnowGolemHeadLayer(this, context.getBlockRenderDispatcher()));
+      super(context);
+      this.addLayer(new SickenedSnowGolemHeadLayer(this, context.getBlockRenderDispatcher()));
       this.addLayer(new EyesLayer<SnowGolem, SnowGolemModel<SnowGolem>>(this) {
          @Override
          public RenderType renderType() {

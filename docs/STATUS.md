@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.74 (added the original Bowels general chest loot table with its original pools/weights and number providers converted to the 1.21.1 uniform format. Weapon/tool reward entries were filtered from the ported table; the remaining supplies, armor, food, valuables, books, fishing utility, decorative items and tainted materials are retained. Build and in-game tests pending).
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.82 (fixed malformed literal newline escape sequences in the Sickened Mushroom Cow and Sickened Snow Golem renderer constructors so their cosmetic overlay layers are registered on valid Java source lines. Build and in-game tests pending).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry
