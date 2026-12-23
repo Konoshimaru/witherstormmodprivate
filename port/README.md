@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 45%**  
-`[█████████░░░░░░░░░]` 45% — approximate source-port coverage, not a build or runtime pass.
+**Estimated implementation progress: 46%**  
+`[█████████░░░░░░░░░]` 46% — approximate source-port coverage, not a build or runtime pass.
 
 No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -37,7 +37,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Added the Bowels dimension type, flat dimension baseline, 1.20.1 biome codec fields and client-side Nether-style dimension effects. The client reloads optional `data/witherstormmod/config/colors.json` resource-pack data and applies its `bowels_fog` RGB value, falling back to Nether fog when absent.
 - Added explicit `/bowels enter` and `/bowels return` commands. Entry stores the player's exact source dimension, position and rotation in persistent player data; return restores that saved location and clears it only when the destination dimension is available.
 - Restored tainted-block, tainted-log, decorative-statue, cure ingredient/base, sickened-bee conversion and junk-item tag families used by implemented content.
-- Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, live comparator updates, tier scanning, nullable primary-effect selection, 200-tick selection cooldown, slotless effect-selection menu and server-side area effect application.
+- Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, live comparator updates, tier scanning, the complete eight-effect primary whitelist, nullable primary-effect selection, 200-tick selection cooldown, slotless effect-selection menu and server-side area effect application.
 - Added support-beacon color-base detection, reciprocal main/support connection tracking keyed by support color, and directional effect distribution. Main beacons now rebuild their five-block support-link map every tick, and support beacons recheck their colored base and reciprocal main-beacon connection every tick. The support sector follows the reference's unbounded angular coverage rather than incorrectly truncating it at 128 blocks.
 - Added the Support Beacon's own menu and screen, four-color effect whitelist, independent effect selection, persistent selection, linked tier display, and main-beacon working-area toggle. Corrected the color enum order and exact beam RGB values to match the four support-base colors.
 - Restored main Beacon interaction semantics (normal empty-hand click removes one stored item; sneak-click opens its inventory UI), custom item-name transfer on placement, and persistent custom names for both Beacon types.
@@ -52,7 +52,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - [x] Reconcile main/support beacon links reciprocally every tick: main beacons track one support beacon per color within the five-block scan range, and support beacons require the main beacon to register their position.
 - [x] Add Support Beacon activation interpolation, active-state persistence, and accelerating beam-height progression on both logical sides. Resummon-threshold synchronization remains unimplemented.
 - [x] Persist Beacon lock codes and enforce vanilla lock checks before inventory interaction or menu access.
-- [x] Replace the incorrect 16-slot main Beacon GUI with the reference's slotless effect-selection menu; add nullable primary effect, clear action and 200-tick selection cooldown.
+- [x] Replace the incorrect 16-slot main Beacon GUI with the reference's slotless effect-selection menu; restore all eight valid primary effects, nullable selection, clear action and 200-tick selection cooldown.
 - [x] Match main Beacon one-item-per-slot insertion and sequential hopper insertion; item-removal/insertion sound and statistic parity remains.
 - [x] Keep Phlegm and main Beacon comparator output synchronized immediately when inventory contents change; XP-only updates do not cause unnecessary comparator notifications.
 - [x] Match the reference Phlegm's single-value XP menu synchronization and random-tick opener reconciliation; remove the unreferenced XP-orb suction behavior.

@@ -5,7 +5,7 @@
 
 ## Port progress
 
-`[████████░░░░░░░░░░]` **45%**
+`[████████░░░░░░░░░░]` **46%**
 
 Approximate implementation coverage, not a build-success percentage. A clean Gradle build and in-game smoke test have not yet been verified.
 
@@ -18,7 +18,7 @@ Approximate implementation coverage, not a build-success percentage. A clean Gra
 - [x] Withered Beacon: 16-slot persistent inventory, tier detection, effect selection, area effects, live comparator output, menu, screen and material crafting
 - [x] Support Beacon: colored base detection, reciprocal colour-keyed main/support linking, directional effect distribution and colored connection beam; main Beacon now renders per-colour sector boundaries and fixed 16-slot orbit spacing
 - [x] Beacon lock-code persistence and access checks; main Beacon one-item-per-slot insertion and sequential hopper slot behavior
-- [x] Slotless main Beacon effect-selection menu, nullable selected effect, clear action and 200-tick effect-selection cooldown
+- [x] Slotless main Beacon effect-selection menu, full eight-effect whitelist, nullable selected effect, clear action and 200-tick effect-selection cooldown
 - [x] Restored per-tick main/support beacon link validation and main Beacon item-recipe checks
 - [x] Resource JSON/model/tag/recipe validation task
 
