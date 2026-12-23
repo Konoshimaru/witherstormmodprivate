@@ -40,12 +40,15 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, comparator output, tier scanning, effect selection and server-side area effect application.
 - Added support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
 - Added the Support Beacon's own menu and screen, four-color effect whitelist, independent effect selection, persistent selection, linked tier display, and main-beacon working-area toggle. Corrected the color enum order and exact beam RGB values to match the four support-base colors.
+- Restored main Beacon interaction semantics (normal empty-hand click removes one stored item; sneak-click opens its inventory UI), custom item-name transfer on placement, and persistent custom names for both Beacon types.
+- Restored the Support Beacon's stepped pedestal collision shape and custom-name transfer.
 - Added a dedicated Beacon item-recipe matcher/serializer and activated-Beacon crafting for tainted dust, withered bone, withered flesh and tainted torches.
 - Added Withered Beacon and Support Beacon client renderers. Support Beacon renders a colored directional connection beam to its linked main Beacon. Main Beacon now has an animated crystal, orbiting inventory contents, and a GUI-controlled 128-block working-area ring.
 
 ## Remaining implementation
 - [ ] Finish exact Withered Beacon crystal texture/geometry, orbit spacing, working-area segment parity and remaining GUI behavior.
 - [ ] Finish Support Beacon activation animation, resummon-threshold synchronization, exact connection validation and menu cooldown parity.
+- [ ] Finish Beacon lock-code behavior and item-insertion/removal sound/stat parity.
 - [ ] Finish exact Withered Phlegm XP pickup/drop behavior and compare the complete GUI in-game.
 - [ ] Complete tainted dust connection/particle parity and validate custom block behavior in-game.
 - [ ] Add carved-pumpkin sickened golem behavior after the supported entity foundation exists.
