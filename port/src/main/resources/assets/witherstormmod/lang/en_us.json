@@ -85,5 +85,15 @@
   "gui.witherstormmod.beacon.tier": "Structure Tier: %s",
   "gui.witherstormmod.beacon.effect": "Selected Effect: %s",
   "gui.witherstormmod.beacon.no_effect": "None",
-  "gui.witherstormmod.beacon.working_area": "Toggle Area"
+  "gui.witherstormmod.beacon.working_area": "Toggle Area",
+  "gui.witherstormmod.support_beacon.cycle_effect": "Cycle Effect",
+  "gui.witherstormmod.support_beacon.working_area": "Toggle Main Area",
+  "gui.witherstormmod.support_beacon.working_area_state": "Main Area: %s",
+  "gui.witherstormmod.support_beacon.tier": "Linked Beacon Tier: %s",
+  "gui.witherstormmod.support_beacon.color": "Base Color: %s",
+  "gui.witherstormmod.support_beacon.color.aqua": "Aqua",
+  "gui.witherstormmod.support_beacon.color.green": "Green",
+  "gui.witherstormmod.support_beacon.color.gray": "Gray",
+  "gui.witherstormmod.support_beacon.color.red": "Red",
+  "gui.witherstormmod.support_beacon.color.none": "No Valid Base"
 }

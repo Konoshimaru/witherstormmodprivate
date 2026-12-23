@@ -1,8 +1,50 @@
 package nonamecrackers2.witherstormmod.common.block;
-import net.minecraft.core.BlockPos;import net.minecraft.world.level.Level;import net.minecraft.world.level.block.BaseEntityBlock;import net.minecraft.world.level.block.RenderShape;import net.minecraft.world.level.block.entity.BlockEntity;import net.minecraft.world.level.block.entity.BlockEntityTicker;import net.minecraft.world.level.block.entity.BlockEntityType;import net.minecraft.world.level.block.state.BlockState;import nonamecrackers2.witherstormmod.common.blockentity.WitheredSupportBeaconBlockEntity;import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
-public class WitheredSupportBeaconBlock extends BaseEntityBlock{
- public WitheredSupportBeaconBlock(Properties p){super(p.noOcclusion());}
- @Override public RenderShape getRenderShape(BlockState s){return RenderShape.MODEL;}
- @Override public BlockEntity newBlockEntity(BlockPos p,BlockState s){return new WitheredSupportBeaconBlockEntity(p,s);}
- @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l,BlockState s,BlockEntityType<T> t){return l.isClientSide?null:createTickerHelper(t,WitherStormModBlockEntityTypes.WITHERED_SUPPORT_BEACON.get(),WitheredSupportBeaconBlockEntity::serverTick);}
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraftforge.network.NetworkHooks;
+import nonamecrackers2.witherstormmod.common.blockentity.WitheredSupportBeaconBlockEntity;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
+
+public class WitheredSupportBeaconBlock extends BaseEntityBlock {
+    public WitheredSupportBeaconBlock(Properties properties) {
+        super(properties.noOcclusion());
+    }
+
+    @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
+
+    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new WitheredSupportBeaconBlockEntity(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type,
+            WitherStormModBlockEntityTypes.WITHERED_SUPPORT_BEACON.get(),
+            WitheredSupportBeaconBlockEntity::serverTick);
+    }
+
+    @Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hit) {
+        if (level.isClientSide)
+            return InteractionResult.SUCCESS;
+        BlockEntity entity = level.getBlockEntity(pos);
+        if (entity instanceof WitheredSupportBeaconBlockEntity beacon) {
+            NetworkHooks.openScreen((ServerPlayer) player, beacon, pos);
+            return InteractionResult.CONSUME;
+        }
+        return InteractionResult.PASS;
+    }
 }

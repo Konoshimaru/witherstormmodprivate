@@ -20,11 +20,12 @@ import org.joml.Matrix4f;
  */
 public class WitheredSupportBeaconRenderer implements BlockEntityRenderer<WitheredSupportBeaconBlockEntity> {
     private static final ResourceLocation BEAM_TEXTURE = new ResourceLocation("textures/entity/beacon_beam.png");
+    // AQUA, GREEN, GRAY, RED — same order as the support-base tags.
     private static final float[][] COLORS = {
-        {0.30F, 0.78F, 0.92F},
-        {0.62F, 0.64F, 0.67F},
-        {0.34F, 0.82F, 0.38F},
-        {0.90F, 0.24F, 0.25F}
+        {5.0F / 255.0F, 1.0F, 1.0F},
+        {26.0F / 255.0F, 1.0F, 0.0F},
+        {1.0F, 1.0F, 1.0F},
+        {240.0F / 255.0F, 39.0F / 255.0F, 7.0F / 255.0F}
     };
 
     public WitheredSupportBeaconRenderer(BlockEntityRendererProvider.Context context) {}

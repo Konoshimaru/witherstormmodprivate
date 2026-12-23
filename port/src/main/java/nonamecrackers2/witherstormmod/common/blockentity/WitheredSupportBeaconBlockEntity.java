@@ -1,59 +1,129 @@
 package nonamecrackers2.witherstormmod.common.blockentity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import nonamecrackers2.witherstormmod.WitherStormMod;
+import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredSupportBeaconMenu;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
 
+import java.util.List;
 import java.util.Objects;
 
-public class WitheredSupportBeaconBlockEntity extends BlockEntity {
+/**
+ * A support beacon links to a nearby active main beacon, detects its colored
+ * 3x3 base, and applies its own color-restricted effect in a 90-degree sector.
+ */
+public class WitheredSupportBeaconBlockEntity extends BlockEntity implements MenuProvider {
+    // Match the reference color order: AQUA, GREEN, GRAY, RED.
     private static final ResourceLocation[] BASE_TAGS = {
         new ResourceLocation(WitherStormMod.MODID, "aqua_support_base"),
-        new ResourceLocation(WitherStormMod.MODID, "gray_support_base"),
         new ResourceLocation(WitherStormMod.MODID, "green_support_base"),
+        new ResourceLocation(WitherStormMod.MODID, "gray_support_base"),
         new ResourceLocation(WitherStormMod.MODID, "red_support_base")
+    };
+
+    private static final List<MobEffect>[] COLOR_EFFECTS = new List[] {
+        List.of(MobEffects.NIGHT_VISION, MobEffects.WATER_BREATHING, MobEffects.DIG_SPEED),
+        List.of(MobEffects.MOVEMENT_SPEED, MobEffects.DOLPHINS_GRACE, MobEffects.JUMP),
+        List.of(MobEffects.DAMAGE_BOOST, MobEffects.INVISIBILITY, MobEffects.FIRE_RESISTANCE),
+        List.of(MobEffects.DAMAGE_RESISTANCE, MobEffects.REGENERATION, MobEffects.SATURATION)
     };
 
     private int color = -1;
     private int ticks;
+    private int beaconLevel;
+    private int cooldown;
+    private boolean showWorkingArea;
+    private MobEffect selectedEffect;
     private BlockPos connectedBeacon;
+
+    private final ContainerData menuData = new ContainerData() {
+        @Override public int get(int index) {
+            return switch (index) {
+                case 0 -> beaconLevel;
+                case 1 -> selectedEffect == null ? -1 : BuiltInRegistries.MOB_EFFECT.getId(selectedEffect);
+                case 2 -> showWorkingArea ? 1 : 0;
+                case 3 -> cooldown;
+                default -> 0;
+            };
+        }
+        @Override public void set(int index, int value) {
+            switch (index) {
+                case 0 -> beaconLevel = Math.max(0, Math.min(4, value));
+                case 1 -> selectedEffect = BuiltInRegistries.MOB_EFFECT.byId(value);
+                case 2 -> showWorkingArea = value != 0;
+                case 3 -> cooldown = Math.max(0, value);
+                default -> { }
+            }
+        }
+        @Override public int getCount() { return 4; }
+    };
 
     public WitheredSupportBeaconBlockEntity(BlockPos pos, BlockState state) {
         super(WitherStormModBlockEntityTypes.WITHERED_SUPPORT_BEACON.get(), pos, state);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredSupportBeaconBlockEntity beacon) {
-        if (level.isClientSide || ++beacon.ticks % 20 != 0)
+        if (level.isClientSide)
             return;
+        if (++beacon.ticks % 20 != 0) {
+            if (beacon.cooldown > 0) beacon.cooldown--;
+            return;
+        }
 
         int nextColor = beacon.findColor();
         BlockPos nextBeacon = beacon.findNearbyBeacon();
-        if (nextColor != beacon.color || !Objects.equals(nextBeacon, beacon.connectedBeacon)) {
+        boolean changed = nextColor != beacon.color || !Objects.equals(nextBeacon, beacon.connectedBeacon);
+        if (changed) {
             beacon.color = nextColor;
             beacon.connectedBeacon = nextBeacon;
-            beacon.setChanged();
+            if (nextColor < 0 || !beacon.getValidEffects().contains(beacon.selectedEffect))
+                beacon.selectedEffect = null;
         }
 
-        if (nextColor < 0 || nextBeacon == null)
-            return;
+        WitheredBeaconBlockEntity main = beacon.getConnectedBeaconEntity();
+        if (main == null) {
+            if (beacon.beaconLevel != 0 || beacon.showWorkingArea) {
+                beacon.beaconLevel = 0;
+                beacon.showWorkingArea = false;
+                changed = true;
+            }
+        } else {
+            if (beacon.beaconLevel != main.getBeaconLevel()) {
+                beacon.beaconLevel = main.getBeaconLevel();
+                changed = true;
+            }
+            if (beacon.showWorkingArea != main.showWorkingArea()) {
+                beacon.showWorkingArea = main.showWorkingArea();
+                changed = true;
+            }
+        }
 
-        BlockEntity raw = level.getBlockEntity(nextBeacon);
-        if (!(raw instanceof WitheredBeaconBlockEntity main) || !main.isActive())
-            return;
+        if (changed)
+            beacon.setChanged();
 
-        var effect = main.getSelectedEffect();
-        if (effect == null)
+        if (main == null || !main.isActive() || beacon.color < 0 || beacon.selectedEffect == null)
             return;
 
         double centerX = nextBeacon.getX() + 0.5D;
@@ -70,7 +140,7 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity {
             double angle = Math.atan2(dz, dx);
             double difference = Math.atan2(Math.sin(angle - axis), Math.cos(angle - axis));
             if (Math.abs(difference) <= Math.PI / 4.0D)
-                player.addEffect(new MobEffectInstance(effect, 205, amplifier, true, true));
+                player.addEffect(new MobEffectInstance(beacon.selectedEffect, 205, amplifier, true, true));
         }
     }
 
@@ -79,7 +149,8 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity {
             return -1;
 
         for (int colorIndex = 0; colorIndex < BASE_TAGS.length; colorIndex++) {
-            var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, BASE_TAGS[colorIndex]);
+            TagKey<net.minecraft.world.level.block.Block> tag =
+                TagKey.create(Registries.BLOCK, BASE_TAGS[colorIndex]);
             boolean complete = true;
             for (int x = -1; x <= 1 && complete; x++) {
                 for (int z = -1; z <= 1; z++) {
@@ -119,9 +190,52 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity {
         return nearest;
     }
 
-    public boolean isActive() { return color >= 0 && connectedBeacon != null; }
+    public List<MobEffect> getValidEffects() {
+        return color >= 0 && color < COLOR_EFFECTS.length ? COLOR_EFFECTS[color] : List.of();
+    }
+
+    public void cycleEffect() {
+        List<MobEffect> effects = getValidEffects();
+        if (effects.isEmpty())
+            return;
+        int current = effects.indexOf(selectedEffect);
+        selectedEffect = effects.get((current + 1) % effects.size());
+        cooldown = 200;
+        setChanged();
+    }
+
+    public void toggleWorkingArea() {
+        WitheredBeaconBlockEntity main = getConnectedBeaconEntity();
+        if (main != null) {
+            main.toggleWorkingArea();
+            showWorkingArea = main.showWorkingArea();
+            setChanged();
+        }
+    }
+
+    public WitheredBeaconBlockEntity getConnectedBeaconEntity() {
+        if (level == null || connectedBeacon == null)
+            return null;
+        BlockEntity entity = level.getBlockEntity(connectedBeacon);
+        return entity instanceof WitheredBeaconBlockEntity beacon ? beacon : null;
+    }
+
+    public boolean isActive() { return color >= 0 && connectedBeacon != null && beaconLevel > 0; }
     public int getColor() { return color; }
+    public int getBeaconLevel() { return beaconLevel; }
+    public int getCooldown() { return cooldown; }
+    public boolean showWorkingArea() { return showWorkingArea; }
+    public MobEffect getSelectedEffect() { return selectedEffect; }
     public BlockPos getConnectedBeacon() { return connectedBeacon; }
+    public ContainerData getMenuData() { return menuData; }
+
+    @Override public Component getDisplayName() {
+        return Component.translatable("container.witherstormmod.withered_support_beacon");
+    }
+
+    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+        return new WitheredSupportBeaconMenu(id, inventory, this, menuData);
+    }
 
     @Override
     public void setChanged() {
@@ -130,30 +244,40 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
+    @Override public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
-    public CompoundTag getUpdateTag() {
+    @Override public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
         saveAdditional(tag);
         return tag;
     }
 
-    @Override
-    protected void saveAdditional(CompoundTag tag) {
+    @Override protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("SupportColor", color);
+        tag.putInt("BeaconLevel", beaconLevel);
+        tag.putInt("SupportCooldown", cooldown);
+        tag.putBoolean("ShowWorkingArea", showWorkingArea);
+        if (selectedEffect != null) {
+            ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(selectedEffect);
+            if (id != null) tag.putString("SelectedEffect", id.toString());
+        }
         if (connectedBeacon != null)
             tag.putLong("ConnectedBeacon", connectedBeacon.asLong());
     }
 
-    @Override
-    public void load(CompoundTag tag) {
+    @Override public void load(CompoundTag tag) {
         super.load(tag);
-        color = tag.getInt("SupportColor");
+        color = tag.contains("SupportColor") ? tag.getInt("SupportColor") : -1;
+        beaconLevel = Math.max(0, Math.min(4, tag.getInt("BeaconLevel")));
+        cooldown = Math.max(0, tag.getInt("SupportCooldown"));
+        showWorkingArea = tag.getBoolean("ShowWorkingArea");
         connectedBeacon = tag.contains("ConnectedBeacon") ? BlockPos.of(tag.getLong("ConnectedBeacon")) : null;
+        ResourceLocation effectId = ResourceLocation.tryParse(tag.getString("SelectedEffect"));
+        selectedEffect = effectId == null ? null : BuiltInRegistries.MOB_EFFECT.get(effectId);
+        if (!getValidEffects().contains(selectedEffect))
+            selectedEffect = null;
     }
 }
