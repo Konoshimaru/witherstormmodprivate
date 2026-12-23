@@ -5,6 +5,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.PumpkinBlock;
+import nonamecrackers2.witherstormmod.common.block.TaintedPumpkinBlock;
 import net.minecraft.world.level.block.CarvedPumpkinBlock;
 import net.minecraft.world.level.block.JackOLanternBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -15,7 +16,7 @@ import nonamecrackers2.witherstormmod.WitherStormMod;
 public final class WitherStormModPumpkinBlocks {
  public static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(BuiltInRegistries.BLOCK,WitherStormMod.MODID);
  public static final DeferredRegister<Item> ITEMS=DeferredRegister.create(BuiltInRegistries.ITEM,WitherStormMod.MODID);
- public static final Supplier<Block> TAINTED_PUMPKIN=register("tainted_pumpkin",()->new PumpkinBlock(properties()));
+ public static final Supplier<Block> TAINTED_PUMPKIN=register("tainted_pumpkin",()->new TaintedPumpkinBlock(properties()));
  public static final Supplier<Block> TAINTED_CARVED_PUMPKIN=register("tainted_carved_pumpkin",()->new CarvedPumpkinBlock(properties()));
  public static final Supplier<Block> TAINTED_JACK_O_LANTERN=register("tainted_jack_o_lantern",()->new JackOLanternBlock(properties()));
  public static final Supplier<Item> TAINTED_PUMPKIN_ITEM=item("tainted_pumpkin",TAINTED_PUMPKIN);
