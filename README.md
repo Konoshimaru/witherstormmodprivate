@@ -5,7 +5,7 @@
 
 ## Port progress
 
-`[███████░░░░░░░░░░░]` **37%**
+`[███████░░░░░░░░░░░]` **38%**
 
 Approximate implementation coverage, not a build-success percentage. A clean Gradle build and in-game smoke test have not yet been verified.
 
@@ -14,14 +14,14 @@ Approximate implementation coverage, not a build-success percentage. A clean Gra
 - [x] Broad tainted block families, blockstates, models, loot tables, tags and supported recipes
 - [x] Tainted dust's separate decorative wire state, directional connections and particles
 - [x] Withered Phlegm inventory, independent item/XP attraction, stored XP, redstone behavior, live comparator output, menu, screen and inventory rendering
-- [x] Bowels dimension data baseline, Nether-style client effects and resource-pack-configurable fog color
+- [x] Bowels dimension data baseline, Nether-style client effects, configurable fog and explicit entry/return commands with persistent return locations
 - [x] Withered Beacon: 16-slot persistent inventory, tier detection, effect selection, area effects, live comparator output, menu, screen and material crafting
 - [x] Support Beacon: colored base detection, nearby main-beacon linking, directional effect distribution and colored connection beam
 - [x] Resource JSON/model/tag/recipe validation task
 
 ### Remaining work
-- [x] Main Beacon animated crystal, orbiting inventory items and toggleable working-area radius display\n- [ ] Exact Beacon beam/crystal textures, orbit geometry and full GUI parity
-- [ ] Full Bowels world generation, presentation, entry/exit travel and safe structures/features
+- [ ] Exact Beacon textures, geometry and full GUI parity
+- [ ] Full Bowels terrain/biome generation, ambience and safe structures/features
 - [ ] Remaining non-combat entities, effects, attributes, spawn rules and utility systems
 - [ ] Remaining block/entity parity audits and client renderers
 - [ ] Clean Java 17 build, client/server launch and in-game regression testing

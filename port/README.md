@@ -1,11 +1,11 @@
 # Wither Storm — NeoForge 1.20.1 port
 
-Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17. The decompiled reference snapshot is retained on the private `claude-addon` branch; this branch contains the NeoForge 1.20.1 implementation.
+Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17.
 
 ## Port status
 
-**Estimated implementation progress: 37%**  
-`[███████░░░░░░░░░░░]` 37% — approximate source-port coverage, not a build or runtime pass.
+**Estimated implementation progress: 38%**  
+`[███████░░░░░░░░░░░]` 38% — approximate source-port coverage, not a build or runtime pass.
 
 No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -14,7 +14,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 | Project setup, mod entrypoint and core registries | Implemented foundation |
 | Tainted block families, block entities and recipes | In progress |
 | Non-combat entities, effects and utility systems | Partial / remaining |
-| Bowels dimension and world generation | Data baseline only |
+| Bowels dimension and world generation | Dimension baseline and explicit entry/return commands; world generation still missing |
 | Withered Beacon and Support Beacon | Main beacon inventory/effects/recipes; support beacon color effects, selection menu, linked working-area control and enforced selection cooldown; exact parity in progress |
 | Client models, renderers, screens and particles | Partial |
 | Build, dedicated-server and in-game verification | Not verified |
@@ -36,6 +36,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Matched tainted vein skylight propagation and water-bucket replacement behavior.
 - Matched tainted mushroom soil support to NeoForge plant-sustain rules and vanilla mushroom light requirements.
 - Added the Bowels dimension type, flat dimension baseline, 1.20.1 biome codec fields and client-side Nether-style dimension effects. The client reloads optional `data/witherstormmod/config/colors.json` resource-pack data and applies its `bowels_fog` RGB value, falling back to Nether fog when absent.
+- Added explicit `/bowels enter` and `/bowels return` commands. Entry stores the player's exact source dimension, position and rotation in persistent player data; return restores that saved location and clears it only when the destination dimension is available.
 - Restored tainted-block, tainted-log, decorative-statue, cure ingredient/base, sickened-bee conversion and junk-item tag families used by implemented content.
 - Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, live comparator updates, tier scanning, effect selection and server-side area effect application.
 - Added support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
@@ -55,8 +56,9 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - [ ] Complete tainted dust connection/particle parity and validate custom block behavior in-game.
 - [ ] Add carved-pumpkin sickened golem behavior after the supported entity foundation exists.
 - [ ] Implement remaining non-combat entities, attributes, spawn rules, effects and utility systems.
-- [ ] Finish Bowels dimension presentation/effects, entry/exit travel, safe structures/features and world generation. The current dimension data is a baseline only.
-- [ ] Add remaining non-combat block entities, recipe serializers, packets and client renderers/screens.
+- [ ] Finish Bowels terrain and biome presentation, ambient systems, safe world generation and structure placement.
+- [x] Add persistent player return-location storage and explicit Bowels entry/exit commands.
+- [ ] Add remaining non-combat block entities, recipe serializers, packets and client renderers.
 - [ ] Compare every registered block's properties, states, drops, sounds, models and recipes against the reference.
 - [ ] Run a clean Java 17 build, dedicated-server launch and in-game smoke test; resolve all errors.
 
@@ -74,4 +76,4 @@ Run `./gradlew validateModResources` (or `.\\gradlew.bat validateModResources`) 
 
 ## Scope note
 
-The port work tracked here covers non-combat mod systems and content. Combat/weapon/projectile/bite/grab/boss-startup systems are not part of this implementation.
+The port work tracked here covers non-combat mod systems and content. Combat/weapon/projectile/bite/grab/boss-startup systems are not part of this implementation scope.
