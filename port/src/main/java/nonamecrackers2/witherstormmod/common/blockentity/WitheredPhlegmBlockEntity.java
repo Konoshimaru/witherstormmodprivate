@@ -17,7 +17,6 @@ import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -40,26 +39,13 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     private int storedExperience;
     private Component customName;
 
-    // ContainerData transports signed 16-bit values. Split the XP total into
-    // two unsigned words so values above 32,767 are not truncated by menu sync.
     private final ContainerData dataAccess = new ContainerData() {
-        @Override public int get(int index) {
-            return switch (index) {
-                case 0 -> storedExperience & 0xFFFF;
-                case 1 -> (storedExperience >>> 16) & 0xFFFF;
-                default -> 0;
-            };
-        }
+        @Override public int get(int index) { return index == 0 ? storedExperience : 0; }
         @Override public void set(int index, int value) {
-            int word = value & 0xFFFF;
             if (index == 0)
-                storedExperience = (storedExperience & 0xFFFF0000) | word;
-            else if (index == 1)
-                storedExperience = (storedExperience & 0x0000FFFF) | (word << 16);
-            if (index == 0 || index == 1)
-                storedExperience = Math.max(0, storedExperience);
+                storedExperience = Math.max(0, value);
         }
-        @Override public int getCount() { return 2; }
+        @Override public int getCount() { return 1; }
     };
 
     private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
@@ -77,40 +63,8 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredPhlegmBlockEntity entity) {
-        // Reconcile opener state periodically even when random block ticks are disabled.
-        // This keeps the shared open/close sounds correct after disconnects or stale menus.
-        if (level.getGameTime() % 20L == 0L)
-            entity.recheckOpen();
-
         if (state.getValue(WitheredPhlegmBlock.POWERED))
             return;
-
-        // XP collection is independent of the item inventory's capacity.
-        AABB inner = new AABB(pos, pos.offset(1, 1, 1));
-        AABB attractionArea = inner.inflate(8.0D);
-        Vec3 center = Vec3.atCenterOf(pos);
-        List<ExperienceOrb> orbs = level.getEntitiesOfClass(ExperienceOrb.class, attractionArea);
-        for (ExperienceOrb orb : orbs) {
-            if (!orb.isAlive())
-                continue;
-            double distance = orb.position().distanceTo(center);
-            Vec3 pull = center.subtract(orb.position()).normalize()
-                .scale(Math.max(1.0D - distance / 8.0D, 0.1D));
-            Vec3 velocity = orb.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
-                .add(pull.multiply(1.0D, 0.2D, 1.0D));
-            orb.setDeltaMovement(velocity);
-            ((ServerChunkCache)level.getChunkSource()).broadcastAndSend(
-                orb, new ClientboundSetEntityMotionPacket(orb));
-            if (orb.getBoundingBox().intersects(inner.inflate(0.5D))) {
-                int value = Math.max(0, orb.getValue());
-                if (value > 0) {
-                    entity.storedExperience = (int)Math.min(Integer.MAX_VALUE,
-                        (long)entity.storedExperience + value);
-                    entity.setChanged();
-                }
-                orb.discard();
-            }
-        }
 
         // Item suction stops only when all 25 slots are occupied.
         if (entity.isFull())

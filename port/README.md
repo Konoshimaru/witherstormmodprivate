@@ -29,7 +29,6 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Tainted dust uses a separate non-powered wire state, directional connection shapes and custom particle color.
 - Current block models, loot tables, tags, recipe advancements and supported vanilla crafting/stonecutting recipes.
 - Withered Phlegm 25-slot inventory, persistence, item attraction/suction, redstone disable, live comparator updates, menu synchronization, periodic opener-state reconciliation, custom naming and inventory rendering.
-- Added independent experience-orb attraction and collection to the Withered Phlegm. Absorbed XP is persisted and synchronized to the GUI using two 16-bit data words for the full 32-bit value; XP collection continues even when the item inventory is full.
 - Phlegm redstone state initializes immediately when placed next to an already-powered source; removing the inventory block also notifies comparator neighbors.
 - Gradle resource validator for JSON syntax, in-mod blockstate/model references, recipe inputs, item/block tags and recipe-advancement unlock/reward references.
 - Restored mining-tool, flower-pot, impermeable-glass, slab/stair/wall, plank/sand, wooden-fence/pressure-plate, item-log and Forge material tags for implemented blocks.
@@ -54,7 +53,8 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - [ ] Finish Support Beacon activation animation, resummon-threshold synchronization and exact connection validation.
 - [ ] Finish Beacon lock-code behavior and item-insertion/removal sound/stat parity.
 - [x] Keep Phlegm and main Beacon comparator output synchronized immediately when inventory contents change; XP-only updates do not cause unnecessary comparator notifications.
-- [ ] Finish exact Withered Phlegm XP pickup/drop behavior and compare the complete GUI in-game.
+- [x] Match the reference Phlegm's single-value XP menu synchronization and random-tick opener reconciliation; remove the unreferenced XP-orb suction behavior.
+- [ ] Verify the source-defined XP storage/drop lifecycle and compare the complete GUI in-game.
 - [ ] Complete tainted dust connection/particle parity and validate custom block behavior in-game.
 - [ ] Add carved-pumpkin sickened golem behavior after the supported entity foundation exists.
 - [ ] Implement remaining non-combat entities, attributes, spawn rules, effects and utility systems.
