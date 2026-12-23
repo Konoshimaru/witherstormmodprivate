@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 27%**  
-`[█████░░░░░░░░░░░░░░░]` 27% — approximate source-port coverage; not a build or runtime pass.
+**Estimated implementation progress: 28%**  
+`[█████░░░░░░░░░░░░░░░]` 28% — approximate source-port coverage; not a build or runtime pass.
 
 This is an incomplete port foundation, not a release-ready 1:1 implementation. No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -42,7 +42,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - Restored the vanilla-input tag used by sickened bee conversion and the generic junk-item tag used by inventory filtering.
 - Added the exact lapis, diamond, iron and emerald support-base tags needed by the Withered Beacon tier checks.
 - Added the Withered Beacon block and block entity: 16-slot persistent item storage, insert/remove interaction, comparator output, tier scanning (lapis first layer plus vanilla beacon-base layers), selected vanilla effect cycling (sneak-use) and server-side area effect application. Added support-beacon color-base detection, nearby main-beacon linking and 90-degree sector effect distribution.
-- Added a dedicated 16-slot Beacon recipe matcher and synced recipe serializer; activated Beacons can now craft the restored tainted dust, withered bone and withered flesh material recipes and eject the result item.
+- Added a dedicated 16-slot Beacon recipe matcher and synced recipe serializer; activated Beacons can now craft the restored tainted dust, withered bone, withered flesh and tainted torches material recipes and eject the result item.
 
 ## Remaining implementation
 - [ ] Finish Withered Phlegm XP accumulation/production and compare its full GUI behavior.
