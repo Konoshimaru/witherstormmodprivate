@@ -9,6 +9,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue WITHER_SICKNESS_ENABLED;
    public static final ModConfigSpec.BooleanValue INCREASE_AMPLIFIER;
    public static final ModConfigSpec.BooleanValue KEEP_SICKNESS_AFTER_RESPAWN;
+   public static final ModConfigSpec.BooleanValue PRESERVE_DROPS_FOR_ALL_MOBS;
    public static final ModConfigSpec.IntValue REQUIRED_CONTACTS;
    public static final ModConfigSpec.IntValue REQUIRED_PROXIMITY_SECONDS;
    public static final ModConfigSpec.IntValue APPLICATION_DELAY;
@@ -75,6 +76,13 @@ public final class WitherStormModConfig {
          .comment("Maximum magnitude of the negative random cure-time modifier for low-immunity entities, in seconds.")
          .defineInRange("lowImmuneCureDelayModifierMax", 180, 12, 1200);
       BUILDER.pop();
+
+      BUILDER.push("wither_storm");
+      PRESERVE_DROPS_FOR_ALL_MOBS = BUILDER
+         .comment("Whether item drops from any mob killed by the Wither Storm are preserved in Phlegm clusters. Players are always eligible.")
+         .define("preserveDropsForAllMobs", false);
+      BUILDER.pop();
+
       SPEC = BUILDER.build();
    }
 

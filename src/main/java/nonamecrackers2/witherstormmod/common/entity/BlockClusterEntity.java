@@ -3,6 +3,11 @@ package nonamecrackers2.witherstormmod.common.entity;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -22,6 +27,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.component.CustomData;
+import nonamecrackers2.witherstormmod.common.blockentity.WitheredPhlegmBlockEntity;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
 
 /**
  * A chunk of terrain torn out of the world and carried towards the storm. Blocks are stored relative to
@@ -41,6 +53,8 @@ public class BlockClusterEntity extends Entity {
    private static final EntityDataAccessor<Integer> DIAMETER = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.INT);
    private static final int MAX_LIFETIME = 2400;
    private Map<BlockPos, BlockState> blocks = new HashMap<>();
+   private Map<BlockPos, CompoundTag> blockEntityData = new HashMap<>();
+   private boolean phlegmPayload;
    private BlockPos origin = BlockPos.ZERO;
    private boolean hasOrigin;
    private UUID stormOwner;
@@ -76,6 +90,44 @@ public class BlockClusterEntity extends Entity {
       return blocks.size();
    }
 
+   /**
+    * Converts this cluster into a falling Phlegm gravestone. Unlike Storm terrain
+    * clusters, its block-entity payload is intentionally carried until the cluster
+    * lands, then restored into the newly placed Phlegm blocks.
+    */
+   public void populatePhlegmPayload(Map<BlockPos, BlockState> states, Map<BlockPos, CompoundTag> tileData) {
+      this.phlegmPayload = true;
+      this.hasOrigin = false;
+      this.stormOwner = null;
+      this.blockEntityData = new HashMap<>();
+      for (Map.Entry<BlockPos, CompoundTag> entry : tileData.entrySet()) {
+         this.blockEntityData.put(entry.getKey().immutable(), entry.getValue().copy());
+      }
+      this.setClusterDiameter(3);
+      this.setBlocks(new HashMap<>(states));
+      this.noPhysics = false;
+      this.setNoGravity(false);
+   }
+
+   /** Adds experience to the Phlegm inventories carried by this gravestone. */
+   public void addStoredExperience(int experience) {
+      if (!this.phlegmPayload || experience <= 0 || this.blockEntityData.isEmpty()) {
+         return;
+      }
+
+      int count = this.blockEntityData.size();
+      int perBlock = experience / count;
+      int remainder = experience % count;
+      int index = 0;
+      for (CompoundTag data : this.blockEntityData.values()) {
+         int addition = perBlock + (index++ < remainder ? 1 : 0);
+         if (addition > 0) {
+            long total = (long)data.getInt("StoredXp") + addition;
+            data.putInt("StoredXp", (int)Math.min(Integer.MAX_VALUE, total));
+         }
+      }
+   }
+
    public void setStormOwner(UUID owner) {
       stormOwner = owner;
    }
@@ -98,6 +150,8 @@ public class BlockClusterEntity extends Entity {
    public void consumeByStorm() {
       if (level().isClientSide) return;
       setBlocks(new HashMap<>());
+      this.blockEntityData.clear();
+      this.phlegmPayload = false;
       hasOrigin = false;
       stormOwner = null;
       discard();
@@ -189,9 +243,14 @@ public class BlockClusterEntity extends Entity {
          return true;
       }
 
-      if (hasOrigin) {
+      BlockPos payloadCenter = this.phlegmPayload
+         ? BlockPos.containing(this.getX(), this.getY() + this.getBbHeight() / 2.0D, this.getZ())
+         : BlockPos.ZERO;
+
+      if (hasOrigin || this.phlegmPayload) {
          for (BlockPos relative : blocks.keySet()) {
-            if (!level().isLoaded(origin.offset(relative))) {
+            BlockPos target = this.phlegmPayload ? payloadCenter.offset(relative) : origin.offset(relative);
+            if (!level().isLoaded(target)) {
                return false;
             }
          }
@@ -199,21 +258,60 @@ public class BlockClusterEntity extends Entity {
 
       for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
          BlockPos relative = entry.getKey();
-         BlockPos target = hasOrigin ? origin.offset(relative) : blockPosition();
+         BlockPos target = this.phlegmPayload
+            ? payloadCenter.offset(relative)
+            : hasOrigin ? origin.offset(relative) : blockPosition();
          BlockState state = entry.getValue();
-         boolean restored = hasOrigin
+         boolean restored = (hasOrigin || this.phlegmPayload)
             && !state.is(BLOCK_CLUSTERS_CANNOT_PLACE)
             && level().getBlockState(target).isAir()
             && level().setBlock(target, state, 3);
 
+         CompoundTag tileData = this.blockEntityData.get(relative);
+         if (restored && this.phlegmPayload && tileData != null) {
+            BlockEntity blockEntity = level().getBlockEntity(target);
+            if (blockEntity == null) {
+               level().setBlock(target, Blocks.AIR.defaultBlockState(), 3);
+               restored = false;
+            } else {
+               CompoundTag data = tileData.copy();
+               String customName = data.getString("PhlegmClusterName");
+               data.remove("PhlegmClusterName");
+               data.putInt("x", target.getX());
+               data.putInt("y", target.getY());
+               data.putInt("z", target.getZ());
+               blockEntity.loadWithComponents(data, level().registryAccess());
+               if (blockEntity instanceof WitheredPhlegmBlockEntity phlegm && !customName.isBlank()) {
+                  phlegm.setCustomName(Component.literal(customName));
+               }
+               blockEntity.setChanged();
+            }
+         }
+
          if (!restored) {
-            // Do not overwrite blocks placed after the cluster was created. Preserve the
-            // extracted block as a drop instead.
-            Block.dropResources(state, level(), target);
+            if (this.phlegmPayload && tileData != null) {
+               ItemStack stack = new ItemStack(state.getBlock());
+               CompoundTag data = tileData.copy();
+               data.remove("PhlegmClusterName");
+               data.putInt("x", target.getX());
+               data.putInt("y", target.getY());
+               data.putInt("z", target.getZ());
+               BlockItem.setBlockEntityData(stack, WitherStormModBlockEntityTypes.WITHERED_PHLEGM.get(), data);
+               ItemEntity item = new ItemEntity(level(),
+                  target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D, stack);
+               item.setDefaultPickUpDelay();
+               level().addFreshEntity(item);
+            } else {
+               // Do not overwrite blocks placed after the cluster was created. Preserve the
+               // extracted block as a drop instead.
+               Block.dropResources(state, level(), target);
+            }
          }
       }
 
       setBlocks(new HashMap<>());
+      this.blockEntityData.clear();
+      this.phlegmPayload = false;
       hasOrigin = false;
       return true;
    }
@@ -221,6 +319,23 @@ public class BlockClusterEntity extends Entity {
    @Override
    public void tick() {
       super.tick();
+      if (this.phlegmPayload) {
+         if (!level().isClientSide) {
+            if (!onGround()) {
+               setDeltaMovement(getDeltaMovement().add(0.0D, -0.04D, 0.0D).scale(0.98D));
+               move(MoverType.SELF, getDeltaMovement());
+            } else if (restoreToOrigin()) {
+               discard();
+               return;
+            }
+
+            if (tickCount > MAX_LIFETIME && restoreToOrigin()) {
+               discard();
+            }
+         }
+         return;
+      }
+
       move(MoverType.SELF, getDeltaMovement());
       if (!level().isClientSide) {
          if (blocks.isEmpty()) {
@@ -264,6 +379,17 @@ public class BlockClusterEntity extends Entity {
       } else {
          setBlocks(new HashMap<>());
       }
+      this.phlegmPayload = tag.getBoolean("PhlegmPayload");
+      this.blockEntityData = new HashMap<>();
+      if (tag.contains("PhlegmTileData", Tag.TAG_LIST)) {
+         ListTag tileList = tag.getList("PhlegmTileData", Tag.TAG_COMPOUND);
+         for (int i = 0; i < tileList.size(); i++) {
+            CompoundTag entry = tileList.getCompound(i);
+            this.blockEntityData.put(BlockPos.of(entry.getLong("Pos")), entry.getCompound("Data").copy());
+         }
+      }
+      this.noPhysics = !this.phlegmPayload;
+      this.setNoGravity(!this.phlegmPayload);
       // Backward compatibility for clusters saved before their bounds were persisted.
       if (!tag.contains("ClusterDiameter") && !blocks.isEmpty()) {
          int extent = 0;
@@ -278,6 +404,17 @@ public class BlockClusterEntity extends Entity {
    protected void addAdditionalSaveData(CompoundTag tag) {
       tag.put("Blocks", entityData.get(BLOCKS));
       tag.putInt("ClusterDiameter", entityData.get(DIAMETER));
+      tag.putBoolean("PhlegmPayload", this.phlegmPayload);
+      if (!this.blockEntityData.isEmpty()) {
+         ListTag tileList = new ListTag();
+         for (Map.Entry<BlockPos, CompoundTag> entry : this.blockEntityData.entrySet()) {
+            CompoundTag tile = new CompoundTag();
+            tile.putLong("Pos", entry.getKey().asLong());
+            tile.put("Data", entry.getValue().copy());
+            tileList.add(tile);
+         }
+         tag.put("PhlegmTileData", tileList);
+      }
       if (hasOrigin) {
          tag.putLong("Origin", origin.asLong());
       }
