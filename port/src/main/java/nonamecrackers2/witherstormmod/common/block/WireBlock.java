@@ -217,17 +217,29 @@ public class WireBlock extends Block {
         };
     }
 
+    private void spawnParticlesAlongLine(Level level, RandomSource random, BlockPos pos,
+            Direction direction, Direction direction1, float from, float to) {
+        float length = to - from;
+        if (random.nextFloat() < 0.2F * length) {
+            float offset = from + length * random.nextFloat();
+            double x = 0.5D + 0.4375D * direction.getStepX() + offset * direction1.getStepX();
+            double y = 0.5D + 0.4375D * direction.getStepY() + offset * direction1.getStepY();
+            double z = 0.5D + 0.4375D * direction.getStepZ() + offset * direction1.getStepZ();
+            level.addParticle(new DustParticleOptions(color, 1.0F),
+                pos.getX() + x, pos.getY() + y, pos.getZ() + z, 0.0D, 0.0D, 0.0D);
+        }
+    }
+
     @Override public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             RedstoneSide side = state.getValue(PROPERTY_BY_DIRECTION.get(direction));
-            if (side == RedstoneSide.NONE || random.nextFloat() >= 0.2F) continue;
-            double along = random.nextDouble() * 0.5D + 0.25D;
-            double x = pos.getX() + 0.5D + direction.getStepX() * 0.4375D
-                + (direction.getAxis() == Direction.Axis.Z ? along - 0.25D : 0.0D);
-            double z = pos.getZ() + 0.5D + direction.getStepZ() * 0.4375D
-                + (direction.getAxis() == Direction.Axis.X ? along - 0.25D : 0.0D);
-            double y = pos.getY() + (side == RedstoneSide.UP ? along : 0.0625D);
-            level.addParticle(new DustParticleOptions(color, 1.0F), x, y, z, 0.0D, 0.0D, 0.0D);
+            if (side == RedstoneSide.UP) {
+                spawnParticlesAlongLine(level, random, pos, direction, Direction.UP, -0.5F, 0.5F);
+            } else if (side == RedstoneSide.SIDE) {
+                spawnParticlesAlongLine(level, random, pos, Direction.DOWN, direction, 0.0F, 0.5F);
+            } else {
+                spawnParticlesAlongLine(level, random, pos, Direction.DOWN, direction, 0.0F, 0.3F);
+            }
         }
     }
 
