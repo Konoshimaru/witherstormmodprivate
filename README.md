@@ -5,7 +5,7 @@
 
 ## Port progress
 
-`[██████░░░░░░░░░░░░]` **32%**
+`[██████░░░░░░░░░░░░]` **34%**
 
 Approximate implementation coverage, not a build-success percentage. A clean Gradle build and in-game smoke test have not yet been verified.
 
@@ -20,7 +20,7 @@ Approximate implementation coverage, not a build-success percentage. A clean Gra
 - [x] Resource JSON/model/tag/recipe validation task
 
 ### Remaining work
-- [ ] Exact Beacon crystal, inventory-orbit and GUI parity
+- [x] Main Beacon animated crystal, orbiting inventory items and toggleable working-area radius display\n- [ ] Exact Beacon beam/crystal textures, orbit geometry and full GUI parity
 - [ ] Full Bowels world generation, presentation, entry/exit travel and safe structures/features
 - [ ] Remaining non-combat entities, effects, attributes, spawn rules and utility systems
 - [ ] Remaining block/entity parity audits and client renderers

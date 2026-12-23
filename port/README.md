@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 32%**  
-`[██████░░░░░░░░░░░░]` 32% — approximate source-port coverage, not a build or runtime pass.
+**Estimated implementation progress: 34%**  
+`[██████░░░░░░░░░░░░]` 34% — approximate source-port coverage, not a build or runtime pass.
 
 No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -15,7 +15,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 | Tainted block families, block entities and recipes | In progress |
 | Non-combat entities, effects and utility systems | Partial / remaining |
 | Bowels dimension and world generation | Data baseline only |
-| Withered Beacon and Support Beacon | Core inventory/effects/recipes implemented; visual parity in progress |
+| Withered Beacon and Support Beacon | Core inventory/effects/recipes and initial animated visuals implemented; exact parity in progress |
 | Client models, renderers, screens and particles | Partial |
 | Build, dedicated-server and in-game verification | Not verified |
 
@@ -40,10 +40,10 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, comparator output, tier scanning, effect selection and server-side area effect application.
 - Added support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
 - Added a dedicated Beacon item-recipe matcher/serializer and activated-Beacon crafting for tainted dust, withered bone, withered flesh and tainted torches.
-- Added Withered Beacon and Support Beacon client renderers. Support Beacon now renders a colored directional connection beam to its linked main Beacon instead of an unrelated vertical beam.
+- Added Withered Beacon and Support Beacon client renderers. Support Beacon renders a colored directional connection beam to its linked main Beacon. Main Beacon now has an animated crystal, orbiting inventory contents, and a GUI-controlled 128-block working-area ring.
 
 ## Remaining implementation
-- [ ] Complete Withered Beacon crystal, orbiting inventory item, working-area and GUI parity.
+- [ ] Finish exact Withered Beacon crystal texture/geometry, orbit spacing, working-area segment parity and remaining GUI behavior.
 - [ ] Finish exact Withered Phlegm XP pickup/drop behavior and compare the complete GUI in-game.
 - [ ] Complete tainted dust connection/particle parity and validate custom block behavior in-game.
 - [ ] Add carved-pumpkin sickened golem behavior after the supported entity foundation exists.
