@@ -15,6 +15,9 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -40,6 +43,9 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
    private final Map<Color, BlockPos> connected = new EnumMap<>(Color.class);
    private int supportScanCooldown;
    private int craftingCooldown;
+   private int resummonTicks;
+   private EntityType<?> resummoningEntity;
+   private CompoundTag resummoningData = new CompoundTag();
 
    public SuperBeaconBlockEntity(BlockPos pos, BlockState state) {
       super(WitherStormModBlockEntityTypes.SUPER_BEACON.get(), pos, state);
@@ -67,14 +73,24 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
          this.scanSupportBeacons();
       }
 
+      if (this.resummonTicks > 0) {
+         this.resummonTicks--;
+         if (this.resummonTicks == 0) {
+            this.finishResummoning();
+         }
+         return;
+      }
+
       if (++this.craftingCooldown >= 20) {
          this.craftingCooldown = 0;
-         this.tryCraftItem();
+         if (!this.tryStartResummoning()) {
+            this.tryCraftItem();
+         }
       }
    }
 
    private void tryCraftItem() {
-      if (!(this.level instanceof ServerLevel serverLevel) || !this.isActive || this.isEmpty()) {
+      if (!(this.level instanceof ServerLevel serverLevel) || !this.isActive || this.isEmpty() || this.isPoweringUp() || this.resummonTicks > 0) {
          return;
       }
 
@@ -98,9 +114,66 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       }
    }
 
+   private boolean tryStartResummoning() {
+      if (!(this.level instanceof ServerLevel) || this.isEmpty() || this.isPoweringUp() || this.resummonTicks > 0) {
+         return false;
+      }
+
+      BeaconItemCraftingReloadListener.ResummonResult result =
+         BeaconItemCraftingReloadListener.INSTANCE.findResummonResult(this);
+      if (result == null) {
+         return false;
+      }
+
+      this.resummoningEntity = result.entityType();
+      this.resummoningData = result.entityData().copy();
+      this.resummonTicks = 60;
+      this.level.playSound(null, this.getBlockPos(),
+         WitherStormModSoundEvents.COMMAND_BLOCK_SUMMON.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+      this.markUpdated();
+      return true;
+   }
+
+   private void finishResummoning() {
+      if (!(this.level instanceof ServerLevel serverLevel) || this.resummoningEntity == null) {
+         this.clearResummonState();
+         return;
+      }
+
+      Entity created = this.resummoningEntity.create(serverLevel);
+      if (created instanceof Mob mob) {
+         mob.load(this.resummoningData.copy());
+         Vec3 center = Vec3.atCenterOf(this.getBlockPos());
+         mob.moveTo(center.x, center.y + 1.0D, center.z,
+            serverLevel.getRandom().nextFloat() * 360.0F, 0.0F);
+         if (serverLevel.addFreshEntity(mob)) {
+            this.clearContent();
+            serverLevel.sendParticles(ParticleTypes.POOF,
+               center.x, center.y + 1.0D, center.z, 24, 0.6D, 0.8D, 0.6D, 0.06D);
+            serverLevel.sendParticles(WitherStormModParticleTypes.COMMAND_BLOCK.get(),
+               center.x, center.y + 1.0D, center.z, 18, 0.5D, 0.6D, 0.5D, 0.02D);
+         }
+      }
+
+      // Failed creation/spawn leaves the ingredients in the inventory so the
+      // owner can fix the obstruction and try again.
+      this.clearResummonState();
+   }
+
+   private void clearResummonState() {
+      this.resummonTicks = 0;
+      this.resummoningEntity = null;
+      this.resummoningData = new CompoundTag();
+      this.markUpdated();
+   }
+
+   public int getResummonTicks() {
+      return this.resummonTicks;
+   }
+
    @Override
    public boolean startPowerUpSequence() {
-      if (!this.isActive || this.connected.size() != 4 || !super.startPowerUpSequence()) {
+      if (!this.isActive || this.connected.size() != 4 || this.resummonTicks > 0 || !super.startPowerUpSequence()) {
          return false;
       }
       for (BlockPos supportPos : this.connected.values()) {
@@ -183,7 +256,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
 
    @Override
    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
-      return slot >= 0 && slot < this.items.size() && side != Direction.DOWN && !this.isPoweringUp();
+      return slot >= 0 && slot < this.items.size() && side != Direction.DOWN && !this.isPoweringUp() && this.resummonTicks == 0;
    }
 
    @Override
@@ -193,7 +266,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
 
    @Override
    public boolean canPlaceItem(int slot, ItemStack stack) {
-      return slot >= 0 && slot < this.items.size() && !this.isPoweringUp();
+      return slot >= 0 && slot < this.items.size() && !this.isPoweringUp() && this.resummonTicks == 0;
    }
 
    @Override
@@ -201,6 +274,14 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       super.saveAdditional(tag, registries);
       ContainerHelper.saveAllItems(tag, this.items, registries);
       this.saveBeaconData(tag);
+      tag.putInt("BeaconResummonTicks", this.resummonTicks);
+      if (this.resummoningEntity != null) {
+         ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(this.resummoningEntity);
+         if (entityId != null) {
+            tag.putString("BeaconResummoningEntity", entityId.toString());
+         }
+         tag.put("BeaconResummoningData", this.resummoningData.copy());
+      }
    }
 
    @Override
@@ -208,6 +289,16 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       super.loadAdditional(tag, registries);
       ContainerHelper.loadAllItems(tag, this.items, registries);
       this.loadBeaconData(tag);
+      this.resummonTicks = Math.max(0, tag.getInt("BeaconResummonTicks"));
+      ResourceLocation entityId = ResourceLocation.tryParse(tag.getString("BeaconResummoningEntity"));
+      this.resummoningEntity = entityId == null ? null
+         : BuiltInRegistries.ENTITY_TYPE.getOptional(entityId).orElse(null);
+      this.resummoningData = tag.contains("BeaconResummoningData")
+         ? tag.getCompound("BeaconResummoningData").copy() : new CompoundTag();
+      if (this.resummoningEntity == null) {
+         this.resummonTicks = 0;
+         this.resummoningData = new CompoundTag();
+      }
    }
 
    private int calculateBeaconLevel() {

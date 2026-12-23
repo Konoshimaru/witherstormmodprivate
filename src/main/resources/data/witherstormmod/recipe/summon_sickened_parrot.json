@@ -1,0 +1,53 @@
+{
+  "type": "witherstormmod:resummon_super_beacon",
+  "condition": "all_supports",
+  "entity": "witherstormmod:sickened_parrot",
+  "ingredients": [
+    {
+      "item": "witherstormmod:withered_flesh"
+    },
+    {
+      "[object Object]": {
+        "item": "minecraft:melon_seeds"
+      }
+    },
+    {
+      "[object Object]": {
+        "item": "minecraft:melon_seeds"
+      }
+    },
+    {
+      "[object Object]": {
+        "item": "minecraft:melon_seeds"
+      }
+    },
+    {
+      "[object Object]": {
+        "item": "minecraft:melon_seeds"
+      }
+    },
+    {
+      "[object Object]": {
+        "item": "minecraft:melon_seeds"
+      }
+    },
+    {
+      "[object Object]": {
+        "item": "minecraft:melon_seeds"
+      }
+    },
+    {
+      "[object Object]": {
+        "item": "minecraft:melon_seeds"
+      }
+    },
+    {
+      "[object Object]": {
+        "item": "minecraft:melon_seeds"
+      }
+    },
+    {
+      "item": "minecraft:name_tag"
+    }
+  ]
+}
