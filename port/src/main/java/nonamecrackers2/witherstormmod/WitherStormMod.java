@@ -8,6 +8,7 @@ import nonamecrackers2.witherstormmod.common.init.*;
 public final class WitherStormMod {
     public static final String MODID = "witherstormmod";
     public WitherStormMod() {
+        WitherStormModStats.register();
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
         WitherStormModBlocks.BLOCKS.register(bus);
         WitherStormModBeaconBlocks.BLOCKS.register(bus);

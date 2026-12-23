@@ -8,8 +8,11 @@ import net.minecraft.stats.Stats;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 
 public final class WitherStormModStats {
-    public static final ResourceLocation INTERACT_WITH_SUPER_BEACON =
-        register("interact_with_super_beacon", StatFormatter.DEFAULT);
+    public static ResourceLocation INTERACT_WITH_SUPER_BEACON;
+
+    public static void register() {
+        INTERACT_WITH_SUPER_BEACON = register("interact_with_super_beacon", StatFormatter.DEFAULT);
+    }
 
     private static ResourceLocation register(String name, StatFormatter formatter) {
         ResourceLocation id = new ResourceLocation(WitherStormMod.MODID, name);
