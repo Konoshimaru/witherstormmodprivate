@@ -1,7 +1,7 @@
 package nonamecrackers2.witherstormmod;
 
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModCreativeTabs;
 
@@ -9,7 +9,9 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModCreativeTabs;
 public final class WitherStormMod {
     public static final String MODID = "witherstormmod";
 
-    public WitherStormMod(IEventBus modEventBus) {
+    public WitherStormMod() {
+        // NeoForge 1.20.1 uses the legacy FML context access pattern.
+        var modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         WitherStormModBlocks.BLOCKS.register(modEventBus);
         WitherStormModBlocks.ITEMS.register(modEventBus);
         WitherStormModCreativeTabs.TABS.register(modEventBus);
