@@ -54,11 +54,11 @@ public class WitheredBeaconRenderer implements BlockEntityRenderer<WitheredBeaco
 
         if (beacon.isActive() && beacon.showWorkingArea())
             renderWorkingArea(beacon, poseStack, buffers);
-        renderCrystal(beacon, poseStack, buffers, time, packedLight);
+        renderCrystal(beacon, poseStack, buffers, time, partialTick, packedLight);
         renderOrbitingItems(beacon, poseStack, buffers, time, packedLight, packedOverlay);
     }
 
-    private void renderCrystal(WitheredBeaconBlockEntity beacon, PoseStack poseStack, MultiBufferSource buffers, float time, int packedLight) {
+    private void renderCrystal(WitheredBeaconBlockEntity beacon, PoseStack poseStack, MultiBufferSource buffers, float time, float partialTick, int packedLight) {
         poseStack.pushPose();
         poseStack.translate(0.5D, 1.55D, 0.5D);
         float activation = beacon.getActivateAnimation(partialTick);
