@@ -139,7 +139,7 @@ tasks.register('validateModResources') {
         }.files.each { tagFile ->
             try {
                 def tagData = parser.parse(tagFile)
-                def isBlockTag = tagFile.path.replace('\\\\', '/').contains('/tags/blocks/')
+                def isBlockTag = tagFile.path.replace(File.separatorChar, '/').contains('/tags/blocks/')
                 def knownIds = isBlockTag ? knownBlocks : knownItems
                 def tagKind = isBlockTag ? 'block' : 'item'
                 (tagData.values ?: []).each { value ->
@@ -190,6 +190,49 @@ tasks.register('validateModResources') {
                     }
                 }
                 inspectRecipe(recipeData)
+            } catch (Exception ignored) {
+                // JSON syntax errors have already been reported above.
+            }
+        }
+
+        // Recipe advancements must only unlock and reward recipes that actually exist.
+        def recipeRoot = new File(resourceRoot, 'data/witherstormmod/recipes')
+        def knownRecipes = fileTree(recipeRoot).matching {
+            include '**/*.json'
+        }.files.collect { recipeFile ->
+            def relative = recipeRoot.toPath().relativize(recipeFile.toPath()).toString().replace(File.separatorChar, '/')
+            'witherstormmod:' + relative.substring(0, relative.length() - 5)
+        } as Set
+
+        fileTree(new File(resourceRoot, 'data/witherstormmod/advancements/recipes')).matching {
+            include '**/*.json'
+        }.files.each { advancementFile ->
+            try {
+                def advancement = parser.parse(advancementFile)
+                def inspectAdvancement
+                inspectAdvancement = { value ->
+                    if (value instanceof Map) {
+                        value.each { key, child ->
+                            if (key == 'recipe' && child instanceof String && child.startsWith('witherstormmod:')) {
+                                if (!knownRecipes.contains(child)) failures << "Unknown Wither Storm recipe unlock '${child}' in ${advancementFile}"
+                            } else if (key == 'recipes' && child instanceof List) {
+                                child.each { recipeId ->
+                                    if (recipeId instanceof String && recipeId.startsWith('witherstormmod:') && !knownRecipes.contains(recipeId)) failures << "Unknown Wither Storm recipe reward '${recipeId}' in ${advancementFile}"
+                                }
+                            } else if (key == 'items' && child instanceof List) {
+                                child.each { itemEntry -> inspectAdvancement(itemEntry) }
+                            } else if (key == 'tag' && child instanceof String && child.startsWith('witherstormmod:')) {
+                                def tagFile = new File(resourceRoot, 'data/witherstormmod/tags/items/' + child.substring('witherstormmod:'.length()) + '.json')
+                                if (!tagFile.isFile()) failures << "Missing Wither Storm item tag '${child}' in ${advancementFile}"
+                            } else {
+                                inspectAdvancement(child)
+                            }
+                        }
+                    } else if (value instanceof List) {
+                        value.each { inspectAdvancement(it) }
+                    }
+                }
+                inspectAdvancement(advancement)
             } catch (Exception ignored) {
                 // JSON syntax errors have already been reported above.
             }

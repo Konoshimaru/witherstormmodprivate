@@ -26,7 +26,7 @@ public class WitheredPhlegmScreen extends AbstractContainerScreen<WitheredPhlegm
         int xp = menu.getXp();
         if (xp > 0) {
             int x = leftPos + 8;
-            int y = topPos + imageHeight - inventoryLabelY - 20;
+            int y = topPos + inventoryLabelY - 20;
             graphics.drawString(font, "XP:", x, y - 11, 0x404040, false);
             String value = Integer.toString(xp);
             graphics.drawString(font, value, x + 1, y, 0x000000, false);
