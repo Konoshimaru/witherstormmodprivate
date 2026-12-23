@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraftforge.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 
 public final class WitherStormModWoodenUtilityBlocks {
