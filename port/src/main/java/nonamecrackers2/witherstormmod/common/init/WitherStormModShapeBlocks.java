@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.neoforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 
 public final class WitherStormModShapeBlocks {

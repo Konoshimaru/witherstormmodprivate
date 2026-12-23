@@ -1,7 +1,7 @@
 package nonamecrackers2.witherstormmod.common.init;
 
 import net.minecraft.world.item.crafting.RecipeType;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.neoforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 import nonamecrackers2.witherstormmod.common.recipe.BeaconItemRecipe;
 
