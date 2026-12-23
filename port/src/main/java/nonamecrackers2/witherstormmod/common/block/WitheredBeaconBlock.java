@@ -20,7 +20,7 @@ public class WitheredBeaconBlock extends BaseEntityBlock {
  @Override public RenderShape getRenderShape(BlockState state){return RenderShape.MODEL;}
  @Override public BlockEntity newBlockEntity(BlockPos pos,BlockState state){return new WitheredBeaconBlockEntity(pos,state);}
  @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level,BlockState state,BlockEntityType<T> type){
-  return level.isClientSide?null:createTickerHelper(type,WitherStormModBlockEntityTypes.WITHERED_BEACON.get(),WitheredBeaconBlockEntity::serverTick);
+  return level.isClientSide?null:createTickerHelper(type,WitherStormModBlockEntityTypes.SUPER_BEACON.get(),WitheredBeaconBlockEntity::serverTick);
  }
  @Override public InteractionResult use(BlockState state,Level level,BlockPos pos,Player player,InteractionHand hand,BlockHitResult hit){
   BlockEntity be=level.getBlockEntity(pos);

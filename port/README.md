@@ -41,7 +41,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - Restored the cure ingredient/base item tags and the item-form decorative statue tag.
 - Restored the vanilla-input tag used by sickened bee conversion and the generic junk-item tag used by inventory filtering.
 - Added the exact lapis, diamond, iron and emerald support-base tags needed by the Withered Beacon tier checks.
-- Added the Withered Beacon block and block entity: 16-slot persistent item storage, insert/remove interaction, comparator output, tier scanning (lapis first layer plus vanilla beacon-base layers), selected vanilla effect cycling and server-side area effect application.
+- Added the Withered Beacon block and block entity: 16-slot persistent item storage, insert/remove interaction, comparator output, tier scanning (lapis first layer plus vanilla beacon-base layers), selected vanilla effect cycling (sneak-use) and server-side area effect application. Added support-beacon color-base detection, nearby main-beacon linking and 90-degree sector effect distribution.
 
 ## Remaining implementation
 - [ ] Finish Withered Phlegm XP accumulation/production and compare its full GUI behavior.
@@ -50,7 +50,8 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - [ ] Implement remaining non-combat entities, attributes, spawn rules, effects and utility systems.
 - [ ] Finish Bowels dimension presentation/effects, entry/exit travel, structures, features and full reference world generation. The current dimension data is a flat hardened-flesh baseline only; custom Bowels ambient/mood audio and structure generation remain outstanding.
 - [x] Add the Withered Beacon block/entity, structure-tier detection, persistent 16-slot storage, item interaction, comparator output and area-effect application.
-- [ ] Add the Withered Beacon menu/screen, support-beacon linking, beam rendering, recipe serializers and crafting behavior.
+- [x] Add support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
+- [ ] Add the Withered Beacon menu/screen, beam rendering, recipe serializers and crafting behavior.
 - [ ] Add remaining non-combat block entities, recipe serializers, packets and client renderers/screens.
 - [ ] Compare every registered block's properties, states, drops, sounds, models and recipes against the reference.
 - [ ] Run a clean Java 17 build, dedicated-server launch and in-game smoke test; resolve all errors.

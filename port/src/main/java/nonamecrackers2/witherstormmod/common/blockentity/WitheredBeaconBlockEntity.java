@@ -31,7 +31,7 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements Container 
  private int beaconLevel;
  private int ticks;
  private MobEffect selectedEffect=MobEffects.MOVEMENT_SPEED;
- public WitheredBeaconBlockEntity(BlockPos pos,BlockState state){super(WitherStormModBlockEntityTypes.WITHERED_BEACON.get(),pos,state);}
+ public WitheredBeaconBlockEntity(BlockPos pos,BlockState state){super(WitherStormModBlockEntityTypes.SUPER_BEACON.get(),pos,state);}
  public static void serverTick(Level level,BlockPos pos,BlockState state,WitheredBeaconBlockEntity beacon){
   if(level.isClientSide)return;
   if(++beacon.ticks%20!=0)return;

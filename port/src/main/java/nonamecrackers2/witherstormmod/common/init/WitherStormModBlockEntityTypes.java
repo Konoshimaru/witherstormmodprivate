@@ -6,6 +6,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 import nonamecrackers2.witherstormmod.common.blockentity.WitheredPhlegmBlockEntity;
 import nonamecrackers2.witherstormmod.common.blockentity.WitheredBeaconBlockEntity;
+import nonamecrackers2.witherstormmod.common.blockentity.WitheredSupportBeaconBlockEntity;
 
 import java.util.function.Supplier;
 
@@ -14,8 +15,9 @@ public final class WitherStormModBlockEntityTypes {
     public static final Supplier<BlockEntityType<WitheredPhlegmBlockEntity>> WITHERED_PHLEGM =
         TYPES.register("withered_phlegm", () -> BlockEntityType.Builder.of(WitheredPhlegmBlockEntity::new,
             WitherStormModOrganicBlocks.WITHERED_PHLEGM_BLOCK.get()).build(null));
-    public static final Supplier<BlockEntityType<WitheredBeaconBlockEntity>> WITHERED_BEACON =
-        TYPES.register("withered_beacon", () -> BlockEntityType.Builder.of(WitheredBeaconBlockEntity::new,
-            WitherStormModBeaconBlocks.WITHERED_BEACON.get()).build(null));
+    public static final Supplier<BlockEntityType<WitheredBeaconBlockEntity>> SUPER_BEACON =
+        TYPES.register("super_beacon", () -> BlockEntityType.Builder.of(WitheredBeaconBlockEntity::new,
+            WitherStormModBeaconBlocks.SUPER_BEACON.get()).build(null));
+    public static final Supplier<BlockEntityType<WitheredSupportBeaconBlockEntity>> WITHERED_SUPPORT_BEACON = TYPES.register("super_support_beacon", () -> BlockEntityType.Builder.of(WitheredSupportBeaconBlockEntity::new,WitherStormModBeaconBlocks.SUPER_SUPPORT_BEACON.get()).build(null));
     private WitherStormModBlockEntityTypes() {}
 }
