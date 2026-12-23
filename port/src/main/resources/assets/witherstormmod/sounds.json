@@ -36,5 +36,35 @@
         "name": "minecraft:entity.zombie_villager.converted"
       }
     ]
+  },
+  "amulet_bind": {
+    "category": "players",
+    "subtitle": "witherstormmod.subtitle.amulet_bind",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.end_portal_frame.fill"
+      }
+    ]
+  },
+  "amulet_unbind": {
+    "category": "players",
+    "subtitle": "witherstormmod.subtitle.amulet_unbind",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.beacon.deactivate"
+      }
+    ]
+  },
+  "amulet_swaps": {
+    "category": "players",
+    "subtitle": "witherstormmod.subtitle.amulet_swap",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.comparator.click"
+      }
+    ]
   }
 }

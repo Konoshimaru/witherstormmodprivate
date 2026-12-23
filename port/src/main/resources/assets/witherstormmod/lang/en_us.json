@@ -75,5 +75,8 @@
   "item.witherstormmod.tainted_dust": "Tainted Dust",
   "itemGroup.wither_storm_mod": "Wither Storm Mod",
   "witherstormmod.subtitle.mob_infected": "Mob Infected",
-  "witherstormmod.subtitle.mob_cured": "Mob Cured"
+  "witherstormmod.subtitle.mob_cured": "Mob Cured",
+  "witherstormmod.subtitle.amulet_bind": "Amulet Bound",
+  "witherstormmod.subtitle.amulet_unbind": "Amulet Unbound",
+  "witherstormmod.subtitle.amulet_swap": "Amulet Swapped"
 }

@@ -19,6 +19,9 @@ public final class WitherStormModSounds {
     // They are registered here so infection/cure systems can share stable mod IDs.
     public static final Supplier<SoundEvent> MOB_INFECTED = register("mob_infected");
     public static final Supplier<SoundEvent> MOB_CURED = register("mob_cured");
+    public static final Supplier<SoundEvent> AMULET_BIND = register("amulet_bind");
+    public static final Supplier<SoundEvent> AMULET_UNBIND = register("amulet_unbind");
+    public static final Supplier<SoundEvent> AMULET_SWAPS = register("amulet_swaps");
 
     private static Supplier<SoundEvent> register(String name) {
         ResourceLocation id = new ResourceLocation(WitherStormMod.MODID, name);
