@@ -2,8 +2,8 @@ package nonamecrackers2.witherstormmod.common.init;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.neoforge.common.extensions.IForgeMenuType;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.neoforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.neoforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredPhlegmMenu;
 import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredBeaconMenu;
