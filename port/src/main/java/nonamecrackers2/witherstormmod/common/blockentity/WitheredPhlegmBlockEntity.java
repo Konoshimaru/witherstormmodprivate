@@ -40,10 +40,26 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     private int storedExperience;
     private Component customName;
 
+    // ContainerData transports signed 16-bit values. Split the XP total into
+    // two unsigned words so values above 32,767 are not truncated by menu sync.
     private final ContainerData dataAccess = new ContainerData() {
-        @Override public int get(int index) { return index == 0 ? storedExperience : 0; }
-        @Override public void set(int index, int value) { if (index == 0) storedExperience = Math.max(0, value); }
-        @Override public int getCount() { return 1; }
+        @Override public int get(int index) {
+            return switch (index) {
+                case 0 -> storedExperience & 0xFFFF;
+                case 1 -> (storedExperience >>> 16) & 0xFFFF;
+                default -> 0;
+            };
+        }
+        @Override public void set(int index, int value) {
+            int word = value & 0xFFFF;
+            if (index == 0)
+                storedExperience = (storedExperience & 0xFFFF0000) | word;
+            else if (index == 1)
+                storedExperience = (storedExperience & 0x0000FFFF) | (word << 16);
+            if (index == 0 || index == 1)
+                storedExperience = Math.max(0, storedExperience);
+        }
+        @Override public int getCount() { return 2; }
     };
 
     private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {

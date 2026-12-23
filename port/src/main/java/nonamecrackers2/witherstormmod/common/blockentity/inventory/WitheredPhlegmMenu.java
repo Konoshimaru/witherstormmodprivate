@@ -20,7 +20,7 @@ public class WitheredPhlegmMenu extends AbstractContainerMenu {
     }
 
     public WitheredPhlegmMenu(int id, Inventory inventory, Container container) {
-        this(id, inventory, container, new SimpleContainerData(1));
+        this(id, inventory, container, new SimpleContainerData(2));
     }
 
     public WitheredPhlegmMenu(int id, Inventory inventory, Container container, ContainerData data) {
