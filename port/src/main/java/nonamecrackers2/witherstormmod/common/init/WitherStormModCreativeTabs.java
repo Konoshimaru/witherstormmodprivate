@@ -55,6 +55,7 @@ public final class WitherStormModCreativeTabs {
                 output.accept(WitherStormModUtilityBlocks.TAINTED_STONE_PRESSURE_PLATE_ITEM.get());
                 output.accept(WitherStormModUtilityBlocks.TAINTED_BUTTON_ITEM.get());
                 output.accept(WitherStormModUtilityBlocks.TAINTED_PRESSURE_PLATE_ITEM.get());
+                output.accept(WitherStormModSignBlocks.TAINTED_SIGN_ITEM.get());
  }).build());
  private WitherStormModCreativeTabs(){}
 }
