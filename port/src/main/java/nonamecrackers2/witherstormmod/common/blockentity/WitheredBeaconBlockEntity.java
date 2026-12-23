@@ -166,14 +166,28 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  public void cycleEffect(){int i=Arrays.asList(VALID_EFFECTS).indexOf(selectedEffect);selectedEffect=VALID_EFFECTS[(i+1)%VALID_EFFECTS.length];setChanged();}
  public boolean addItem(ItemStack stack){
   if(stack.isEmpty())return false;
-  for(int i=0;i<items.size();i++){ItemStack current=items.get(i);if(current.isEmpty()){items.set(i,stack.copy());setChanged();updateComparatorOutput();return true;}if(ItemStack.isSameItemSameTags(current,stack)&&current.getCount()<current.getMaxStackSize()){current.grow(1);setChanged();updateComparatorOutput();return true;}}
+  for(int i=0;i<items.size();i++){
+   if(items.get(i).isEmpty()){
+    items.set(i,stack.copy());
+    setChanged();
+    updateComparatorOutput();
+    return true;
+   }
+  }
   return false;
  }
  public ItemStack takeLastItem(){for(int i=items.size()-1;i>=0;i--)if(!items.get(i).isEmpty()){ItemStack out=ContainerHelper.removeItem(items,i,1);setChanged();updateComparatorOutput();return out;}return ItemStack.EMPTY;}
  private void updateComparatorOutput(){if(level!=null&&!level.isClientSide)level.updateNeighbourForOutputSignal(worldPosition,getBlockState().getBlock());}
  @Override public int getContainerSize(){return INVENTORY_SIZE;}
- @Override public int[] getSlotsForFace(Direction side){int[] slots=new int[INVENTORY_SIZE];for(int i=0;i<INVENTORY_SIZE;i++)slots[i]=i;return slots;}
- @Override public boolean canPlaceItemThroughFace(int slot,ItemStack stack,Direction side){return side!=Direction.DOWN&&slot>=0&&slot<INVENTORY_SIZE;}
+ @Override public int[] getSlotsForFace(Direction side){
+  for(int i=0;i<items.size();i++)if(items.get(i).isEmpty())return new int[]{i};
+  return new int[0];
+ }
+ @Override public boolean canPlaceItemThroughFace(int slot,ItemStack stack,Direction side){
+  if(side==Direction.DOWN||slot<0||slot>=INVENTORY_SIZE||!items.get(slot).isEmpty())return false;
+  for(int i=0;i<slot;i++)if(items.get(i).isEmpty())return false;
+  return true;
+ }
  @Override public boolean canTakeItemThroughFace(int slot,ItemStack stack,Direction side){return false;}
  @Override public boolean isEmpty(){return items.stream().allMatch(ItemStack::isEmpty);}
  @Override public ItemStack getItem(int slot){return items.get(slot);}
