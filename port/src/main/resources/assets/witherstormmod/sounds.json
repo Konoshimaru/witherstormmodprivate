@@ -1,0 +1,20 @@
+{
+  "withered_phlegm_block_open": {
+    "category": "blocks",
+    "subtitle": "witherstormmod.subtitle.withered_phlegm_block_open",
+    "sounds": [
+      "witherstormmod:phlegm/withered_phlegm_open1",
+      "witherstormmod:phlegm/withered_phlegm_open2",
+      "witherstormmod:phlegm/withered_phlegm_open3"
+    ]
+  },
+  "withered_phlegm_block_close": {
+    "category": "blocks",
+    "subtitle": "witherstormmod.subtitle.withered_phlegm_block_close",
+    "sounds": [
+      "witherstormmod:phlegm/withered_phlegm_close1",
+      "witherstormmod:phlegm/withered_phlegm_close2",
+      "witherstormmod:phlegm/withered_phlegm_close3"
+    ]
+  }
+}

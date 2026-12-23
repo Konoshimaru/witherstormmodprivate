@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.sounds.SoundEvents;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
@@ -45,8 +46,8 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     };
 
     private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
-        @Override protected void onOpen(Level level, BlockPos pos, BlockState state) { }
-        @Override protected void onClose(Level level, BlockPos pos, BlockState state) { }
+        @Override protected void onOpen(Level level, BlockPos pos, BlockState state) { level.playSound(null, pos, WitherStormModSounds.PHLEGM_OPEN.get(), SoundSource.BLOCKS, 1.0F, 1.0F); }
+        @Override protected void onClose(Level level, BlockPos pos, BlockState state) { level.playSound(null, pos, WitherStormModSounds.PHLEGM_CLOSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F); }
         @Override protected void openerCountChanged(Level level, BlockPos pos, BlockState state, int oldCount, int newCount) { }
         @Override protected boolean isOwnContainer(Player player) {
             AbstractContainerMenu menu = player.containerMenu;

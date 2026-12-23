@@ -61,5 +61,9 @@
   "block.witherstormmod.tainted_hanging_sign": "Tainted Hanging Sign",
   "block.witherstormmod.tainted_wall_hanging_sign": "Tainted Hanging Sign",
   "item.witherstormmod.withered_bone": "Withered Bone",
-  "item.witherstormmod.withered_flesh": "Withered Flesh"
+  "item.witherstormmod.withered_flesh": "Withered Flesh",
+  "container.witherstormmod.phlegm_block": "Withered Phlegm Block",
+  "description.withered_phlegm.use": "Attracts nearby items while unpowered.",
+  "witherstormmod.subtitle.withered_phlegm_block_open": "Withered Phlegm Block Opens",
+  "witherstormmod.subtitle.withered_phlegm_block_close": "Withered Phlegm Block Closes"
 }

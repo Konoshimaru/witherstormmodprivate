@@ -16,6 +16,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Block;
@@ -89,7 +92,22 @@ public class WitheredPhlegmBlock extends BaseEntityBlock {
     }
 
     @Override public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        // Custom phlegm particles require the original registered particle type and client provider.
+        int amount = state.getValue(POWERED) ? 2 : 6;
+        float radius = state.getValue(POWERED) ? 1.0F : 3.0F;
+        float speed = state.getValue(POWERED) ? -0.01F : 0.1F;
+        for (int i = 0; i < amount; i++) {
+            double x = (random.nextDouble() * 2.0D - 1.0D) * radius;
+            double y = (random.nextDouble() * 2.0D - 1.0D) * radius;
+            double z = (random.nextDouble() * 2.0D - 1.0D) * radius;
+            Vec3 start = Vec3.atCenterOf(pos).add(x, y, z);
+            Vec3 delta = new Vec3(x, y, z).scale(speed);
+            level.addParticle(WitherStormModParticleTypes.PHLEGM.get(), start.x, start.y, start.z, -delta.x, -delta.y, -delta.z);
+        }
+    }
+
+    @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        BlockEntity entity = level.getBlockEntity(pos);
+        if (entity instanceof WitheredPhlegmBlockEntity phlegm) phlegm.recheckOpen();
     }
 
     @Override public void appendHoverText(ItemStack stack, BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
