@@ -109,9 +109,6 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
             return;
         if (beacon.cooldown > 0)
             beacon.cooldown--;
-        if (beacon.ticks % 20 != 0)
-            return;
-
         int nextColor = beacon.findColor();
         BlockPos nextBeacon = beacon.findNearbyBeacon();
         boolean changed = nextColor != beacon.color || !Objects.equals(nextBeacon, beacon.connectedBeacon);
