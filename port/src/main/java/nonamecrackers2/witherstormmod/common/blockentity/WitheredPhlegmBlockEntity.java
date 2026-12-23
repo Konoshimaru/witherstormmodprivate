@@ -5,6 +5,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.sounds.SoundEvents;
@@ -16,6 +19,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.ContainerOpenersCounter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -33,17 +38,34 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     private int storedExperience;
     private Component customName;
 
+    private final ContainerData dataAccess = new ContainerData() {
+        @Override public int get(int index) { return index == 0 ? storedExperience : 0; }
+        @Override public void set(int index, int value) { if (index == 0) storedExperience = Math.max(0, value); }
+        @Override public int getCount() { return 1; }
+    };
+
+    private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
+        @Override protected void onOpen(Level level, BlockPos pos, BlockState state) { }
+        @Override protected void onClose(Level level, BlockPos pos, BlockState state) { }
+        @Override protected void openerCountChanged(Level level, BlockPos pos, BlockState state, int oldCount, int newCount) { }
+        @Override protected boolean isOwnContainer(Player player) {
+            AbstractContainerMenu menu = player.containerMenu;
+            return menu instanceof WitheredPhlegmMenu phlegmMenu && phlegmMenu.getContainer() == WitheredPhlegmBlockEntity.this;
+        }
+    };
+
     public WitheredPhlegmBlockEntity(BlockPos pos, BlockState state) {
         super(WitherStormModBlockEntityTypes.WITHERED_PHLEGM.get(), pos, state);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredPhlegmBlockEntity entity) {
-        if (state.getValue(WitheredPhlegmBlock.POWERED) || entity.isEmpty()) return;
+        // The original collector remains active until every slot is occupied by a full stack.
+        if (state.getValue(WitheredPhlegmBlock.POWERED) || entity.isFull()) return;
         AABB inner = new AABB(pos, pos.offset(1, 1, 1));
         List<ItemEntity> nearby = level.getEntitiesOfClass(ItemEntity.class, inner.inflate(8.0D));
+        Vec3 center = Vec3.atCenterOf(pos);
         for (ItemEntity item : nearby) {
             if (!item.isAlive() || item.getItem().isEmpty()) continue;
-            Vec3 center = Vec3.atCenterOf(pos);
             double distance = item.position().distanceTo(center);
             Vec3 pull = center.subtract(item.position()).normalize().scale(Math.max(1.0D - distance / 8.0D, 0.1D));
             Vec3 velocity = item.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D).add(pull.multiply(1.0D, 0.2D, 1.0D));
@@ -52,16 +74,26 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
             if (item.getBoundingBox().intersects(inner.inflate(0.5D))
                     && HopperBlockEntity.addItem(entity, item)) {
                 level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1.0F, 1.0F);
+                if (entity.isFull()) break;
             }
         }
+    }
+
+    private boolean isFull() {
+        for (ItemStack stack : items) {
+            if (stack.isEmpty() || stack.getCount() < Math.min(stack.getMaxStackSize(), getMaxStackSize()))
+                return false;
+        }
+        return true;
     }
 
     @Override public Component getDisplayName() {
         return customName != null ? customName : Component.translatable("container.witherstormmod.phlegm_block");
     }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return new WitheredPhlegmMenu(id, inventory, this);
+        return new WitheredPhlegmMenu(id, inventory, this, dataAccess);
     }
+    public Container getContainer() { return this; }
     @Override public int getContainerSize() { return SIZE; }
     @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
     @Override public ItemStack getItem(int slot) { return items.get(slot); }
@@ -80,6 +112,18 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
         return !isRemoved() && player.distanceToSqr(worldPosition.getX()+0.5D, worldPosition.getY()+0.5D, worldPosition.getZ()+0.5D) <= 64.0D;
     }
     @Override public void clearContent() { items.clear(); setChanged(); }
+    @Override public void startOpen(Player player) {
+        if (!isRemoved() && !player.isSpectator() && level != null)
+            openersCounter.incrementOpeners(player, level, worldPosition, getBlockState());
+    }
+    @Override public void stopOpen(Player player) {
+        if (!isRemoved() && !player.isSpectator() && level != null)
+            openersCounter.decrementOpeners(player, level, worldPosition, getBlockState());
+    }
+    public void recheckOpen() {
+        if (!isRemoved() && level != null)
+            openersCounter.recheckOpeners(level, worldPosition, getBlockState());
+    }
     @Override public void setChanged() {
         super.setChanged();
         if (level != null && !level.isClientSide)
@@ -100,5 +144,14 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
         ContainerHelper.loadAllItems(tag, items);
         storedExperience = tag.getInt("StoredXp");
         if (tag.contains("CustomName")) customName = Component.Serializer.fromJson(tag.getString("CustomName"));
+    }
+    @Override public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+    @Override public CompoundTag getUpdateTag() {
+        CompoundTag tag = new CompoundTag();
+        ContainerHelper.saveAllItems(tag, items);
+        tag.putInt("StoredXp", storedExperience);
+        return tag;
     }
 }
