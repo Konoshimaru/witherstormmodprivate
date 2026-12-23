@@ -86,7 +86,7 @@
     {
       "weight": 6,
       "element": {
-        "location": "witherstormmod:bowels/bowels_cave_template_of_an_old_warrior",
+        "location": "witherstormmod:bowels/bowels_cave_temple_of_an_old_warrior",
         "processors": "minecraft:empty",
         "projection": "rigid",
         "element_type": "minecraft:single_pool_element"

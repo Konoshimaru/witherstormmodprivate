@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.86 (restored the original two-panel Super Beacon control screen with selectable effect icons, selected-effect preview, clear action, information overlay, power-up control and synchronized working-area toggle; build and in-game validation pending).
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.87 (restored the original two-panel Super Beacon control screen and corrected a dangling Bowels jigsaw template reference whose filename used `template` instead of the existing `temple` structure; build and in-game validation pending).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry
