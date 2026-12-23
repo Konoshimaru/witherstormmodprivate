@@ -4,7 +4,9 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port progress
 
-This is a phase tracker, not a claim that the mod is release-ready.
+This is a phase tracker, not a claim that the mod is release-ready. The percentage is a rough planning estimate, not a count of individual features.
+
+**Overall port estimate:** `20%` — `[██░░░░░░░░]` foundation stage; substantial systems and all runtime verification remain.
 
 | Workstream | Status |
 |---|---:|
