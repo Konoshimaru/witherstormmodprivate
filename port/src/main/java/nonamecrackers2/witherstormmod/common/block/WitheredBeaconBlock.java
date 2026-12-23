@@ -36,7 +36,7 @@ public class WitheredBeaconBlock extends BaseEntityBlock {
      ItemStack removed=beacon.takeLastItem();
      if(!removed.isEmpty()&&!player.getInventory().add(removed))player.drop(removed,false);
     }else{
-     NetworkHooks.openScreen((ServerPlayer)player,beacon,pos);
+     if(beacon.canPlayerUnlock(player))NetworkHooks.openScreen((ServerPlayer)player,beacon,pos);
     }
    }
    return InteractionResult.sidedSuccess(level.isClientSide);
