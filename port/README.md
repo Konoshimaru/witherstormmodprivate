@@ -1,13 +1,13 @@
 # Wither Storm — NeoForge 1.20.1 port
 
-Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17. The decompiled reference snapshot is retained on the private `claude-addon` branch; this port branch contains the NeoForge 1.20.1 implementation.
+Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17. The decompiled reference snapshot is retained on the private `claude-addon` branch; this branch contains the NeoForge 1.20.1 implementation.
 
 ## Port status
 
-**Estimated implementation progress: 30%**  
-`[██████░░░░░░░░░░░░]` 30% — approximate source-port coverage; not a build or runtime pass.
+**Estimated implementation progress: 32%**  
+`[██████░░░░░░░░░░░░]` 32% — approximate source-port coverage, not a build or runtime pass.
 
-This is an incomplete port foundation, not a release-ready 1:1 implementation. No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
+No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
 | Workstream | Status |
 |---|---|
@@ -15,7 +15,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 | Tainted block families, block entities and recipes | In progress |
 | Non-combat entities, effects and utility systems | Partial / remaining |
 | Bowels dimension and world generation | Data baseline only |
-| Withered Beacon structure, inventory and effects | Core + custom material recipes implemented; beam/UI parity remains |
+| Withered Beacon and Support Beacon | Core inventory/effects/recipes implemented; visual parity in progress |
 | Client models, renderers, screens and particles | Partial |
 | Build, dedicated-server and in-game verification | Not verified |
 
@@ -26,35 +26,29 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - Organic/decorative blocks, multiface waterlogged tainted flesh veins, oriented bone/skull/zombie statues, non-growing mushroom, potted mushroom and pumpkin family.
 - Shear-carving for tainted pumpkins and axe-stripping for tainted logs/wood.
 - Withered Bone and Withered Flesh material items and their assets.
-- Tainted dust uses a separate non-powered wire state, directional connection shapes and custom particle color; it does not inherit vanilla redstone signal behavior.
+- Tainted dust uses a separate non-powered wire state, directional connection shapes and custom particle color.
 - Current block models, loot tables, tags, recipe advancements and supported vanilla crafting/stonecutting recipes.
-- Withered Phlegm 25-slot inventory, saved contents, item attraction/suction (including continuing to pull nearby items after the last slot fills during a tick), redstone disable, comparator output, menu synchronization, opener sounds, custom naming, stored-XP display/drop hook, particle and GUI assets. The XP label/value now use the reference screen's vertical anchor.
+- Withered Phlegm 25-slot inventory, persistence, item attraction/suction, redstone disable, comparator output, menu synchronization, opener sounds, custom naming and inventory rendering.
+- Added independent experience-orb attraction and collection to the Withered Phlegm. Absorbed XP is persisted and synchronized to the GUI using two 16-bit data words; XP collection continues when the item inventory is full.
 - Phlegm redstone state initializes immediately when placed next to an already-powered source; removing the inventory block also notifies comparator neighbors.
-- English names for the current standing and wall sign/torch variants.
 - Gradle resource validator for JSON syntax, in-mod blockstate/model references, recipe inputs, item/block tags and recipe-advancement unlock/reward references.
 - Restored mining-tool, flower-pot, impermeable-glass, slab/stair/wall, plank/sand, wooden-fence/pressure-plate, item-log and Forge material tags for implemented blocks.
-- Matched tainted vein skylight propagation to its waterlogged fluid state and restored the reference's water-bucket-specific replacement rule.
+- Matched tainted vein skylight propagation and water-bucket replacement behavior.
 - Matched tainted mushroom soil support to NeoForge plant-sustain rules and vanilla mushroom light requirements.
-- Added the Bowels dimension type, flat dimension baseline, 1.20.1 biome codec fields and client-side Nether-style dimension effects/fog registration.
-- Restored tainted-block, tainted-log and decorative-statue tag families for implemented content.
-- Fixed phlegm inventory clearing for fixed-size `NonNullList` storage and synchronized its custom name in block-entity update tags.
-- Restored the cure ingredient/base item tags and the item-form decorative statue tag.
-- Restored the vanilla-input tag used by sickened bee conversion and the generic junk-item tag used by inventory filtering.
-- Added the exact lapis, diamond, iron and emerald support-base tags needed by the Withered Beacon tier checks.
-- Added the Withered Beacon block and block entity: 16-slot persistent item storage, insert/remove interaction, comparator output, tier scanning (lapis first layer plus vanilla beacon-base layers), selected vanilla effect cycling (sneak-use) and server-side area effect application. Added support-beacon color-base detection, nearby main-beacon linking and 90-degree sector effect distribution.
-- Added a dedicated 16-slot Beacon recipe matcher and synced recipe serializer; activated Beacons can now craft the restored tainted dust, withered bone, withered flesh and tainted torches material recipes and eject the result item.
+- Added the Bowels dimension type, flat dimension baseline, 1.20.1 biome codec fields and client-side Nether-style dimension effects.
+- Restored tainted-block, tainted-log, decorative-statue, cure ingredient/base, sickened-bee conversion and junk-item tag families used by implemented content.
+- Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, comparator output, tier scanning, effect selection and server-side area effect application.
+- Added support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
+- Added a dedicated Beacon item-recipe matcher/serializer and activated-Beacon crafting for tainted dust, withered bone, withered flesh and tainted torches.
+- Added Withered Beacon and Support Beacon client renderers. Support Beacon now renders a colored directional connection beam to its linked main Beacon instead of an unrelated vertical beam.
 
 ## Remaining implementation
-- [ ] Finish Withered Phlegm XP accumulation/production and compare its full GUI behavior.
-- [ ] Complete exact tainted dust connections/particles and validate custom block behavior.
+- [ ] Complete Withered Beacon crystal, orbiting inventory item, working-area and GUI parity.
+- [ ] Finish exact Withered Phlegm XP pickup/drop behavior and compare the complete GUI in-game.
+- [ ] Complete tainted dust connection/particle parity and validate custom block behavior in-game.
 - [ ] Add carved-pumpkin sickened golem behavior after the supported entity foundation exists.
 - [ ] Implement remaining non-combat entities, attributes, spawn rules, effects and utility systems.
-- [ ] Finish Bowels dimension presentation/effects, entry/exit travel, structures, features and full reference world generation. The current dimension data is a flat hardened-flesh baseline only; custom Bowels ambient/mood audio and structure generation remain outstanding.
-- [x] Add the Withered Beacon block/entity, structure-tier detection, persistent 16-slot storage, item interaction, comparator output and area-effect application.
-- [x] Add support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
-- [x] Add the Withered Beacon inventory menu and client screen with synchronized tier/effect data and a server-authoritative effect-cycle button.
-- [x] Add the custom 16-slot Beacon recipe type/serializer and activated-Beacon material crafting (tainted dust, withered bone and withered flesh).
-- [x] Add client-rendered vertical beams for the main Withered Beacon and colored support beacons, with synchronized support-beacon activation/color state. Exact beam geometry and texture parity still need in-game comparison.
+- [ ] Finish Bowels dimension presentation/effects, entry/exit travel, safe structures/features and world generation. The current dimension data is a baseline only.
 - [ ] Add remaining non-combat block entities, recipe serializers, packets and client renderers/screens.
 - [ ] Compare every registered block's properties, states, drops, sounds, models and recipes against the reference.
 - [ ] Run a clean Java 17 build, dedicated-server launch and in-game smoke test; resolve all errors.
@@ -73,4 +67,4 @@ Run `./gradlew validateModResources` (or `.\\gradlew.bat validateModResources`) 
 
 ## Scope note
 
-The port work tracked here covers the non-combat mod systems and content. Combat/weapon/projectile/bite/grab/boss-startup systems are not part of this implementation.
+The port work tracked here covers non-combat mod systems and content. Combat/weapon/projectile/bite/grab/boss-startup systems are not part of this implementation.

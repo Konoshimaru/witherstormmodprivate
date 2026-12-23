@@ -5,33 +5,31 @@
 
 ## Port progress
 
-`[██████░░░░░░░░░░░░]` **30%**
+`[██████░░░░░░░░░░░░]` **32%**
 
-This is an approximate estimate of implementation coverage, not a build-success percentage. The port has not yet passed a verified clean Gradle build or in-game smoke test.
+Approximate implementation coverage, not a build-success percentage. A clean Gradle build and in-game smoke test have not yet been verified.
 
 ### Implemented systems
 - [x] NeoForge project setup, mod entrypoint and core registries
 - [x] Broad tainted block families, blockstates, models, loot tables, tags and supported recipes
 - [x] Tainted dust's separate decorative wire state, directional connections and particles
-- [x] Withered Phlegm inventory, suction, redstone behavior, comparator output, menu and screen
+- [x] Withered Phlegm inventory, item/XP attraction, stored XP, redstone behavior, comparator output, menu, screen and inventory rendering
 - [x] Bowels dimension data baseline and client dimension effects
-- [x] Withered Beacon (`super_beacon`): 16-slot persistent inventory, item interaction, tier detection, effect selection, area effects, menu and screen
-- [x] Support Beacon (`super_support_beacon`): colored 3×3 support-base detection, nearby main-beacon linking, directional effect distribution and synchronized colored beam renderer
+- [x] Withered Beacon: 16-slot persistent inventory, tier detection, effect selection, area effects, menu, screen and material crafting
+- [x] Support Beacon: colored base detection, nearby main-beacon linking, directional effect distribution and colored connection beam
 - [x] Resource JSON/model/tag/recipe validation task
 
 ### Remaining work
-- [ ] Exact Withered Beacon beam geometry/UI parity and remaining recipe/crafting effects
+- [ ] Exact Beacon crystal, inventory-orbit and GUI parity
 - [ ] Full Bowels world generation, presentation, entry/exit travel and safe structures/features
 - [ ] Remaining non-combat entities, effects, attributes, spawn rules and utility systems
 - [ ] Remaining block/entity parity audits and client renderers
 - [ ] Clean Java 17 build, client/server launch and in-game regression testing
 
-## Detailed status
+See [port/README.md](port/README.md) for the detailed checklist and verification commands.
 
-See [port/README.md](port/README.md) for the full implementation checklist, known gaps and verification commands.
-
-The decompiled reference snapshot is retained on the private `claude-addon` branch. It is not duplicated into this NeoForge port branch.
+The decompiled reference snapshot remains on the private `claude-addon` branch. It is not duplicated into this port branch.
 
 ## Scope
 
-This branch tracks the non-combat systems and content of the port. Combat/weapon/projectile/bite/grab/boss-startup systems are outside this implementation scope.
+This branch tracks non-combat systems and content. Combat/weapon/projectile/bite/grab/boss-startup systems are outside this implementation scope.
