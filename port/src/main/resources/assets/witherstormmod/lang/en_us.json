@@ -68,5 +68,10 @@
   "witherstormmod.subtitle.withered_phlegm_block_close": "Withered Phlegm Block Closes",
   "block.witherstormmod.tainted_wall_sign": "Tainted Wall Sign",
   "block.witherstormmod.tainted_wall_torch": "Tainted Wall Torch",
-  "dimension.witherstormmod.bowels": "The Bowels"
+  "dimension.witherstormmod.bowels": "The Bowels",
+  "biome.witherstormmod.bowels": "Bowels",
+  "container.witherstormmod.withered_beacon": "Withered Beacon",
+  "container.witherstormmod.withered_support_beacon": "Withered Support Beacon",
+  "item.witherstormmod.tainted_dust": "Tainted Dust",
+  "itemGroup.wither_storm_mod": "Wither Storm Mod"
 }
