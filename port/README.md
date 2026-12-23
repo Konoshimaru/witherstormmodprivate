@@ -32,7 +32,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - Restored mining-tool, flower-pot, impermeable-glass, slab/stair/wall, plank/sand, wooden-fence/pressure-plate, item-log and Forge material tags for implemented blocks.
 - Matched tainted vein skylight propagation to its waterlogged fluid state.
 - Matched tainted mushroom soil support to NeoForge plant-sustain rules and vanilla mushroom light requirements.
-- Added the Bowels dimension type, flat dimension baseline and biome data using the 1.20.1 biome schema.
+- Added the Bowels dimension type, flat dimension baseline, 1.20.1 biome codec fields and client-side Nether-style dimension effects/fog registration.
 - Restored tainted-block, tainted-log and decorative-statue tag families for implemented content.
 - Fixed phlegm inventory clearing for fixed-size `NonNullList` storage and synchronized its custom name in block-entity update tags.
 - Restored the cure ingredient/base item tags and the item-form decorative statue tag.
@@ -44,7 +44,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - [ ] Complete exact tainted dust connections/particles and validate custom block behavior.
 - [ ] Add carved-pumpkin sickened golem behavior after the supported entity foundation exists.
 - [ ] Implement remaining non-combat entities, attributes, spawn rules, effects and utility systems.
-- [ ] Finish Bowels dimension presentation/effects, entry/exit travel, structures, features and full reference world generation. The current dimension data is a flat hardened-flesh baseline only.
+- [ ] Finish Bowels dimension presentation/effects, entry/exit travel, structures, features and full reference world generation. The current dimension data is a flat hardened-flesh baseline only; custom Bowels ambient/mood audio and structure generation remain outstanding.
 - [ ] Implement the Withered Beacon block/entity, menu, screen, recipes and supporting serializers.
 - [ ] Add remaining non-combat block entities, recipe serializers, packets and client renderers/screens.
 - [ ] Compare every registered block's properties, states, drops, sounds, models and recipes against the reference.
