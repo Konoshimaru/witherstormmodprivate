@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.95 (restored the shared Sickened mob classification, native Cow/Pig/Chicken parent classes and core hostile restrictions; build and in-game validation pending).
+Version in `gradle.properties` is the source of truth. 0.0.96 (not yet compiled or tested): phase 0-3 cluster sources, beam pulling, flight, targeting, retaliation, idle head looking. Last updated for 0.0.95 (restored the shared Sickened mob classification, native Cow/Pig/Chicken parent classes and core hostile restrictions; build and in-game validation pending).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry

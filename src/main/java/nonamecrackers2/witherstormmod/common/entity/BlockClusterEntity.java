@@ -55,6 +55,8 @@ public class BlockClusterEntity extends Entity {
    private BlockPos origin = BlockPos.ZERO;
    private boolean hasOrigin;
    private UUID stormOwner;
+   private int shakeTime;
+   private boolean countsAsConsumption = true;
 
    public BlockClusterEntity(EntityType<? extends BlockClusterEntity> type, Level level) {
       super(type, level);
@@ -125,6 +127,22 @@ public class BlockClusterEntity extends Entity {
       }
    }
 
+   public void setShakeTime(int ticks) {
+      this.shakeTime = ticks;
+   }
+
+   public boolean isShaking() {
+      return this.shakeTime > 0;
+   }
+
+   public void setCountsAsConsumption(boolean counts) {
+      this.countsAsConsumption = counts;
+   }
+
+   public boolean countsAsConsumption() {
+      return this.countsAsConsumption;
+   }
+
    public void setStormOwner(UUID owner) {
       stormOwner = owner;
    }
@@ -156,6 +174,10 @@ public class BlockClusterEntity extends Entity {
 
    /** Takes every breakable block within the radius out of the world and stores it in the cluster. */
    public void populateWithRadius(BlockPos center, float radius) {
+      populateWithRadius(center, radius, radius <= 1.0F);
+   }
+
+   public void populateWithRadius(BlockPos center, float radius, boolean smallBlacklist) {
       origin = center.immutable();
       hasOrigin = true;
       int r = Mth.ceil(radius);
@@ -175,7 +197,7 @@ public class BlockClusterEntity extends Entity {
                // Standalone water/lava blocks are excluded because this cluster renderer
                // does not render free fluid volumes.
                if (state.isAir() || state.is(WITHER_STORM_BLOCK_BLACKLIST)
-                     || (radius <= 1.0F && state.is(WITHER_STORM_SMALL_CLUSTER_BLACKLIST))
+                     || (smallBlacklist && state.is(WITHER_STORM_SMALL_CLUSTER_BLACKLIST))
                      || state.hasBlockEntity() || state.getBlock() instanceof LiquidBlock
                      || state.getDestroySpeed(level(), pos) < 0.0F) continue;
                taken.put(new BlockPos(x, y, z), state);
@@ -332,6 +354,7 @@ public class BlockClusterEntity extends Entity {
          return;
       }
 
+      if (!level().isClientSide && this.shakeTime > 0) this.shakeTime--;
       move(MoverType.SELF, getDeltaMovement());
       if (!level().isClientSide) {
          if (blocks.isEmpty()) {
@@ -376,6 +399,8 @@ public class BlockClusterEntity extends Entity {
          setBlocks(new HashMap<>());
       }
       this.phlegmPayload = tag.getBoolean("PhlegmPayload");
+      this.shakeTime = tag.getInt("ShakeTime");
+      this.countsAsConsumption = !tag.contains("CountsAsConsumption") || tag.getBoolean("CountsAsConsumption");
       this.blockEntityData = new HashMap<>();
       if (tag.contains("PhlegmTileData", Tag.TAG_LIST)) {
          ListTag tileList = tag.getList("PhlegmTileData", Tag.TAG_COMPOUND);
@@ -401,6 +426,8 @@ public class BlockClusterEntity extends Entity {
       tag.put("Blocks", entityData.get(BLOCKS));
       tag.putInt("ClusterDiameter", entityData.get(DIAMETER));
       tag.putBoolean("PhlegmPayload", this.phlegmPayload);
+      tag.putInt("ShakeTime", this.shakeTime);
+      tag.putBoolean("CountsAsConsumption", this.countsAsConsumption);
       if (!this.blockEntityData.isEmpty()) {
          ListTag tileList = new ListTag();
          for (Map.Entry<BlockPos, CompoundTag> entry : this.blockEntityData.entrySet()) {

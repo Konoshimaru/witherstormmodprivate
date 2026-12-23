@@ -264,9 +264,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return WitherBoss.createAttributes()
          .add(Attributes.MAX_HEALTH, 400.0)
          .add(Attributes.MOVEMENT_SPEED, 0.6)
-         .add(Attributes.FOLLOW_RANGE, 160.0)
+         .add(Attributes.FOLLOW_RANGE, 120.0)
          .add(Attributes.FLYING_SPEED, 0.0)
-         .add(Attributes.ARMOR, 8.0);
+         .add(Attributes.ARMOR, 8.0)
+         .add(Attributes.ATTACK_DAMAGE, 3.5);
    }
 
    @Override
@@ -315,10 +316,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public void setPhase(int phase) {
       if (phase < 0 || phase > MAX_PHASE) return;
 
-      // Preserve consumption overflow. A manually forced evolution still starts at least at
-      // the previous phase's threshold, matching the old Command Block Book testing behaviour.
       int previousPhase = getPhase();
-      int previousConsumed = getConsumedEntities();
       float previousHealth = getHealth();
 
       entityData.set(PHASE, phase);
@@ -334,7 +332,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             entityData.set(headShakeAccessor(head), 0.0F);
          }
       }
-      entityData.set(CONSUMED, Math.max(previousConsumed, getConsumptionAmountForPhase(phase - 1)));
+      entityData.set(CONSUMED, getConsumptionAmountForPhase(phase - 1));
 
       AttributeInstance maxHealth = getAttribute(Attributes.MAX_HEALTH);
       if (maxHealth != null) {
@@ -353,7 +351,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public boolean evolve() {
       if (getPhase() >= MAX_PHASE) return false;
       setPhase(getPhase() + 1);
-      stormSound(WitherStormModSoundEvents.WITHER_STORM_EVOLVES.get(), 4.0F, 10.0F);
+      if (getPhase() == 4) {
+         stormSound(WitherStormModSoundEvents.WITHER_STORM_EVOLVES.get(), 4.0F, 10.0F);
+      }
       return true;
    }
 
@@ -412,6 +412,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          if (tickCount % 5 == 0) {
             updateHeadTargets();
          }
+         if (tickCount % 100 == 0) {
+            LivingEntity hunted = ultimateTargetManager.getUltimateTarget();
+            com.mojang.logging.LogUtils.getLogger().info("[StormDebug] phase={} invul={} heads={} / {} / {} hunted={} distance={}",
+               getPhase(), getInvulnerableTicks(), getHeadTarget(0), getHeadTarget(1), getHeadTarget(2),
+               hunted, hunted == null ? -1.0F : distanceTo(hunted));
+         }
          for (int head = 0; head < 3; head++) {
             if (tractorBeamActive(head) && tickCount >= nextBeamClusterPickup[head]) {
                nextBeamClusterPickup[head] = tickCount + getBeamClusterPickupInterval();
@@ -429,7 +435,20 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          float wantPitch = 0.0F;
          boolean open = false;
          LivingEntity target = getHeadTarget(i);
-         if (target != null && target.isAlive()) {
+         if (target == null || !target.isAlive()) {
+            // Original LookRandomly goal: idle heads pick a point 30 blocks out, below and ahead, and hold it.
+            if (idleLookPos[i] == null || tickCount >= idleLookUntil[i]) {
+               double down = Math.toRadians(Mth.clamp(-random.nextInt(180), -140, -30));
+               double around = Math.toRadians(Mth.wrapDegrees(yBodyRot) + 90.0F + Mth.clamp(random.nextInt(360) - 180, -80, 80));
+               idleLookPos[i] = new Vec3(Math.cos(around) * 30.0, Math.sin(down) * 30.0, Math.sin(around) * 30.0);
+               int hold = getPhase() < 4 || isHeadInjured(i) ? 20 : 120;
+               idleLookUntil[i] = tickCount + 2 * (hold + random.nextInt(20));
+            }
+            Vec3 look = idleLookPos[i];
+            wantYaw = (float) (Mth.atan2(look.z, look.x) * (180.0 / Math.PI)) - 90.0F;
+            wantPitch = (float) -(Mth.atan2(look.y, Math.sqrt(look.x * look.x + look.z * look.z)) * (180.0 / Math.PI));
+         } else {
+            idleLookPos[i] = null;
             Vec3 from = getHeadPos(i);
             Vec3 to = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0).subtract(from);
             wantYaw = (float) (Mth.atan2(to.z, to.x) * (180.0 / Math.PI)) - 90.0F;
@@ -676,6 +695,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private boolean isPullTarget(LivingEntity entity) {
       if (entity == this || !entity.isAlive()) return false;
       if (entity instanceof Player player) {
+         if (player.isUsingItem() && player.getUseItem().getItem() instanceof net.minecraft.world.item.ShieldItem) return false;
          return !player.isCreative() && !player.isSpectator() && !player.getAbilities().invulnerable;
       }
       // Every other living creature is eligible, including Withered/Sickened mobs and
@@ -688,6 +708,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
     * This follows the original per-head TargetingGoal pattern rather than assigning the same
     * globally sorted list to the three heads.
     */
+   private int handledHurtTimestamp;
+   private final Vec3[] idleLookPos = new Vec3[3];
+   private final int[] idleLookUntil = new int[3];
+
    private void updateHeadTargets() {
       double range = getAttributeValue(Attributes.FOLLOW_RANGE);
       // The original HUNCHBACK_FOLLOW_RANGE is 40 blocks before phase 4.
@@ -705,14 +729,15 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       for (int head = 0; head < 3; head++) {
          LivingEntity current = getHeadTarget(head);
          if (current != null) {
-            boolean withinFollowRange = getHeadPos(head).distanceToSqr(absorptionTargetCenter(current)) <= range * range;
+            double keep = getAttributeValue(Attributes.FOLLOW_RANGE) + 100.0;
+            boolean withinFollowRange = distanceToSqr(current) <= keep * keep;
             boolean alreadyTaken = isAlreadyTargetedByAnotherHead(head, current);
 
             if (!withinFollowRange || alreadyTaken) {
                current = null;
             } else if (canHeadSee(head, current)) {
                headTargetUnseenTicks[head] = 0;
-            } else if ((headTargetUnseenTicks[head] += 5) > (getPhase() < 4 ? 80 : 20)) {
+            } else if ((headTargetUnseenTicks[head] += 5) > (getPhase() < 4 ? 160 : 40)) {
                current = null;
             }
 
@@ -722,12 +747,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             LivingEntity nearest = null;
             double nearestDistance = Double.MAX_VALUE;
             Vec3 headPosition = getHeadPos(head);
-            double headRangeSqr = range * range;
             for (LivingEntity candidate : candidates) {
                if (!candidate.isAlive() || isAlreadyTargetedByAnotherHead(head, candidate)) continue;
-               if (headPosition.distanceToSqr(absorptionTargetCenter(candidate)) > headRangeSqr) continue;
                if (!canHeadSee(head, candidate)) continue;
                double distance = candidate.position().distanceToSqr(headPosition);
+               // Original: very small creatures are skipped three times in four.
+               if (candidate.getBoundingBox().getSize() <= 0.5 && candidate.getRandom().nextInt(4) > 0) continue;
                if (distance < nearestDistance) {
                   nearestDistance = distance;
                   nearest = candidate;
@@ -736,6 +761,18 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
             current = nearest;
             headTargetUnseenTicks[head] = 0;
+         }
+
+         // Original HurtByTarget goal: a new attacker takes over the main head.
+         if (head == 0 && getLastHurtByMobTimestamp() != handledHurtTimestamp) {
+            handledHurtTimestamp = getLastHurtByMobTimestamp();
+            LivingEntity attacker = getLastHurtByMob();
+            double reach = getAttributeValue(Attributes.FOLLOW_RANGE);
+            if (attacker != null && isHeadTargetEligible(attacker) && canHeadSee(0, attacker)
+                  && distanceToSqr(attacker) <= reach * reach) {
+               current = attacker;
+               headTargetUnseenTicks[0] = 0;
+            }
          }
 
          entityData.set(headTargetAccessor(head), current == null ? -1 : current.getId());
@@ -850,7 +887,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          SoundSource.HOSTILE, 10.0F, 1.0F);
 
       if (target instanceof Player player) {
-         boolean damaged = player.hurt(WitherStormModDamageTypes.witherStormAttack(this), 30.0F);
+         float damage = getPhase() <= 3 ? (float) getAttributeValue(Attributes.ATTACK_DAMAGE) : 30.0F;
+         boolean damaged = player.hurt(WitherStormModDamageTypes.witherStormAttack(this), damage);
          if (damaged && !player.isAlive()) {
             addConsumed(1);
          }
@@ -871,6 +909,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
 
    private void tractorBeams() {
+      if (getPhase() <= 3) {
+         hunchTractorBeams();
+         return;
+      }
       Set<Integer> handledTargets = new HashSet<>();
       for (int head = 0; head < 3; head++) {
          LivingEntity target = getHeadTarget(head);
@@ -904,6 +946,56 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          if (mouthBox.intersects(target.getBoundingBox())) {
             performHeadBite(head, target, 10);
          }
+      }
+   }
+
+   /** Phases 0-3 pulling, following the original: each head's target, then anything else in its beam. */
+   private void hunchTractorBeams() {
+      Set<Integer> pulled = new HashSet<>();
+      for (int head = 0; head < 3; head++) {
+         LivingEntity target = getHeadTarget(head);
+         if (tractorBeamActive(head) && target != null && target.isAlive() && pulled.add(target.getId())) {
+            // Original config default tractorPullSpeedModifier = 0.2.
+            pullIn(head, target, 0.2);
+         }
+      }
+      for (int head = 0; head < 3; head++) {
+         if (!tractorBeamActive(head)) continue;
+         Vec3 headPos = getHeadPos(head);
+         for (LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(100.0))) {
+            if (living == this || living instanceof WitherBoss || living instanceof WitherSickened
+                  || !living.isAlive() || !canAttack(living) || pulled.contains(living.getId())) continue;
+            double distance = living.position().distanceTo(headPos);
+            double offBeam = living.position().distanceTo(closestBeamPoint(head, living.position(), 0.0));
+            if (offBeam > 4.0 * ((distance + 30.0) * 0.014)) continue;
+            if (level().clip(new ClipContext(headPos, living.getEyePosition(), ClipContext.Block.COLLIDER,
+                  ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) continue;
+            pulled.add(living.getId());
+            double speed = living instanceof Player ? 0.2 : 0.2 - 0.05 + new java.util.Random(living.getId()).nextDouble() * 0.1;
+            pullIn(head, living, speed);
+         }
+      }
+   }
+
+   private Vec3 closestBeamPoint(int head, Vec3 target, double offset) {
+      Vec3 headPos = getHeadPos(head);
+      return headPos.add(getHeadViewVector(head).scale(headPos.distanceTo(target) + offset));
+   }
+
+   private void pullIn(int head, LivingEntity target, double speed) {
+      Vec3 headPos = getHeadPos(head);
+      Vec3 goal = target instanceof Player || target.position().distanceTo(headPos) < 25.0
+         ? headPos : closestBeamPoint(head, target.position(), -5.0);
+      double scaled = speed * Mth.clamp(target.position().distanceTo(goal), 0.1, 1.0);
+      Entity moved = target.getVehicle() != null ? target.getVehicle() : target;
+      moved.setDeltaMovement(goal.subtract(target.position()).normalize().scale(scaled));
+      moved.hurtMarked = true;
+      target.fallDistance = 0.0F;
+
+      AABB mouth = new AABB(headPos.x - 2.0, headPos.y - 4.0, headPos.z - 2.0,
+         headPos.x + 2.0, headPos.y + 2.0, headPos.z + 2.0);
+      if (mouth.intersects(target.getBoundingBox())) {
+         performHeadBite(head, target, 1);
       }
    }
 
@@ -1082,7 +1174,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (level().isClientSide || !isAlive() || getInvulnerableTicks() > 0) return;
 
       applyStormFlightMovement();
-      spawnClusters();
+      if (getPhase() <= 3) {
+         HunchClusterSources.tick(this);
+      } else {
+         spawnClusters();
+      }
 
       double radius = absorptionRadius();
       double radiusSqr = radius * radius;
@@ -1109,10 +1205,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                addConsumed(item.getItem().getCount());
                item.discard();
             } else if (entity instanceof BlockClusterEntity cluster) {
-               addConsumed(cluster.getBlockCount());
+               if (cluster.countsAsConsumption()) addConsumed(cluster.getBlockCount());
                cluster.consumeByStorm();
             }
-         } else if (distance > 1.0E-4) {
+         } else if (distance > 1.0E-4 && !(entity instanceof BlockClusterEntity shaking && shaking.isShaking())) {
             double speed = entity instanceof BlockClusterEntity cluster
                ? Math.min(1.0, 0.125 + cluster.tickCount * 0.005)
                : 0.5;
@@ -1121,7 +1217,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          }
       }
 
-      if (getConsumedEntities() >= getConsumptionAmountForPhase(getPhase())) {
+      // Original rule: strictly above the threshold; phases 5 and 7 never advance by consumption.
+      if (getPhase() != 5 && getConsumedEntities() > getConsumptionAmountForPhase(getPhase())) {
          evolve();
       }
    }
@@ -1135,7 +1232,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (!isAlive() || isDeadOrPlayingDead() || getInvulnerableTicks() > 0) return;
 
       boolean giant = getPhase() > 3;
-      Vec3 velocity = getDeltaMovement().multiply(giant ? 1.0 : 0.4, 0.6, giant ? 1.0 : 0.4);
+      Vec3 velocity = getDeltaMovement().multiply(1.0, 0.6, 1.0);
       double flightHeight = giant ? 40.0 : 10.0;
       double ascendSpeed = giant ? 0.005 : 0.02;
 
@@ -1154,7 +1251,17 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                BlockPos samplePos = new BlockPos(sampleX, getBlockY(), sampleZ);
                if (!level().isLoaded(samplePos)) continue;
 
-               int surface = level().getHeight(heightmap, sampleX, sampleZ);
+               int surface;
+               if (giant) {
+                  surface = level().getHeight(heightmap, sampleX, sampleZ);
+               } else {
+                  // Original hunchback rule: scan down from the Storm, so roofs above are ignored.
+                  BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(sampleX, (int) Math.floor(yToStart), sampleZ);
+                  while (cursor.getY() > level().getMinBuildHeight() && level().getBlockState(cursor).isAir()) {
+                     cursor.move(0, -1, 0);
+                  }
+                  surface = cursor.getY();
+               }
                surface = (int) Math.min(surface, yToStart);
                highest = Math.max(highest, surface);
             }
@@ -1172,22 +1279,22 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
       LivingEntity mainTarget = getHeadTarget(0);
       if (!giant) {
-         Vec3 travelTarget = getUltimateTargetPos();
-         if (travelTarget == null && mainTarget != null) {
-            travelTarget = mainTarget.position();
-         }
-
-         if (travelTarget != null) {
-            Vec3 toTarget = new Vec3(travelTarget.x - getX(), 0.0, travelTarget.z - getZ());
-            double distance = toTarget.horizontalDistance();
-            if (distance > 6.0) {
+         // Original: chase the main target beyond 20 blocks, otherwise drift to the distant target.
+         if (mainTarget != null) {
+            Vec3 toTarget = new Vec3(mainTarget.getX() - getX(), 0.0, mainTarget.getZ() - getZ());
+            if (toTarget.horizontalDistance() > 20.0) {
                Vec3 direction = toTarget.normalize();
-               double speed = switch (getPhase()) {
-                  case 0 -> 0.12;
-                  case 1 -> 0.16;
-                  default -> 0.18;
-               };
-               velocity = velocity.add(direction.x * speed, 0.0, direction.z * speed);
+               velocity = velocity.add(direction.x * 0.3 - velocity.x * 0.6, 0.0, direction.z * 0.3 - velocity.z * 0.6);
+            }
+         } else {
+            Vec3 distant = getUltimateTargetPos();
+            if (distant != null) {
+               Vec3 toTarget = new Vec3(distant.x - getX(), 0.0, distant.z - getZ());
+               if (toTarget.lengthSqr() > 12000.0) {
+                  Vec3 direction = toTarget.normalize();
+                  // 0.02 is the original normalFlyingSpeed config default.
+                  velocity = velocity.add(direction.x * 0.02 - velocity.x * 0.6, 0.0, direction.z * 0.02 - velocity.z * 0.6);
+               }
             }
          }
       } else {
