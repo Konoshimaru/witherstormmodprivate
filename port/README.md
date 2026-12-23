@@ -37,6 +37,8 @@ This is a phase tracker, not a claim that the mod is release-ready. The percenta
 - [x] Gradle resource validator for JSON syntax and in-mod blockstate/model references.
 - [x] Restored mining-tool, flower-pot, impermeable-glass, slab/stair/wall, plank/sand, wooden-fence/pressure-plate, item-log and Forge material tags for implemented blocks.
 - [x] Matched tainted vein skylight propagation to its waterlogged fluid state.
+- [x] Matched tainted mushroom soil support to NeoForge plant-sustain rules and vanilla mushroom light requirements.
+- [x] Fixed phlegm inventory clearing for fixed-size `NonNullList` storage and synchronized its custom name in block-entity update tags.
 
 ### Remaining implementation
 - [ ] Finish Withered Phlegm XP accumulation/production and compare its full GUI behavior.
