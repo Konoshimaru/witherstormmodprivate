@@ -25,5 +25,8 @@
   "block.witherstormmod.tainted_cut_sandstone_slab": "Tainted Cut Sandstone Slab",
   "block.witherstormmod.tainted_smooth_sandstone_slab": "Tainted Smooth Sandstone Slab",
   "block.witherstormmod.tainted_smooth_sandstone_stairs": "Tainted Smooth Sandstone Stairs",
-  "block.witherstormmod.tainted_smooth_sandstone_wall": "Tainted Smooth Sandstone Wall"
+  "block.witherstormmod.tainted_smooth_sandstone_wall": "Tainted Smooth Sandstone Wall",
+  "block.witherstormmod.stripped_tainted_log": "Stripped Tainted Log",
+  "block.witherstormmod.stripped_tainted_wood": "Stripped Tainted Wood",
+  "block.witherstormmod.tainted_wood": "Tainted Wood"
 }

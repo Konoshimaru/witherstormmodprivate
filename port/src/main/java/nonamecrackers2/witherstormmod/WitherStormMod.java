@@ -19,5 +19,7 @@ public final class WitherStormMod {
         WitherStormModEnvironmentalItems.ITEMS.register(modEventBus);
         WitherStormModShapeBlocks.BLOCKS.register(modEventBus);
         WitherStormModShapeBlocks.ITEMS.register(modEventBus);
+        WitherStormModWoodBlocks.BLOCKS.register(modEventBus);
+        WitherStormModWoodBlocks.ITEMS.register(modEventBus);
     }
 }

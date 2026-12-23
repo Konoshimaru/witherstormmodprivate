@@ -26,6 +26,9 @@ public final class WitherStormModCreativeTabs {
                 output.accept(WitherStormModShapeBlocks.TAINTED_SMOOTH_SANDSTONE_SLAB_ITEM.get());
                 output.accept(WitherStormModShapeBlocks.TAINTED_SMOOTH_SANDSTONE_STAIRS_ITEM.get());
                 output.accept(WitherStormModShapeBlocks.TAINTED_SMOOTH_SANDSTONE_WALL_ITEM.get());
+                output.accept(WitherStormModWoodBlocks.STRIPPED_TAINTED_LOG_ITEM.get());
+                output.accept(WitherStormModWoodBlocks.STRIPPED_TAINTED_WOOD_ITEM.get());
+                output.accept(WitherStormModWoodBlocks.TAINTED_WOOD_ITEM.get());
  }).build());
  private WitherStormModCreativeTabs(){}
 }
