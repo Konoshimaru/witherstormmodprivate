@@ -7,7 +7,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -22,7 +21,6 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
 
 public class SickenedCow extends Cow implements WitherSickened, Enemy {
    public SickenedCow(EntityType<? extends SickenedCow> type, Level level) {
@@ -45,11 +43,6 @@ public class SickenedCow extends Cow implements WitherSickened, Enemy {
       this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
       this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
       this.targetSelector.addGoal(2, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
-   }
-
-   @Override
-   public MobType getMobType() {
-      return WitherStormModMobTypes.SICKENED;
    }
 
    @Override

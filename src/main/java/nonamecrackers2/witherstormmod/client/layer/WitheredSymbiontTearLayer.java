@@ -30,6 +30,6 @@ public final class WitheredSymbiontTearLayer
       }
       this.getParentModel().renderToBuffer(poseStack,
          buffer.getBuffer(RenderType.entityTranslucent(TEXTURE)),
-         15728880, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, alpha);
+         15728880, OverlayTexture.NO_OVERLAY, net.minecraft.util.FastColor.ARGB32.color((int) (alpha * 255.0F), 255, 255, 255));
    }
 }

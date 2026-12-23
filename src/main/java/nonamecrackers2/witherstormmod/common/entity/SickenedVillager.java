@@ -18,9 +18,4 @@ public class SickenedVillager extends Villager implements WitherSickened {
    public static AttributeSupplier.Builder createSickenedAttributes() {
       return Villager.createAttributes();
    }
-   @Override
-   public net.minecraft.world.entity.MobType getMobType() {
-      return nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes.SICKENED;
-   }
-
 }

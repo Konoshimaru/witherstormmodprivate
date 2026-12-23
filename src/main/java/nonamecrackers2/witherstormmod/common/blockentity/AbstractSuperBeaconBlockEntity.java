@@ -116,6 +116,10 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
       return Mth.lerp(partialTick, this.activateAnimO, this.activateAnim);
    }
 
+   public int getTicks() {
+      return this.ticks;
+   }
+
    public int getBeamHeight() {
       return this.beamHeight;
    }

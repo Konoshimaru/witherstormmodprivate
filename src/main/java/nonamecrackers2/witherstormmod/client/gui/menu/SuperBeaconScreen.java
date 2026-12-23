@@ -121,7 +121,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
 
       Holder<MobEffect> selected = this.getSelectedEffect();
       if (selected != null && this.minecraft != null) {
-         TextureAtlasSprite sprite = this.minecraft.getMobEffectTextures().get(selected.value());
+         TextureAtlasSprite sprite = this.minecraft.getMobEffectTextures().get(selected);
          graphics.blit(35, 42, 0, 54, 54, sprite);
          graphics.drawCenteredString(this.font, this.menu.getSelectedEffectName(), 62, 99, 0xFFFFFF);
       } else {
@@ -157,7 +157,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
                EFFECT_LIST_X + EFFECT_LIST_WIDTH, rowY + EFFECT_ROW_HEIGHT, 0x805A5144);
          }
          if (this.minecraft != null) {
-            TextureAtlasSprite icon = this.minecraft.getMobEffectTextures().get(effects.get(i).value());
+            TextureAtlasSprite icon = this.minecraft.getMobEffectTextures().get(effects.get(i));
             graphics.blit(EFFECT_LIST_X + 2, rowY, 0, 10, 10, icon);
          }
          graphics.drawString(this.font, this.menu.getEffectName(effects.get(i)),

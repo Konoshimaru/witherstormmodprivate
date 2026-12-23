@@ -59,9 +59,4 @@ public class SickenedGoat extends Goat implements WitherSickened, Enemy {
    public Goat getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
       return null;
    }
-   @Override
-   public net.minecraft.world.entity.MobType getMobType() {
-      return nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes.SICKENED;
-   }
-
 }

@@ -136,7 +136,7 @@ public class SickenedEvents {
    public static void onEffect(MobEffectEvent.Applicable event) {
       if (event.getEntity() instanceof WitherSickened
             && (event.getEffectInstance().is(MobEffects.WITHER)
-               || event.getEffectInstance().is(WitherStormModEffects.WITHER_SICKNESS.get()))) {
+               || event.getEffectInstance().is(WitherStormModEffects.WITHER_SICKNESS))) {
          event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
       }
    }

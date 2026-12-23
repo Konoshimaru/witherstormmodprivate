@@ -17,7 +17,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import nonamecrackers2.witherstormmod.common.blockentity.SuperBeaconBlockEntity;
 import nonamecrackers2.witherstormmod.common.blockentity.SuperSupportBeaconBlockEntity;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -162,13 +161,12 @@ public final class SuperBeaconRenderer implements BlockEntityRenderer<SuperBeaco
       poseStack.translate(xOffset, 0.0D, 0.0D);
 
       Matrix4f pose = poseStack.last().pose();
-      Matrix3f normal = poseStack.last().normal();
       consumer.addVertex(pose, 0.0F, 0.0F, zOffset)
          .setColor(red, green, blue, 255)
-         .setNormal(normal, 0.0F, 1.0F, 0.0F);
+         .setNormal(poseStack.last(), 0.0F, 1.0F, 0.0F);
       consumer.addVertex(pose, 0.0F, 0.0F, zOffset + length)
          .setColor(red, green, blue, 255)
-         .setNormal(normal, 0.0F, 1.0F, 0.0F);
+         .setNormal(poseStack.last(), 0.0F, 1.0F, 0.0F);
 
       poseStack.popPose();
    }
