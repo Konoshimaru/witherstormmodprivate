@@ -89,8 +89,11 @@ public class WireBlock extends Block {
             LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (direction == Direction.DOWN) return state;
         if (direction == Direction.UP) return getConnectionState(level, state, pos);
-        BlockState updated = state.setValue(PROPERTY_BY_DIRECTION.get(direction), getConnectingSide(level, pos, direction));
-        return getConnectionState(level, updated, pos);
+        var property = PROPERTY_BY_DIRECTION.get(direction);
+        RedstoneSide side = getConnectingSide(level, pos, direction);
+        if (side.isConnected() == state.getValue(property).isConnected() && !isCross(state))
+            return state.setValue(property, side);
+        return getConnectionState(level, defaultBlockState().setValue(property, side), pos);
     }
 
     private BlockState getConnectionState(BlockGetter level, BlockState state, BlockPos pos) {
@@ -99,8 +102,14 @@ public class WireBlock extends Block {
         if (!wasDot || !isDot(state)) return state;
         boolean noNorthSouth = !state.getValue(NORTH).isConnected() && !state.getValue(SOUTH).isConnected();
         boolean noEastWest = !state.getValue(EAST).isConnected() && !state.getValue(WEST).isConnected();
-        if (noNorthSouth) state = state.setValue(EAST, RedstoneSide.SIDE).setValue(WEST, RedstoneSide.SIDE);
-        if (noEastWest) state = state.setValue(NORTH, RedstoneSide.SIDE).setValue(SOUTH, RedstoneSide.SIDE);
+        if (noNorthSouth) {
+            if (!state.getValue(WEST).isConnected()) state = state.setValue(WEST, RedstoneSide.SIDE);
+            if (!state.getValue(EAST).isConnected()) state = state.setValue(EAST, RedstoneSide.SIDE);
+        }
+        if (noEastWest) {
+            if (!state.getValue(NORTH).isConnected()) state = state.setValue(NORTH, RedstoneSide.SIDE);
+            if (!state.getValue(SOUTH).isConnected()) state = state.setValue(SOUTH, RedstoneSide.SIDE);
+        }
         return state;
     }
 
@@ -190,6 +199,11 @@ public class WireBlock extends Block {
             dropResources(state, level, pos);
             level.removeBlock(pos, false);
         }
+    }
+
+    private static boolean isCross(BlockState state) {
+        return state.getValue(NORTH).isConnected() && state.getValue(EAST).isConnected()
+            && state.getValue(SOUTH).isConnected() && state.getValue(WEST).isConnected();
     }
 
     private static boolean isDot(BlockState state) {
