@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.83 (corrected the 1.21.1 render-layer parent package and renderer/model generic types for the Sickened Iron Golem, Mushroom Cow and Snow Golem; updated the Iron Golem crack overlay to the 1.21.1 model render signature; added an animated CowModel subclass for the Sickened Mushroom Cow decorations; replaced unavailable Phlegm custom-name setter calls with persisted block-entity name storage; and added missing Super Beacon imports. Build and in-game validation pending).
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.84 (fixed the Bowels dimension type's `monster_spawn_light_level` integer-provider encoding after the 1.21.1 registry loader rejected its loot-table-style `minecraft:uniform` wrapper; build and in-game world-creation validation pending).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry
