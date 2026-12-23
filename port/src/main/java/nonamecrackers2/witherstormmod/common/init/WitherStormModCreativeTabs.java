@@ -58,6 +58,8 @@ public final class WitherStormModCreativeTabs {
                 output.accept(WitherStormModUtilityBlocks.TAINTED_PRESSURE_PLATE_ITEM.get());
                 output.accept(WitherStormModSignBlocks.TAINTED_SIGN_ITEM.get());
                 output.accept(WitherStormModSignBlocks.TAINTED_HANGING_SIGN_ITEM.get());
+                output.accept(WitherStormModItems.WITHERED_BONE.get());
+                output.accept(WitherStormModItems.WITHERED_FLESH.get());
  }).build());
  private WitherStormModCreativeTabs(){}
 }

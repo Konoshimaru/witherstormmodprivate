@@ -59,5 +59,7 @@
   "block.witherstormmod.potted_tainted_mushroom": "Potted Tainted Mushroom",
   "block.witherstormmod.tainted_dust": "Tainted Dust",
   "block.witherstormmod.tainted_hanging_sign": "Tainted Hanging Sign",
-  "block.witherstormmod.tainted_wall_hanging_sign": "Tainted Hanging Sign"
+  "block.witherstormmod.tainted_wall_hanging_sign": "Tainted Hanging Sign",
+  "item.witherstormmod.withered_bone": "Withered Bone",
+  "item.witherstormmod.withered_flesh": "Withered Flesh"
 }
