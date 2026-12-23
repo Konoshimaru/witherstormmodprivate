@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.64 (added the original 16-slot hopper-fed main beacon inventory, datapack-loaded unordered item-crafting recipes for nine non-combat materials/utilities, persisted the inventory and the original 80-tick beacon power-up sequence. Added the server-authoritative power-up control to the beacon menu. Entity resummoning recipes, including Wither Storm resummoning, remain unimplemented. Build and in-game tests pending).
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.65 (corrected the client menu fallback to allocate all six synced values used by the power-up timer and removed redundant imports from the new beacon recipe loader. The v0.0.64 inventory, recipes and power-up work is unchanged. Build and in-game tests pending).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry

@@ -42,7 +42,7 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
 
    private static ContainerData createData(AbstractSuperBeaconBlockEntity beacon) {
       if (beacon == null) {
-         return new SimpleContainerData(5);
+         return new SimpleContainerData(6);
       }
       return new ContainerData() {
          @Override
