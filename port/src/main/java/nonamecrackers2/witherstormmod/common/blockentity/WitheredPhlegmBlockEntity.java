@@ -2,7 +2,6 @@ package nonamecrackers2.witherstormmod.common.blockentity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -41,9 +40,9 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     }
     @Override public boolean stillValid(Player player) { return !isRemoved() && player.distanceToSqr(worldPosition.getX()+0.5, worldPosition.getY()+0.5, worldPosition.getZ()+0.5) <= 64.0; }
     @Override public void clearContent() { items.clear(); setChanged(); }
-    @Override protected void saveAdditional(CompoundTag tag, RegistryAccess registries) {
-        super.saveAdditional(tag, registries);
-        ContainerHelper.saveAllItems(tag, items, registries);
+    @Override protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        ContainerHelper.saveAllItems(tag, items);
     }
     @Override public void load(CompoundTag tag) {
         super.load(tag);
