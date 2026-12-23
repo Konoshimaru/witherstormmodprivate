@@ -9,7 +9,6 @@ import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredPhleg
 import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredBeaconMenu;
 import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredSupportBeaconMenu;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.SimpleContainer;
 import java.util.function.Supplier;
 
 public final class WitherStormModMenuTypes {
@@ -23,7 +22,7 @@ public final class WitherStormModMenuTypes {
             if (blockEntity instanceof nonamecrackers2.witherstormmod.common.blockentity.WitheredBeaconBlockEntity beacon) {
                 return new WitheredBeaconMenu(id, inventory, beacon, beacon.getMenuData());
             }
-            return new WitheredBeaconMenu(id, inventory, new SimpleContainer(16), new net.minecraft.world.inventory.SimpleContainerData(3));
+            return new WitheredBeaconMenu(id, inventory);
         }));
     public static final Supplier<MenuType<WitheredSupportBeaconMenu>> SUPER_SUPPORT_BEACON =
         TYPES.register("super_support_beacon", () -> IForgeMenuType.create((id, inventory, data) -> {
