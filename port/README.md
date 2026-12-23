@@ -38,6 +38,8 @@ This is a phase tracker, not a claim that the mod is release-ready. The percenta
 - [x] Restored mining-tool, flower-pot, impermeable-glass, slab/stair/wall, plank/sand, wooden-fence/pressure-plate, item-log and Forge material tags for implemented blocks.
 - [x] Matched tainted vein skylight propagation to its waterlogged fluid state.
 - [x] Matched tainted mushroom soil support to NeoForge plant-sustain rules and vanilla mushroom light requirements.
+- [x] Added the Bowels dimension type, flat dimension baseline and biome data using the 1.20.1 biome schema.
+- [x] Restored the tainted-block, tainted-log and decorative-statue tag families for implemented content.
 - [x] Fixed phlegm inventory clearing for fixed-size `NonNullList` storage and synchronized its custom name in block-entity update tags.
 
 ### Remaining implementation
@@ -45,7 +47,7 @@ This is a phase tracker, not a claim that the mod is release-ready. The percenta
 - [ ] Complete exact tainted dust connections/particles and validate custom block behavior.
 - [ ] Add the carved-pumpkin sickened golem behavior after the supported entity foundation exists.
 - [ ] Implement remaining non-combat entities, attributes, spawn rules, effects and utility systems.
-- [ ] Implement Bowels dimension entry/exit, world generation, features and structures.
+- [ ] Finish Bowels dimension presentation/effects, entry/exit travel, structures, features and full reference world generation. The current dimension data is a flat hardened-flesh baseline only.
 - [ ] Implement the Withered Beacon block/entity, menu, screen, recipes and supporting serializers.
 - [ ] Add remaining non-combat block entities, recipe serializers, packets and client renderers/screens.
 - [ ] Compare every registered block's properties, states, drops, sounds, models and recipes against the reference.
