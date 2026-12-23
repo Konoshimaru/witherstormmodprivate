@@ -9,6 +9,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -33,7 +38,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-public class WitheredBeaconBlockEntity extends BlockEntity implements Container, MenuProvider {
+public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
  public static final int INVENTORY_SIZE=16;
  public static final int EFFECT_RADIUS=128;
  private static final TagKey<Block> BEACON_BASE=TagKey.create(Registries.BLOCK,new ResourceLocation(WitherStormMod.MODID,"withered_beacon_base"));
@@ -102,6 +107,9 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements Container,
  }
  public ItemStack takeLastItem(){for(int i=items.size()-1;i>=0;i--)if(!items.get(i).isEmpty()){ItemStack out=ContainerHelper.removeItem(items,i,1);setChanged();return out;}return ItemStack.EMPTY;}
  @Override public int getContainerSize(){return INVENTORY_SIZE;}
+ @Override public int[] getSlotsForFace(Direction side){int[] slots=new int[INVENTORY_SIZE];for(int i=0;i<INVENTORY_SIZE;i++)slots[i]=i;return slots;}
+ @Override public boolean canPlaceItemThroughFace(int slot,ItemStack stack,Direction side){return side!=Direction.DOWN&&slot>=0&&slot<INVENTORY_SIZE;}
+ @Override public boolean canTakeItemThroughFace(int slot,ItemStack stack,Direction side){return false;}
  @Override public boolean isEmpty(){return items.stream().allMatch(ItemStack::isEmpty);}
  @Override public ItemStack getItem(int slot){return items.get(slot);}
  @Override public ItemStack removeItem(int slot,int amount){ItemStack out=ContainerHelper.removeItem(items,slot,amount);if(!out.isEmpty())setChanged();return out;}
@@ -110,6 +118,8 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements Container,
  @Override public void clearContent(){for(int i=0;i<items.size();i++)items.set(i,ItemStack.EMPTY);setChanged();}
  @Override public boolean stillValid(Player player){return !isRemoved()&&player.distanceToSqr(worldPosition.getX()+.5D,worldPosition.getY()+.5D,worldPosition.getZ()+.5D)<=64.0D;}
  @Override public void setChanged(){super.setChanged();if(level!=null&&!level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),3);}
+ @Override public Packet<ClientGamePacketListener> getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
+ @Override public CompoundTag getUpdateTag(){CompoundTag tag=new CompoundTag();saveAdditional(tag);return tag;}
  @Override protected void saveAdditional(CompoundTag tag){super.saveAdditional(tag);ContainerHelper.saveAllItems(tag,items);tag.putInt("BeaconLevel",beaconLevel);tag.putInt("BeaconTicks",ticks);ResourceLocation id=BuiltInRegistries.MOB_EFFECT.getKey(selectedEffect);if(id!=null)tag.putString("SelectedEffect",id.toString());}
  @Override public void load(CompoundTag tag){super.load(tag);ContainerHelper.loadAllItems(tag,items);beaconLevel=Math.max(0,Math.min(4,tag.getInt("BeaconLevel")));ticks=Math.max(0,tag.getInt("BeaconTicks"));ResourceLocation id=ResourceLocation.tryParse(tag.getString("SelectedEffect"));if(id!=null){MobEffect effect=BuiltInRegistries.MOB_EFFECT.get(id);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}}
 }
