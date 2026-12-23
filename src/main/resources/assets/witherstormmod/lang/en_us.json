@@ -799,5 +799,7 @@
   "block.witherstormmod.tainted_wall_hanging_sign": "Tainted Wall Hanging Sign",
   "item.witherstormmod.tainted_hanging_sign": "Tainted Hanging Sign",
   "item.witherstormmod.sickened_goat_spawn_egg": "Sickened Goat Spawn Egg",
-  "item.witherstormmod.tainted_sign": "Tainted Sign"
+  "item.witherstormmod.tainted_sign": "Tainted Sign",
+  "description.withered_phlegm.withdraw_xp": "Sneak + right-click to withdraw stored XP.",
+  "message.witherstormmod.phlegm_xp_withdrawn": "Withdrew %s XP."
 }

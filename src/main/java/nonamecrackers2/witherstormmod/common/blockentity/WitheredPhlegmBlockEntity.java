@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -35,22 +36,33 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
       NonNullList.withSize(CONTAINER_SIZE, net.minecraft.world.item.ItemStack.EMPTY);
    private int storedExperience;
 
+   // Container data values are sent as 16-bit integers. Split the XP total so
+   // the complete non-negative 32-bit amount survives menu synchronization.
    private final ContainerData dataAccess = new ContainerData() {
       @Override
       public void set(int slot, int value) {
+         int low = WitheredPhlegmBlockEntity.this.storedExperience & 0xFFFF;
+         int high = (WitheredPhlegmBlockEntity.this.storedExperience >>> 16) & 0xFFFF;
          if (slot == 0) {
-            WitheredPhlegmBlockEntity.this.storedExperience = Math.max(0, value);
+            low = value & 0xFFFF;
+         } else if (slot == 1) {
+            high = value & 0xFFFF;
          }
+         WitheredPhlegmBlockEntity.this.storedExperience = (high << 16) | low;
       }
 
       @Override
       public int getCount() {
-         return 1;
+         return 2;
       }
 
       @Override
       public int get(int slot) {
-         return slot == 0 ? WitheredPhlegmBlockEntity.this.storedExperience : 0;
+         return switch (slot) {
+            case 0 -> WitheredPhlegmBlockEntity.this.storedExperience & 0xFFFF;
+            case 1 -> (WitheredPhlegmBlockEntity.this.storedExperience >>> 16) & 0xFFFF;
+            default -> 0;
+         };
       }
    };
 
@@ -165,6 +177,22 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
       this.setChanged();
    }
 
+   public void addStoredXp(int experience) {
+      if (experience <= 0) {
+         return;
+      }
+      long total = (long)this.storedExperience + experience;
+      this.setStoredXp((int)Math.min(Integer.MAX_VALUE, total));
+   }
+
+   public int takeStoredXp() {
+      int amount = this.storedExperience;
+      if (amount > 0) {
+         this.setStoredXp(0);
+      }
+      return amount;
+   }
+
    public void recheckOpeners() {
       if (!this.isRemoved() && this.level != null) {
          this.openersCounter.recheckOpeners(this.level, this.getBlockPos(), this.getBlockState());
@@ -172,35 +200,69 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
    }
 
    public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredPhlegmBlockEntity entity) {
-      if (state.getValue(WitheredPhlegmBlock.POWERED) || entity.isInventoryFull()) {
+      if (state.getValue(WitheredPhlegmBlock.POWERED)) {
          return;
       }
 
       AABB containerBounds = new AABB(pos);
       Vec3 center = Vec3.atCenterOf(pos);
 
-      for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, containerBounds.inflate(ITEM_PULL_RADIUS))) {
-         if (!item.isAlive() || item.getItem().isEmpty()) {
+      // Item collection is independent of XP collection: a full inventory should
+      // not prevent the block from absorbing experience orbs.
+      if (!entity.isInventoryFull()) {
+         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, containerBounds.inflate(ITEM_PULL_RADIUS))) {
+            if (!item.isAlive() || item.getItem().isEmpty()) {
+               continue;
+            }
+
+            Vec3 offset = center.subtract(item.position());
+            double distance = offset.length();
+            if (distance > ITEM_PULL_RADIUS) {
+               continue;
+            }
+
+            Vec3 pull = offset.normalize().scale(Math.max(1.0D - distance / ITEM_PULL_RADIUS, 0.1D));
+            Vec3 movement = item.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
+               .add(pull.multiply(1.0D, 0.2D, 1.0D));
+            item.setDeltaMovement(movement);
+            ((ServerChunkCache) level.getChunkSource()).broadcast(item, new ClientboundSetEntityMotionPacket(item));
+
+            if (item.getBoundingBox().intersects(containerBounds.inflate(0.5D))
+                  && HopperBlockEntity.addItem(entity, item)) {
+               level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1.0F, 1.0F);
+               if (entity.isInventoryFull()) {
+                  break;
+               }
+            }
+         }
+      }
+
+      // Pull XP orbs into the block and store their value as persistent XP.
+      for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class,
+            containerBounds.inflate(ITEM_PULL_RADIUS))) {
+         if (!orb.isAlive() || orb.getValue() <= 0
+               || (long)entity.getStoredXp() + orb.getValue() > Integer.MAX_VALUE) {
             continue;
          }
 
-         Vec3 offset = center.subtract(item.position());
+         Vec3 offset = center.subtract(orb.position());
          double distance = offset.length();
          if (distance > ITEM_PULL_RADIUS) {
             continue;
          }
 
          Vec3 pull = offset.normalize().scale(Math.max(1.0D - distance / ITEM_PULL_RADIUS, 0.1D));
-         Vec3 movement = item.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
+         Vec3 movement = orb.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
             .add(pull.multiply(1.0D, 0.2D, 1.0D));
-         item.setDeltaMovement(movement);
-         ((ServerChunkCache) level.getChunkSource()).broadcast(item, new ClientboundSetEntityMotionPacket(item));
+         orb.setDeltaMovement(movement);
+         ((ServerChunkCache) level.getChunkSource()).broadcast(orb, new ClientboundSetEntityMotionPacket(orb));
 
-         if (item.getBoundingBox().intersects(containerBounds.inflate(0.5D))
-               && HopperBlockEntity.addItem(entity, item)) {
-            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1.0F, 1.0F);
-            if (entity.isInventoryFull()) {
-               break;
+         if (orb.getBoundingBox().intersects(containerBounds.inflate(0.5D))) {
+            int value = orb.getValue();
+            if (value > 0 && (long)entity.getStoredXp() + value <= Integer.MAX_VALUE) {
+               entity.addStoredXp(value);
+               orb.discard();
+               level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.5F, 1.0F);
             }
          }
       }

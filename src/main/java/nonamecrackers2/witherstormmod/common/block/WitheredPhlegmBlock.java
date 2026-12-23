@@ -71,6 +71,15 @@ public class WitheredPhlegmBlock extends BaseEntityBlock {
          return InteractionResult.SUCCESS;
       }
       if (level.getBlockEntity(pos) instanceof WitheredPhlegmBlockEntity phlegm) {
+         if (player.isShiftKeyDown()) {
+            int storedXp = phlegm.takeStoredXp();
+            if (storedXp > 0) {
+               player.giveExperiencePoints(storedXp);
+               player.displayClientMessage(
+                  Component.translatable("message.witherstormmod.phlegm_xp_withdrawn", storedXp), true);
+               return InteractionResult.CONSUME;
+            }
+         }
          player.openMenu(phlegm);
       }
       return InteractionResult.CONSUME;
@@ -120,6 +129,8 @@ public class WitheredPhlegmBlock extends BaseEntityBlock {
    public void appendHoverText(ItemStack stack, Item.TooltipContext context,
          List<Component> tooltip, TooltipFlag flag) {
       tooltip.add(Component.translatable("description.withered_phlegm.use")
+         .withStyle(ChatFormatting.DARK_GRAY));
+      tooltip.add(Component.translatable("description.withered_phlegm.withdraw_xp")
          .withStyle(ChatFormatting.DARK_GRAY));
    }
 
