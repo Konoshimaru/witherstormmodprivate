@@ -36,6 +36,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import nonamecrackers2.witherstormmod.client.gui.menu.WitheredPhlegmScreen;
+import nonamecrackers2.witherstormmod.client.gui.menu.SuperBeaconScreen;
 import nonamecrackers2.witherstormmod.client.particle.PhlegmBlockParticle;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModMenuTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
@@ -119,6 +120,7 @@ public class ClientEvents {
    @SubscribeEvent
    public static void registerMenuScreens(RegisterMenuScreensEvent event) {
       event.register(WitherStormModMenuTypes.WITHERED_PHLEGM.get(), WitheredPhlegmScreen::new);
+      event.register(WitherStormModMenuTypes.SUPER_BEACON.get(), SuperBeaconScreen::new);
    }
 
    @SubscribeEvent

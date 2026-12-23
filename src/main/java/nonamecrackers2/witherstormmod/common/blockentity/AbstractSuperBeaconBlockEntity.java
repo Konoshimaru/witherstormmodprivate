@@ -10,11 +10,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import nonamecrackers2.witherstormmod.common.blockentity.inventory.SuperBeaconMenu;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 
-public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity {
+public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity implements MenuProvider {
    protected int ticks;
    protected int beaconLevel;
    protected boolean isActive;
@@ -94,6 +100,16 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity {
    @Override
    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
       return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+   }
+
+   @Override
+   public Component getDisplayName() {
+      return Component.translatable("container.witherstormmod.super_beacon");
+   }
+
+   @Override
+   public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+      return new SuperBeaconMenu(id, inventory, this);
    }
 
    protected void saveBeaconData(CompoundTag tag) {

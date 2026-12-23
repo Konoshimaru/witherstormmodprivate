@@ -56,8 +56,8 @@ public class SuperSupportBeaconBlock extends AbstractSuperBeaconBlock {
    @Override
    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
          Player player, BlockHitResult hit) {
-      if (!level.isClientSide && level.getBlockEntity(pos) instanceof SuperSupportBeaconBlockEntity beacon && beacon.isActive()) {
-         beacon.cycleEffect();
+      if (!level.isClientSide && level.getBlockEntity(pos) instanceof SuperSupportBeaconBlockEntity beacon) {
+         player.openMenu(beacon);
       }
       return InteractionResult.sidedSuccess(level.isClientSide);
    }
