@@ -31,6 +31,7 @@ import net.minecraft.world.phys.AABB;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
 import nonamecrackers2.witherstormmod.common.tags.WitherStormModBlockTags;
 import nonamecrackers2.witherstormmod.common.recipe.BeaconItemCraftingReloadListener;
+import nonamecrackers2.witherstormmod.common.util.AdvancementHelper;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
 import net.minecraft.core.particles.ParticleTypes;
 
@@ -147,6 +148,12 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
          mob.moveTo(center.x, center.y + 1.0D, center.z,
             serverLevel.getRandom().nextFloat() * 360.0F, 0.0F);
          if (serverLevel.addFreshEntity(mob)) {
+            ResourceLocation summonedId = BuiltInRegistries.ENTITY_TYPE.getKey(this.resummoningEntity);
+            if (summonedId != null && summonedId.getNamespace().equals("witherstormmod")
+                  && summonedId.getPath().startsWith("sickened_")) {
+               AdvancementHelper.awardNearby(serverLevel, this.getBlockPos(), 48.0D,
+                  "main/summon_mob_withered_beacon", "summoned_mob");
+            }
             this.clearContent();
             serverLevel.sendParticles(ParticleTypes.POOF,
                center.x, center.y + 1.0D, center.z, 24, 0.6D, 0.8D, 0.6D, 0.06D);
@@ -180,6 +187,10 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
          if (this.level.getBlockEntity(supportPos) instanceof SuperSupportBeaconBlockEntity support) {
             support.startPowerUpAnimationFromMain();
          }
+      }
+      if (this.level instanceof ServerLevel serverLevel) {
+         AdvancementHelper.awardNearby(serverLevel, this.getBlockPos(), 48.0D,
+            "main/activate_super_beacon", "activate_super_beacon");
       }
       return true;
    }

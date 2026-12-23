@@ -1,5 +1,8 @@
 package nonamecrackers2.witherstormmod.common;
 
+import java.util.UUID;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -16,6 +19,7 @@ import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import nonamecrackers2.witherstormmod.common.entity.WitherSickened;
+import nonamecrackers2.witherstormmod.common.util.AdvancementHelper;
 import nonamecrackers2.witherstormmod.common.world.tainting.MobConversionReloadListener;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
@@ -25,6 +29,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 public class SickenedEvents {
    private static final String TIMER = "witherstormmod_cure_time";
    private static final String ORIGINAL_TYPE = "witherstormmod_original_entity_type";
+   private static final String CURE_OWNER = "witherstormmod_cure_owner";
 
    @SuppressWarnings("unchecked")
    private static EntityType<? extends Mob> sickenedOf(EntityType<?> type) {
@@ -136,6 +141,7 @@ public class SickenedEvents {
       if (!mob.level().isClientSide && !mob.getPersistentData().contains(TIMER)) {
          int time = mob.getRandom().nextInt(2401) + 3600;
          mob.getPersistentData().putInt(TIMER, time);
+         mob.getPersistentData().putUUID(CURE_OWNER, event.getEntity().getUUID());
          mob.setPersistenceRequired();
          mob.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, time, 0));
          mob.playSound(SoundEvents.ZOMBIE_VILLAGER_CURE);
@@ -157,8 +163,16 @@ public class SickenedEvents {
       if (time > 0) return;
       EntityType<? extends Mob> type = originalOf(mob);
       if (type == null) return;
+      UUID cureOwner = mob.getPersistentData().hasUUID(CURE_OWNER)
+         ? mob.getPersistentData().getUUID(CURE_OWNER) : null;
       Mob cured = mob.convertTo(type, true);
       if (cured != null) {
+         if (cureOwner != null && mob.level() instanceof ServerLevel serverLevel) {
+            ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(cureOwner);
+            if (player != null) {
+               AdvancementHelper.award(player, "main/cured_sickened_mob", "cured_sickened_mob");
+            }
+         }
          cured.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
          cured.playSound(WitherStormModSoundEvents.MOB_CURED.get());
       }

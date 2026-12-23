@@ -1,0 +1,29 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {
+      "item": "witherstormmod:super_beacon"
+    },
+    "title": {
+      "translate": "advancements.witherstormmod.main.activate_super_beacon.title"
+    },
+    "description": {
+      "translate": "advancements.witherstormmod.main.activate_super_beacon.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "activate_super_beacon": {
+      "trigger": "minecraft:impossible",
+      "conditions": {}
+    }
+  },
+  "requirements": [
+    [
+      "activate_super_beacon"
+    ]
+  ]
+}
