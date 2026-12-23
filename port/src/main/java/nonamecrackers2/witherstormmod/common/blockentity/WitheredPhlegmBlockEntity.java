@@ -66,9 +66,13 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
         if (state.getValue(WitheredPhlegmBlock.POWERED))
             return;
 
-        // Item suction stops only when all 25 slots are occupied.
+        // Match the source collector: scan an 8-block inflated box around the
+        // block's unit AABB, then absorb items whose bounds reach the inner box.
         if (entity.isFull())
             return;
+        AABB inner = new AABB(pos, pos.offset(1, 1, 1));
+        AABB attractionArea = inner.inflate(8.0D);
+        Vec3 center = Vec3.atCenterOf(pos);
         List<ItemEntity> nearby = level.getEntitiesOfClass(ItemEntity.class, attractionArea);
         for (ItemEntity item : nearby) {
             if (!item.isAlive() || item.getItem().isEmpty())
