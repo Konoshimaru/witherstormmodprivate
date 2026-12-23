@@ -22,8 +22,8 @@ import nonamecrackers2.witherstormmod.WitherStormMod;
 public final class WitherStormModWoodenUtilityBlocks {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(BuiltInRegistries.BLOCK, WitherStormMod.MODID);
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, WitherStormMod.MODID);
-    public static final BlockSetType TAINTED_SET = new BlockSetType("tainted");
-    public static final WoodType TAINTED_WOOD = new WoodType("tainted", TAINTED_SET);
+    public static final BlockSetType TAINTED_SET = BlockSetType.register(new BlockSetType("tainted"));
+    public static final WoodType TAINTED_WOOD = WoodType.register(new WoodType("tainted", TAINTED_SET));
 
     public static final Supplier<Block> TAINTED_DOOR = register("tainted_door", () -> new DoorBlock(woodProperties(), TAINTED_SET));
     public static final Supplier<Block> TAINTED_TRAPDOOR = register("tainted_trapdoor", () -> new TrapDoorBlock(woodProperties(), TAINTED_SET));
