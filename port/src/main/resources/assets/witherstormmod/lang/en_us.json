@@ -71,6 +71,7 @@
   "dimension.witherstormmod.bowels": "The Bowels",
   "biome.witherstormmod.bowels": "Bowels",
   "container.witherstormmod.withered_beacon": "Withered Beacon",
+  "stat.witherstormmod.interact_with_super_beacon": "Interactions with Withered Beacons",
   "block.witherstormmod.super_beacon": "Withered Beacon",
   "block.witherstormmod.super_support_beacon": "Withered Support Beacon",
   "container.witherstormmod.withered_support_beacon": "Withered Support Beacon",

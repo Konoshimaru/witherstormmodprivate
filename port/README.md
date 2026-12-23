@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 47%**  
-`[█████████░░░░░░░░░]` 47% — approximate source-port coverage, not a build or runtime pass.
+**Estimated implementation progress: 48%**  
+`[█████████░░░░░░░░░]` 48% — approximate source-port coverage, not a build or runtime pass.
 
 No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -43,7 +43,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Restored main Beacon interaction semantics (normal empty-hand click removes one stored item; sneak-click opens the slotless effect-selection UI), its custom interact statistic, custom item-name transfer on placement, and persistent custom names for both Beacon types.
 - Restored the Support Beacon's stepped pedestal collision shape and custom-name transfer.
 - Added a dedicated Beacon item-recipe matcher/serializer and activated-Beacon crafting for tainted dust, withered bone, withered flesh and tainted torches; recipe matching now runs on the original per-tick cadence.
-- Added Withered Beacon and Support Beacon client renderers. Support Beacon renders an activation-interpolated colored directional connection beam to its linked main Beacon. Main Beacon tracks the source activation interpolation and accelerating beam-height progression, with a three-axis crystal, fixed 16-slot orbit positions, and colour-coded dashed Support Beacon sector boundaries.
+- Added Withered Beacon and Support Beacon client renderers. Support Beacon renders an activation-interpolated colored directional connection beam to its linked main Beacon. Main/support effect-sector angles and main-beacon vertical effect coverage now match the reference coordinate math. Main Beacon tracks the source activation interpolation and accelerating beam-height progression, with a three-axis crystal, fixed 16-slot orbit positions, and colour-coded dashed Support Beacon sector boundaries.
 
 ## Remaining implementation
 - [x] Match the Withered Beacon's activation interpolation, accelerating beam-height progression, three-axis crystal rotation/scale, fixed per-slot orbit spacing and colour-coded Support Beacon sector-boundary dashes; synchronize the connected-support map to clients.
@@ -53,9 +53,11 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - [x] Add Support Beacon activation interpolation, active-state persistence, and accelerating beam-height progression on both logical sides. Resummon-threshold synchronization remains unimplemented.
 - [x] Persist Beacon lock codes and enforce vanilla lock checks before inventory interaction or menu access.
 - [x] Replace the incorrect 16-slot main Beacon GUI with a two-pane, slotless effect-selection flow; restore all eight valid primary effects, candidate selection, select/clear actions and the 200-tick selection cooldown.
+- [x] Restore the main Beacon interaction statistic and register it during mod initialization.
 - [x] Match main Beacon one-item-per-slot insertion and sequential hopper insertion, vanilla item-pickup insertion sound, and the original interact statistic awarded when its menu opens.
 - [x] Keep Phlegm and main Beacon comparator output synchronized immediately when inventory contents change; XP-only updates do not cause unnecessary comparator notifications.
 - [x] Match the reference Phlegm's single-value XP menu synchronization and random-tick opener reconciliation; remove the unreferenced XP-orb suction behavior.
+- [x] Restore the Phlegm collector's exact unit-block inner bounds, 8-block inflated scan area and center vector; fix the menu's convenience constructor to allocate the required single ContainerData value.
 - [ ] Verify the source-defined XP storage/drop lifecycle and compare the complete GUI in-game.
 - [ ] Complete tainted dust connection/particle parity and validate custom block behavior in-game.
 - [ ] Add carved-pumpkin sickened golem behavior after the supported entity foundation exists.
