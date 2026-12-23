@@ -188,11 +188,15 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
             support.startPowerUpAnimationFromMain();
          }
       }
+      return true;
+   }
+
+   @Override
+   protected void onPowerUpClimax() {
       if (this.level instanceof ServerLevel serverLevel) {
-         AdvancementHelper.awardNearby(serverLevel, this.getBlockPos(), 48.0D,
+         AdvancementHelper.awardNearby(serverLevel, this.getBlockPos(), 64.0D,
             "main/activate_super_beacon", "activate_super_beacon");
       }
-      return true;
    }
 
    @Override

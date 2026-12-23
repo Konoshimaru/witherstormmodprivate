@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.71 (restored five safe story achievements: obtain the Amulet, enter Bowels, activate a fully linked beacon, resummon a Sickened mob through the beacon, and cure a Sickened mob with Golden Apple Stew. Custom source triggers are represented by impossible criteria and awarded by the corresponding server-side event hooks; Storm-dependent achievement chains remain excluded. Build and in-game tests pending).
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.72 (moved the safe Super Beacon activation achievement from button press to the original 80-tick animation climax at tick 40. The climax hook is shared with the base beacon animation and occurs once per completed power-up. Safe Sickened mob resummoning remains a 60-tick sequence; the 372-tick continuation is Storm-specific and excluded. Build and in-game tests pending).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry

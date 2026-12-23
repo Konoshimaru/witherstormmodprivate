@@ -46,6 +46,7 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
                WitherStormModSoundEvents.TREMBLE.get(), SoundSource.BLOCKS, 5.0F, 1.0F);
             serverLevel.sendParticles(ParticleTypes.DRAGON_BREATH,
                center.x, center.y, center.z, 200, 1.0D, 1.0D, 1.0D, 0.2D);
+            this.onPowerUpClimax();
          }
          if (this.poweringUpAnimation == 0) {
             this.markUpdated();
@@ -58,6 +59,10 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
    }
 
    protected abstract void applyEffect(ServerLevel level);
+
+   /** Called once on the server when the original 80-tick power-up reaches its climax. */
+   protected void onPowerUpClimax() {
+   }
 
    /** Starts the original 80-tick beacon power-up visual sequence. */
    public boolean startPowerUpSequence() {
