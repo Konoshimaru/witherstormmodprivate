@@ -5,7 +5,7 @@
 
 ## Port progress
 
-`[████████░░░░░░░░░░]` **41%**
+`[████████░░░░░░░░░░]` **42%**
 
 Approximate implementation coverage, not a build-success percentage. A clean Gradle build and in-game smoke test have not yet been verified.
 
@@ -20,7 +20,7 @@ Approximate implementation coverage, not a build-success percentage. A clean Gra
 - [x] Resource JSON/model/tag/recipe validation task
 
 ### Remaining work
-- [ ] Exact Beacon textures, geometry and full GUI parity
+- [ ] Exact Beacon textures, geometry, resummon-threshold behavior and full GUI parity
 - [ ] Full Bowels terrain/biome generation, ambience and safe structures/features
 - [ ] Remaining non-combat entities, effects, attributes, spawn rules and utility systems
 - [ ] Remaining block/entity parity audits and client renderers

@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 41%**  
-`[████████░░░░░░░░░░]` 41% — approximate source-port coverage, not a build or runtime pass.
+**Estimated implementation progress: 42%**  
+`[████████░░░░░░░░░░]` 42% — approximate source-port coverage, not a build or runtime pass.
 
 No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -43,14 +43,14 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Restored main Beacon interaction semantics (normal empty-hand click removes one stored item; sneak-click opens its inventory UI), custom item-name transfer on placement, and persistent custom names for both Beacon types.
 - Restored the Support Beacon's stepped pedestal collision shape and custom-name transfer.
 - Added a dedicated Beacon item-recipe matcher/serializer and activated-Beacon crafting for tainted dust, withered bone, withered flesh and tainted torches.
-- Added Withered Beacon and Support Beacon client renderers. Support Beacon renders a colored directional connection beam to its linked main Beacon. Main Beacon tracks the source activation interpolation and accelerating beam-height progression, with a three-axis crystal, fixed 16-slot orbit positions, and colour-coded dashed Support Beacon sector boundaries.
+- Added Withered Beacon and Support Beacon client renderers. Support Beacon renders an activation-interpolated colored directional connection beam to its linked main Beacon. Main Beacon tracks the source activation interpolation and accelerating beam-height progression, with a three-axis crystal, fixed 16-slot orbit positions, and colour-coded dashed Support Beacon sector boundaries.
 
 ## Remaining implementation
 - [x] Match the Withered Beacon's activation interpolation, accelerating beam-height progression, three-axis crystal rotation/scale, fixed per-slot orbit spacing and colour-coded Support Beacon sector-boundary dashes; synchronize the connected-support map to clients.
 - [ ] Finish exact Withered Beacon crystal texture/geometry and remaining GUI behavior.
 - [x] Enforce Support Beacon effect-selection cooldown on the server and disable the client control while it is active; optimize five-block link scanning and validate the cached link range.
 - [x] Reconcile main/support beacon links reciprocally: main beacons track one support beacon per color within the five-block scan range, and support beacons require the main beacon to register their position.
-- [ ] Finish Support Beacon activation animation, resummon-threshold synchronization and exact connection validation.
+- [x] Add Support Beacon activation interpolation, active-state persistence, and accelerating beam-height progression on both logical sides. Resummon-threshold synchronization remains unimplemented.
 - [ ] Finish Beacon lock-code behavior and item-insertion/removal sound/stat parity.
 - [x] Keep Phlegm and main Beacon comparator output synchronized immediately when inventory contents change; XP-only updates do not cause unnecessary comparator notifications.
 - [x] Match the reference Phlegm's single-value XP menu synchronization and random-tick opener reconciliation; remove the unreferenced XP-orb suction behavior.
