@@ -14,6 +14,7 @@ public class WitheredBeaconScreen extends AbstractContainerScreen<WitheredBeacon
     private final Button[] effectButtons = new Button[8];
     private Button selectButton;
     private Button clearButton;
+    private Button areaButton;
     private MobEffect candidate;
 
     public WitheredBeaconScreen(WitheredBeaconMenu menu, Inventory inventory, Component title) {
@@ -38,7 +39,7 @@ public class WitheredBeaconScreen extends AbstractContainerScreen<WitheredBeacon
             .bounds(leftPos + 116, topPos + 128, 48, 20).build());
         clearButton = addRenderableWidget(Button.builder(Component.translatable("gui.witherstormmod.beacon.clear_effect"),
             button -> sendButton(16)).bounds(leftPos + 10, topPos + 128, 48, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.witherstormmod.beacon.working_area"),
+        areaButton = addRenderableWidget(Button.builder(areaLabel(),
             button -> sendButton(17)).bounds(leftPos + 168, topPos + 128, 52, 20).build());
     }
 
@@ -46,6 +47,11 @@ public class WitheredBeaconScreen extends AbstractContainerScreen<WitheredBeacon
         MobEffect[] effects = WitheredBeaconBlockEntity.getValidEffects();
         for (int i = 0; i < effects.length; i++) if (effects[i] == effect) return i;
         return -1;
+    }
+
+    private Component areaLabel() {
+        return Component.translatable("gui.witherstormmod.beacon.working_area_state",
+            menu.isShowingWorkingArea() ? Component.translatable("options.on") : Component.translatable("options.off"));
     }
 
     private void sendButton(int id) {
@@ -61,6 +67,8 @@ public class WitheredBeaconScreen extends AbstractContainerScreen<WitheredBeacon
             selectButton.active = candidate != null && candidateId != selected && menu.getEffectCooldown() <= 0;
         if (clearButton != null)
             clearButton.active = selected >= 0;
+        if (areaButton != null)
+            areaButton.setMessage(areaLabel());
     }
 
     @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {

@@ -14,6 +14,7 @@ public class WitheredSupportBeaconScreen extends AbstractContainerScreen<Withere
     private final Button[] effectButtons = new Button[3];
     private Button selectButton;
     private Button clearButton;
+    private Button areaButton;
     private MobEffect candidate;
 
     public WitheredSupportBeaconScreen(WitheredSupportBeaconMenu menu, Inventory inventory, Component title) {
@@ -42,8 +43,13 @@ public class WitheredSupportBeaconScreen extends AbstractContainerScreen<Withere
             }).bounds(leftPos + 116, topPos + 128, 48, 20).build());
         clearButton = addRenderableWidget(Button.builder(Component.translatable("gui.witherstormmod.beacon.clear_effect"),
             button -> sendButton(3)).bounds(leftPos + 10, topPos + 128, 48, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.witherstormmod.beacon.working_area"),
+        areaButton = addRenderableWidget(Button.builder(areaLabel(),
             button -> sendButton(4)).bounds(leftPos + 168, topPos + 128, 52, 20).build());
+    }
+
+    private Component areaLabel() {
+        return Component.translatable("gui.witherstormmod.beacon.working_area_state",
+            menu.isShowingWorkingArea() ? Component.translatable("options.on") : Component.translatable("options.off"));
     }
 
     private void sendButton(int id) {
@@ -58,6 +64,8 @@ public class WitheredSupportBeaconScreen extends AbstractContainerScreen<Withere
             selectButton.active = candidate != null && candidate != selected && menu.getCooldown() <= 0;
         if (clearButton != null)
             clearButton.active = selected != null;
+        if (areaButton != null)
+            areaButton.setMessage(areaLabel());
     }
 
     @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
