@@ -48,6 +48,7 @@ public class WitheredSupportBeaconMenu extends AbstractContainerMenu {
     }
 
     public int getBeaconLevel() { return data.get(0); }
+    public int getCooldown() { return data.get(3); }
     public int getSelectedEffectId() { return data.get(1); }
     public boolean isShowingWorkingArea() { return data.get(2) != 0; }
     public int getColor() { return beacon == null ? -1 : beacon.getColor(); }

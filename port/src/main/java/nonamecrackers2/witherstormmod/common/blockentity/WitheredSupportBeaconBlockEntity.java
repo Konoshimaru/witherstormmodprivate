@@ -88,10 +88,10 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
     public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredSupportBeaconBlockEntity beacon) {
         if (level.isClientSide)
             return;
-        if (++beacon.ticks % 20 != 0) {
-            if (beacon.cooldown > 0) beacon.cooldown--;
+        if (beacon.cooldown > 0)
+            beacon.cooldown--;
+        if (++beacon.ticks % 20 != 0)
             return;
-        }
 
         int nextColor = beacon.findColor();
         BlockPos nextBeacon = beacon.findNearbyBeacon();
@@ -177,9 +177,13 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
             for (int y = -5; y <= 5; y++) {
                 for (int z = -5; z <= 5; z++) {
                     BlockPos candidate = worldPosition.offset(x, y, z);
+                    double distance = candidate.distSqr(worldPosition);
+                    // Skip positions outside the five-block connection sphere before
+                    // asking the level for a block entity.
+                    if (distance > 25.0D || distance >= nearestDistance)
+                        continue;
                     BlockEntity entity = level.getBlockEntity(candidate);
                     if (entity instanceof WitheredBeaconBlockEntity beacon && beacon.isActive()) {
-                        double distance = candidate.distSqr(worldPosition);
                         if (distance <= 25.0D && distance < nearestDistance) {
                             nearest = candidate.immutable();
                             nearestDistance = distance;
@@ -196,6 +200,8 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
     }
 
     public void cycleEffect() {
+        if (cooldown > 0)
+            return;
         List<MobEffect> effects = getValidEffects();
         if (effects.isEmpty())
             return;
@@ -217,8 +223,11 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
     public WitheredBeaconBlockEntity getConnectedBeaconEntity() {
         if (level == null || connectedBeacon == null)
             return null;
+        if (connectedBeacon.distSqr(worldPosition) > 25.0D)
+            return null;
         BlockEntity entity = level.getBlockEntity(connectedBeacon);
-        return entity instanceof WitheredBeaconBlockEntity beacon ? beacon : null;
+        return entity instanceof WitheredBeaconBlockEntity beacon && beacon.getLevel() == level
+            ? beacon : null;
     }
 
     public boolean isActive() { return color >= 0 && connectedBeacon != null && beaconLevel > 0; }

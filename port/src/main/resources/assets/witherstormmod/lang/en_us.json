@@ -95,5 +95,6 @@
   "gui.witherstormmod.support_beacon.color.green": "Green",
   "gui.witherstormmod.support_beacon.color.gray": "Gray",
   "gui.witherstormmod.support_beacon.color.red": "Red",
-  "gui.witherstormmod.support_beacon.color.none": "No Valid Base"
+  "gui.witherstormmod.support_beacon.color.none": "No Valid Base",
+  "gui.witherstormmod.support_beacon.cooldown": "Effect change available in %s s"
 }

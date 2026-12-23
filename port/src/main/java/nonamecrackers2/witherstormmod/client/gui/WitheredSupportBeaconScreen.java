@@ -11,6 +11,8 @@ import net.minecraft.resources.ResourceLocation;
 import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredSupportBeaconMenu;
 
 public class WitheredSupportBeaconScreen extends AbstractContainerScreen<WitheredSupportBeaconMenu> {
+    private Button cycleEffectButton;
+
     public WitheredSupportBeaconScreen(WitheredSupportBeaconMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 220;
@@ -20,7 +22,7 @@ public class WitheredSupportBeaconScreen extends AbstractContainerScreen<Withere
 
     @Override protected void init() {
         super.init();
-        addRenderableWidget(Button.builder(Component.translatable("gui.witherstormmod.support_beacon.cycle_effect"),
+        cycleEffectButton = addRenderableWidget(Button.builder(Component.translatable("gui.witherstormmod.support_beacon.cycle_effect"),
             button -> {
                 if (minecraft != null && minecraft.gameMode != null)
                     minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
@@ -30,6 +32,12 @@ public class WitheredSupportBeaconScreen extends AbstractContainerScreen<Withere
                 if (minecraft != null && minecraft.gameMode != null)
                     minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 1);
             }).bounds(leftPos + 112, topPos + 100, 98, 20).build());
+    }
+
+    @Override protected void containerTick() {
+        super.containerTick();
+        if (cycleEffectButton != null)
+            cycleEffectButton.active = menu.getCooldown() <= 0;
     }
 
     @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
@@ -51,6 +59,9 @@ public class WitheredSupportBeaconScreen extends AbstractContainerScreen<Withere
             ? Component.translatable("gui.witherstormmod.beacon.no_effect") : effect.getDisplayName();
         graphics.drawString(font, Component.translatable("gui.witherstormmod.beacon.effect", effectName),
             10, 60, 0x202020, false);
+        if (menu.getCooldown() > 0)
+            graphics.drawString(font, Component.translatable("gui.witherstormmod.support_beacon.cooldown",
+                menu.getCooldown() / 20 + 1), 10, 90, 0x8A3030, false);
         graphics.drawString(font, Component.translatable("gui.witherstormmod.support_beacon.working_area_state",
             menu.isShowingWorkingArea() ? Component.translatable("options.on") : Component.translatable("options.off")),
             10, 76, 0x303030, false);

@@ -5,7 +5,7 @@
 
 ## Port progress
 
-`[██████░░░░░░░░░░░░]` **34%**
+`[███████░░░░░░░░░░░]` **37%**
 
 Approximate implementation coverage, not a build-success percentage. A clean Gradle build and in-game smoke test have not yet been verified.
 

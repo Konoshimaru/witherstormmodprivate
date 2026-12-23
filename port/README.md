@@ -15,7 +15,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 | Tainted block families, block entities and recipes | In progress |
 | Non-combat entities, effects and utility systems | Partial / remaining |
 | Bowels dimension and world generation | Data baseline only |
-| Withered Beacon and Support Beacon | Main beacon inventory/effects/recipes; support beacon now has color-specific effects, its own selection menu and linked working-area control; exact parity in progress |
+| Withered Beacon and Support Beacon | Main beacon inventory/effects/recipes; support beacon color effects, selection menu, linked working-area control and enforced selection cooldown; exact parity in progress |
 | Client models, renderers, screens and particles | Partial |
 | Build, dedicated-server and in-game verification | Not verified |
 
@@ -47,7 +47,8 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 
 ## Remaining implementation
 - [ ] Finish exact Withered Beacon crystal texture/geometry, orbit spacing, working-area segment parity and remaining GUI behavior.
-- [ ] Finish Support Beacon activation animation, resummon-threshold synchronization, exact connection validation and menu cooldown parity.
+- [x] Enforce Support Beacon effect-selection cooldown on the server and disable the client control while it is active; optimize five-block link scanning and validate the cached link range.
+- [ ] Finish Support Beacon activation animation, resummon-threshold synchronization and exact connection validation.
 - [ ] Finish Beacon lock-code behavior and item-insertion/removal sound/stat parity.
 - [ ] Finish exact Withered Phlegm XP pickup/drop behavior and compare the complete GUI in-game.
 - [ ] Complete tainted dust connection/particle parity and validate custom block behavior in-game.
