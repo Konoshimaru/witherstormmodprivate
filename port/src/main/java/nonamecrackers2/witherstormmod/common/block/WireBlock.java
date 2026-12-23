@@ -99,7 +99,7 @@ public class WireBlock extends Block {
     private BlockState getConnectionState(BlockGetter level, BlockState state, BlockPos pos) {
         boolean wasDot = isDot(state);
         state = getMissingConnections(level, defaultBlockState(), pos);
-        if (!wasDot || !isDot(state)) return state;
+        if (wasDot && isDot(state)) return state;
         boolean noNorthSouth = !state.getValue(NORTH).isConnected() && !state.getValue(SOUTH).isConnected();
         boolean noEastWest = !state.getValue(EAST).isConnected() && !state.getValue(WEST).isConnected();
         if (noNorthSouth) {
