@@ -23,7 +23,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - Organic/decorative blocks, multiface waterlogged tainted flesh veins, oriented bone/skull/zombie statues, non-growing mushroom, potted mushroom and pumpkin family.
 - Shear-carving for tainted pumpkins and axe-stripping for tainted logs/wood.
 - Withered Bone and Withered Flesh material items and their assets.
-- Tainted dust redstone wire/block tint and custom particle color.
+- Tainted dust uses a separate non-powered wire state, directional connection shapes and custom particle color; it does not inherit vanilla redstone signal behavior.
 - Current block models, loot tables, tags, recipe advancements and supported vanilla crafting/stonecutting recipes.
 - Withered Phlegm 25-slot inventory, saved contents, item attraction/suction (including continuing to pull nearby items after the last slot fills during a tick), redstone disable, comparator output, menu synchronization, opener sounds, custom naming, stored-XP display/drop hook, particle and GUI assets. The XP label/value now use the reference screen's vertical anchor.
 - Phlegm redstone state initializes immediately when placed next to an already-powered source; removing the inventory block also notifies comparator neighbors.
