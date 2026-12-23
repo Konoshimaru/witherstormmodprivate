@@ -1,3 +1,8 @@
 {
-  "block.witherstormmod.tainted_flesh_block": "Tainted Flesh"
+  "block.witherstormmod.tainted_flesh_block": "Tainted Flesh",
+  "block.witherstormmod.tainted_stone": "Tainted Stone",
+  "block.witherstormmod.tainted_dirt": "Tainted Dirt",
+  "block.witherstormmod.tainted_sand": "Tainted Sand",
+  "block.witherstormmod.tainted_cobblestone": "Tainted Cobblestone",
+  "block.witherstormmod.tainted_planks": "Tainted Planks"
 }

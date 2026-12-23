@@ -18,18 +18,30 @@ public final class WitherStormModBlocks {
     public static final DeferredRegister<Item> ITEMS =
         DeferredRegister.create(BuiltInRegistries.ITEM, WitherStormMod.MODID);
 
-    public static final Supplier<Block> TAINTED_FLESH_BLOCK = BLOCKS.register(
-        "tainted_flesh_block",
-        () -> new Block(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.COLOR_RED)
-            .strength(1.5F, 6.0F)
-            .sound(SoundType.SLIME))
-    );
+    // Initial decorative terrain palette. All blocks are ordinary, non-entity blocks.
+    public static final Supplier<Block> TAINTED_FLESH_BLOCK =
+        registerCube("tainted_flesh_block", MapColor.COLOR_RED, 1.5F, SoundType.SLIME);
+    public static final Supplier<Block> TAINTED_STONE =
+        registerCube("tainted_stone", MapColor.STONE, 1.5F, SoundType.STONE);
+    public static final Supplier<Block> TAINTED_DIRT =
+        registerCube("tainted_dirt", MapColor.DIRT, 0.5F, SoundType.GRAVEL);
+    public static final Supplier<Block> TAINTED_SAND =
+        registerCube("tainted_sand", MapColor.SAND, 0.5F, SoundType.SAND);
+    public static final Supplier<Block> TAINTED_COBBLESTONE =
+        registerCube("tainted_cobblestone", MapColor.STONE, 2.0F, SoundType.STONE);
+    public static final Supplier<Block> TAINTED_PLANKS =
+        registerCube("tainted_planks", MapColor.WOOD, 2.0F, SoundType.WOOD);
 
-    public static final Supplier<Item> TAINTED_FLESH_BLOCK_ITEM = ITEMS.register(
-        "tainted_flesh_block",
-        () -> new BlockItem(TAINTED_FLESH_BLOCK.get(), new Item.Properties())
-    );
+    private static Supplier<Block> registerCube(String name, MapColor mapColor, float strength, SoundType sound) {
+        Supplier<Block> block = BLOCKS.register(name, () -> new Block(
+            BlockBehaviour.Properties.of()
+                .mapColor(mapColor)
+                .strength(strength, 6.0F)
+                .sound(sound)
+        ));
+        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
 
     private WitherStormModBlocks() {
     }
