@@ -41,6 +41,8 @@ public final class BeaconItemRecipe implements Recipe<WitheredBeaconBlockEntity>
         return occupiedSlots == ingredients.size() && contents.canCraft(this, null);
     }
 
+    public boolean requiresActive() { return requiresActive; }
+
     public boolean canCraft(WitheredBeaconBlockEntity beacon) {
         return !requiresActive || beacon.isActive();
     }
