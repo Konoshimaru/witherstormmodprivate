@@ -16,7 +16,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -36,28 +35,14 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes
 
 public class WitheredPhlegmBlockEntity extends BlockEntity implements Container, MenuProvider {
     public static final int SIZE = 25;
-    private static final double PULL_RADIUS = 8.0D;
     private final NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     private int storedExperience;
     private Component customName;
 
-    // ContainerData transports signed 16-bit values; split the XP count into two words.
     private final ContainerData dataAccess = new ContainerData() {
-        @Override public int get(int index) {
-            return switch (index) {
-                case 0 -> storedExperience & 0xFFFF;
-                case 1 -> (storedExperience >>> 16) & 0xFFFF;
-                default -> 0;
-            };
-        }
-        @Override public void set(int index, int value) {
-            int low = storedExperience & 0xFFFF;
-            int high = (storedExperience >>> 16) & 0xFFFF;
-            if (index == 0) low = value & 0xFFFF;
-            if (index == 1) high = value & 0xFFFF;
-            storedExperience = (high << 16) | low;
-        }
-        @Override public int getCount() { return 2; }
+        @Override public int get(int index) { return index == 0 ? storedExperience : 0; }
+        @Override public void set(int index, int value) { if (index == 0) storedExperience = Math.max(0, value); }
+        @Override public int getCount() { return 1; }
     };
 
     private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
@@ -75,70 +60,28 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredPhlegmBlockEntity entity) {
-        if (state.getValue(WitheredPhlegmBlock.POWERED)) return;
-        AABB bounds = new AABB(pos);
+        // The original collector remains active while at least one inventory slot is empty.
+        if (state.getValue(WitheredPhlegmBlock.POWERED) || entity.isFull()) return;
+        AABB inner = new AABB(pos, pos.offset(1, 1, 1));
+        List<ItemEntity> nearby = level.getEntitiesOfClass(ItemEntity.class, inner.inflate(8.0D));
         Vec3 center = Vec3.atCenterOf(pos);
-
-        // Item collection and XP collection are independent: a full inventory
-        // must not prevent the block from absorbing experience orbs.
-        if (!entity.isInventoryFull()) {
-            List<ItemEntity> nearbyItems = level.getEntitiesOfClass(ItemEntity.class, bounds.inflate(PULL_RADIUS));
-            for (ItemEntity item : nearbyItems) {
-                if (!item.isAlive() || item.getItem().isEmpty()) continue;
-                Vec3 offset = center.subtract(item.position());
-                double distance = offset.length();
-                if (distance > PULL_RADIUS) continue;
-                Vec3 pull = offset.normalize().scale(Math.max(1.0D - distance / PULL_RADIUS, 0.1D));
-                Vec3 velocity = item.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
-                    .add(pull.multiply(1.0D, 0.2D, 1.0D));
-                item.setDeltaMovement(velocity);
-                ((ServerChunkCache)level.getChunkSource()).broadcastAndSend(item, new ClientboundSetEntityMotionPacket(item));
-                if (item.getBoundingBox().intersects(bounds.inflate(0.5D))
-                        && HopperBlockEntity.addItem(entity, item)) {
-                    level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1.0F, 1.0F);
-                }
-            }
-        }
-
-        for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class, bounds.inflate(PULL_RADIUS))) {
-            int value = orb.getValue();
-            if (!orb.isAlive() || value <= 0 || (long)entity.storedExperience + value > Integer.MAX_VALUE) continue;
-            Vec3 offset = center.subtract(orb.position());
-            double distance = offset.length();
-            if (distance > PULL_RADIUS) continue;
-            Vec3 pull = offset.normalize().scale(Math.max(1.0D - distance / PULL_RADIUS, 0.1D));
-            Vec3 velocity = orb.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
-                .add(pull.multiply(1.0D, 0.2D, 1.0D));
-            orb.setDeltaMovement(velocity);
-            ((ServerChunkCache)level.getChunkSource()).broadcastAndSend(orb, new ClientboundSetEntityMotionPacket(orb));
-            if (orb.getBoundingBox().intersects(bounds.inflate(0.5D))) {
-                entity.addStoredXp(value);
-                orb.discard();
-                level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.5F, 1.0F);
+        for (ItemEntity item : nearby) {
+            if (!item.isAlive() || item.getItem().isEmpty()) continue;
+            double distance = item.position().distanceTo(center);
+            Vec3 pull = center.subtract(item.position()).normalize().scale(Math.max(1.0D - distance / 8.0D, 0.1D));
+            Vec3 velocity = item.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D).add(pull.multiply(1.0D, 0.2D, 1.0D));
+            item.setDeltaMovement(velocity);
+            ((ServerChunkCache)level.getChunkSource()).broadcastAndSend(item, new ClientboundSetEntityMotionPacket(item));
+            if (item.getBoundingBox().intersects(inner.inflate(0.5D))
+                    && HopperBlockEntity.addItem(entity, item)) {
+                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1.0F, 1.0F);
             }
         }
     }
 
-    private boolean isInventoryFull() {
-        for (ItemStack stack : items) {
-            if (stack.isEmpty() || stack.getCount() < Math.min(getMaxStackSize(), stack.getMaxStackSize()))
-                return false;
-        }
-        return true;
+    private boolean isFull() {
+        return items.stream().noneMatch(ItemStack::isEmpty);
     }
-
-    public void addStoredXp(int amount) {
-        if (amount <= 0) return;
-        long total = (long)storedExperience + amount;
-        setStoredXp((int)Math.min(Integer.MAX_VALUE, total));
-    }
-    public int takeStoredXp() {
-        int amount = storedExperience;
-        if (amount > 0) setStoredXp(0);
-        return amount;
-    }
-    public int getStoredXp() { return storedExperience; }
-    public void setStoredXp(int xp) { storedExperience = Math.max(0, xp); setChanged(); }
 
     @Override public Component getDisplayName() {
         return customName != null ? customName : Component.translatable("container.witherstormmod.phlegm_block");
@@ -165,7 +108,9 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
         return !isRemoved() && player.distanceToSqr(worldPosition.getX()+0.5D, worldPosition.getY()+0.5D, worldPosition.getZ()+0.5D) <= 64.0D;
     }
     @Override public void clearContent() {
-        for (int slot = 0; slot < items.size(); slot++) items.set(slot, ItemStack.EMPTY);
+        // NonNullList.withSize is fixed-size; clear() is unsupported.
+        for (int slot = 0; slot < items.size(); slot++)
+            items.set(slot, ItemStack.EMPTY);
         setChanged();
     }
     @Override public void startOpen(Player player) {
@@ -186,6 +131,8 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
     public void setCustomName(Component name) { customName = name; setChanged(); }
+    public int getStoredXp() { return storedExperience; }
+    public void setStoredXp(int xp) { storedExperience = Math.max(0, xp); setChanged(); }
 
     @Override protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);

@@ -16,17 +16,17 @@ public class WitheredPhlegmMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public WitheredPhlegmMenu(int id, Inventory inventory) {
-        this(id, inventory, new SimpleContainer(25), new SimpleContainerData(2));
+        this(id, inventory, new SimpleContainer(25), new SimpleContainerData(1));
     }
 
     public WitheredPhlegmMenu(int id, Inventory inventory, Container container) {
-        this(id, inventory, container, new SimpleContainerData(2));
+        this(id, inventory, container, new SimpleContainerData(1));
     }
 
     public WitheredPhlegmMenu(int id, Inventory inventory, Container container, ContainerData data) {
         super(WitherStormModMenuTypes.WITHERED_PHLEGM.get(), id);
         checkContainerSize(container, 25);
-        checkContainerDataCount(data, 2);
+        checkContainerDataCount(data, 1);
         this.container = container;
         this.data = data;
         container.startOpen(inventory.player);
@@ -42,7 +42,7 @@ public class WitheredPhlegmMenu extends AbstractContainerMenu {
     }
 
     public Container getContainer() { return container; }
-    public int getXp() { return (data.get(1) << 16) | (data.get(0) & 0xFFFF); }
+    public int getXp() { return data.get(0); }
     @Override public boolean stillValid(Player player) { return container.stillValid(player); }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
