@@ -19,11 +19,7 @@ public class SickenedPhantom extends Phantom implements WitherSickened {
 
    public static AttributeSupplier.Builder createSickenedAttributes() {
       return Monster.createMonsterAttributes()
-         .add(Attributes.MAX_HEALTH, 28.0)
-         .add(Attributes.MOVEMENT_SPEED, 0.28)
-         .add(Attributes.FOLLOW_RANGE, 32.0)
-         .add(Attributes.ATTACK_DAMAGE, 3.0)
-         .add(Attributes.FLYING_SPEED, 0.4);
+         .add(Attributes.ATTACK_DAMAGE, 3.0);
    }
 
 

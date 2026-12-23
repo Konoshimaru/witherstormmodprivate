@@ -15,11 +15,12 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.animal.goat.Goat;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /** Sickened Goat using the original species attributes and non-breeding persistence. */
-public class SickenedGoat extends Goat implements WitherSickened {
+public class SickenedGoat extends Goat implements WitherSickened, Enemy {
    public SickenedGoat(EntityType<? extends SickenedGoat> type, Level level) {
       super(type, level);
    }
@@ -41,6 +42,7 @@ public class SickenedGoat extends Goat implements WitherSickened {
       this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
       this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
       this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+      this.targetSelector.addGoal(3, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
    }
 
    @Override

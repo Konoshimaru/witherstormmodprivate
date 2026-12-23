@@ -42,6 +42,7 @@ public class SickenedZombie extends Zombie implements WitherSickened {
    protected void registerGoals() {
       super.registerGoals();
       targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+      this.targetSelector.addGoal(3, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
    }
 
    @Override

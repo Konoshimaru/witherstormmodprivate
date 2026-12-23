@@ -23,11 +23,10 @@ public class SickenedPillager extends Pillager implements WitherSickened {
 
    public static AttributeSupplier.Builder createSickenedAttributes() {
       return Monster.createMonsterAttributes()
-         .add(Attributes.MAX_HEALTH, 28.0)
-         .add(Attributes.MOVEMENT_SPEED, 0.28)
-         .add(Attributes.FOLLOW_RANGE, 32.0)
-         .add(Attributes.ATTACK_DAMAGE, 3.0)
-         .add(Attributes.FLYING_SPEED, 0.4);
+         .add(Attributes.MOVEMENT_SPEED, 0.37)
+         .add(Attributes.MAX_HEALTH, 30.0)
+         .add(Attributes.ATTACK_DAMAGE, 6.0)
+         .add(Attributes.FOLLOW_RANGE, 48.0);
    }
 
    @Override
@@ -36,6 +35,7 @@ public class SickenedPillager extends Pillager implements WitherSickened {
       this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, false));
       this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
       this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+      this.targetSelector.addGoal(3, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
    }
 
 }

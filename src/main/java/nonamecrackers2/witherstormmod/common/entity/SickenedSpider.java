@@ -19,13 +19,16 @@ public class SickenedSpider extends Spider implements WitherSickened {
    }
 
    public static AttributeSupplier.Builder createSickenedAttributes() {
-      return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 20.0).add(Attributes.MOVEMENT_SPEED, 0.34);
+      return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 20.0).add(Attributes.MOVEMENT_SPEED, 0.34)
+         .add(Attributes.ATTACK_DAMAGE, 3.0)
+         .add(Attributes.FOLLOW_RANGE, 32.0);
    }
 
    @Override
    protected void registerGoals() {
       super.registerGoals();
       targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+      this.targetSelector.addGoal(3, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
    }
 
    @Override

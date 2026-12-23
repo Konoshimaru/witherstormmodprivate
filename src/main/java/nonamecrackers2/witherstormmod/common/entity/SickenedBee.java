@@ -9,6 +9,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.animal.Bee;
 
 /**
@@ -16,18 +17,18 @@ import net.minecraft.world.entity.animal.Bee;
  * It inherits the matching vanilla species model and base behaviour; the original
  * special goals, infection modifiers and species-specific AI remain to be ported.
  */
-public class SickenedBee extends Bee implements WitherSickened {
+public class SickenedBee extends Bee implements WitherSickened, Enemy {
    public SickenedBee(EntityType<? extends SickenedBee> type, Level level) {
       super(type, level);
    }
 
    public static AttributeSupplier.Builder createSickenedAttributes() {
       return Monster.createMonsterAttributes()
-         .add(Attributes.MAX_HEALTH, 28.0)
-         .add(Attributes.MOVEMENT_SPEED, 0.28)
-         .add(Attributes.FOLLOW_RANGE, 32.0)
-         .add(Attributes.ATTACK_DAMAGE, 3.0)
-         .add(Attributes.FLYING_SPEED, 0.4);
+         .add(Attributes.MOVEMENT_SPEED, 0.3)
+         .add(Attributes.MAX_HEALTH, 15.0)
+         .add(Attributes.FLYING_SPEED, 1.2)
+         .add(Attributes.ATTACK_DAMAGE, 2.0)
+         .add(Attributes.FOLLOW_RANGE, 48.0);
    }
 
    @Override
@@ -36,6 +37,7 @@ public class SickenedBee extends Bee implements WitherSickened {
       this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, false));
       this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
       this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+      this.targetSelector.addGoal(3, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
    }
 
 }

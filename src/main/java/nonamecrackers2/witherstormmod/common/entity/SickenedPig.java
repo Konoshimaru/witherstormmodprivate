@@ -28,7 +28,7 @@ public class SickenedPig extends Monster implements WitherSickened {
    public static AttributeSupplier.Builder createSickenedAttributes() {
       // Attack damage is not in the original attribute list; 3.0 is a stand-in.
       return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.MAX_HEALTH, 20.0)
-         .add(Attributes.FOLLOW_RANGE, 24.0).add(Attributes.ATTACK_DAMAGE, 3.0);
+         .add(Attributes.FOLLOW_RANGE, 24.0);
    }
 
    @Override
@@ -39,6 +39,7 @@ public class SickenedPig extends Monster implements WitherSickened {
       goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
       targetSelector.addGoal(1, new HurtByTargetGoal(this));
       targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+      this.targetSelector.addGoal(3, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
    }
 
    @Override
