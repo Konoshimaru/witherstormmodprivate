@@ -18,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import nonamecrackers2.witherstormmod.common.blockentity.WitheredBeaconBlockEntity;
 import org.joml.Matrix4f;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
 
 /**
  * Main Withered Beacon visuals: vertical power beam, animated crystal and
@@ -50,7 +52,7 @@ public class WitheredBeaconRenderer implements BlockEntityRenderer<WitheredBeaco
         }
 
         if (beacon.isActive() && beacon.showWorkingArea())
-            renderWorkingArea(poseStack, buffers);
+            renderWorkingArea(beacon, poseStack, buffers);
         renderCrystal(poseStack, buffers, time, packedLight);
         renderOrbitingItems(beacon, poseStack, buffers, time, packedLight, packedOverlay);
     }
@@ -63,7 +65,9 @@ public class WitheredBeaconRenderer implements BlockEntityRenderer<WitheredBeaco
         float scale = 0.34F + (float)Math.sin(time * 0.1F) * 0.025F;
         poseStack.scale(scale, scale, scale);
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
-        drawCrystalBox(consumer, poseStack, packedLight);
+        poseStack.pushPose(); poseStack.mulPose(Axis.YP.rotationDegrees(45.0F)); drawCrystalBox(consumer, poseStack, packedLight); poseStack.popPose();
+        poseStack.pushPose(); poseStack.mulPose(Axis.XP.rotationDegrees(45.0F)); drawCrystalBox(consumer, poseStack, packedLight); poseStack.popPose();
+        poseStack.pushPose(); poseStack.mulPose(Axis.ZP.rotationDegrees(45.0F)); drawCrystalBox(consumer, poseStack, packedLight); poseStack.popPose();
         poseStack.popPose();
     }
 
@@ -93,52 +97,60 @@ public class WitheredBeaconRenderer implements BlockEntityRenderer<WitheredBeaco
 
     private void renderOrbitingItems(WitheredBeaconBlockEntity beacon, PoseStack poseStack,
                                      MultiBufferSource buffers, float time, int packedLight, int packedOverlay) {
-        int count = 0;
-        for (int slot = 0; slot < beacon.getContainerSize(); slot++)
-            if (!beacon.getItem(slot).isEmpty())
-                count++;
-        if (count == 0)
-            return;
-
         poseStack.pushPose();
         poseStack.translate(0.5D, 1.0D, 0.5D);
-        float rotation = time * 0.02F;
-        int rendered = 0;
+        float baseRotation = time * 0.02F;
+        // Fixed angular positions preserve each of the 16 source inventory slots.
         for (int slot = 0; slot < beacon.getContainerSize(); slot++) {
             ItemStack stack = beacon.getItem(slot);
             if (stack.isEmpty())
                 continue;
-            float angle = rotation + (float)(Math.PI * 2.0D * rendered / count);
+            float angle = (float)(Math.PI * 2.0D * slot / beacon.getContainerSize()) + baseRotation;
             poseStack.pushPose();
-            poseStack.translate(Math.cos(angle) * 1.05D, (float)Math.sin(time * 0.12F + rendered) * 0.06D,
-                Math.sin(angle) * 1.05D);
-            poseStack.mulPose(Axis.YP.rotation(time * 0.035F + rendered));
-            poseStack.scale(0.55F, 0.55F, 0.55F);
+            poseStack.translate(Math.sin(angle), (float)Math.sin((time + slot * 16.0F) * 0.2F) * 0.05F,
+                Math.cos(angle));
+            poseStack.mulPose(Axis.YP.rotationDegrees(time + slot * 100.0F));
             itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, packedLight, packedOverlay,
                 poseStack, buffers, beacon.getLevel(), (int)beacon.getBlockPos().asLong());
             poseStack.popPose();
-            rendered++;
         }
         poseStack.popPose();
     }
 
-    private void renderWorkingArea(PoseStack poseStack, MultiBufferSource buffers) {
+    private void renderWorkingArea(WitheredBeaconBlockEntity beacon, PoseStack poseStack, MultiBufferSource buffers) {
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.04D, 0.5D);
         Matrix4f pose = poseStack.last().pose();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-        int segments = 128;
-        for (int i = 0; i < segments; i++) {
-            double a0 = Math.PI * 2.0D * i / segments;
-            double a1 = Math.PI * 2.0D * (i + 1) / segments;
-            float x0 = (float)(Math.cos(a0) * WitheredBeaconBlockEntity.EFFECT_RADIUS);
-            float z0 = (float)(Math.sin(a0) * WitheredBeaconBlockEntity.EFFECT_RADIUS);
-            float x1 = (float)(Math.cos(a1) * WitheredBeaconBlockEntity.EFFECT_RADIUS);
-            float z1 = (float)(Math.sin(a1) * WitheredBeaconBlockEntity.EFFECT_RADIUS);
-            lines.vertex(pose, x0, 0.0F, z0).color(0.48F, 0.72F, 0.78F, 0.58F).normal(0.0F, 1.0F, 0.0F).endVertex();
-            lines.vertex(pose, x1, 0.0F, z1).color(0.48F, 0.72F, 0.78F, 0.58F).normal(0.0F, 1.0F, 0.0F).endVertex();
+        final float[][] colors = {
+            {5.0F / 255.0F, 1.0F, 1.0F}, {26.0F / 255.0F, 1.0F, 0.0F},
+            {1.0F, 1.0F, 1.0F}, {240.0F / 255.0F, 39.0F / 255.0F, 7.0F / 255.0F}
+        };
+        for (Map.Entry<Integer, BlockPos> entry : beacon.getConnectedSupportBeacons().entrySet()) {
+            int colorIndex = entry.getKey();
+            if (colorIndex < 0 || colorIndex >= colors.length) continue;
+            BlockPos support = entry.getValue();
+            double axis = Math.atan2(support.getX() - beacon.getBlockPos().getX(),
+                support.getZ() - beacon.getBlockPos().getZ());
+            float[] color = colors[colorIndex];
+            for (int side : new int[] {-1, 1}) {
+                double angle = axis + side * Math.PI / 4.0D;
+                float dx = (float)Math.sin(angle), dz = (float)Math.cos(angle);
+                drawSectorDash(lines, pose, dx, dz, 0.0F, 10.0F, color);
+                drawSectorDash(lines, pose, dx, dz, 11.0F, 1.0F, color);
+                drawSectorDash(lines, pose, dx, dz, 13.0F, 1.0F, color);
+                drawSectorDash(lines, pose, dx, dz, 15.0F, 0.5F, color);
+            }
         }
         poseStack.popPose();
+    }
+
+    private static void drawSectorDash(VertexConsumer lines, Matrix4f pose, float dx, float dz,
+                                       float start, float length, float[] color) {
+        lines.vertex(pose, dx * start, 0.0F, dz * start).color(color[0], color[1], color[2], 1.0F)
+            .normal(0.0F, 1.0F, 0.0F).endVertex();
+        lines.vertex(pose, dx * (start + length), 0.0F, dz * (start + length))
+            .color(color[0], color[1], color[2], 1.0F).normal(0.0F, 1.0F, 0.0F).endVertex();
     }
 
     @Override

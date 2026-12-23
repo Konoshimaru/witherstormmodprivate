@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 39%**  
-`[███████░░░░░░░░░░░]` 39% — approximate source-port coverage, not a build or runtime pass.
+**Estimated implementation progress: 40%**  
+`[████████░░░░░░░░░░]` 40% — approximate source-port coverage, not a build or runtime pass.
 
 No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -44,10 +44,11 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Restored main Beacon interaction semantics (normal empty-hand click removes one stored item; sneak-click opens its inventory UI), custom item-name transfer on placement, and persistent custom names for both Beacon types.
 - Restored the Support Beacon's stepped pedestal collision shape and custom-name transfer.
 - Added a dedicated Beacon item-recipe matcher/serializer and activated-Beacon crafting for tainted dust, withered bone, withered flesh and tainted torches.
-- Added Withered Beacon and Support Beacon client renderers. Support Beacon renders a colored directional connection beam to its linked main Beacon. Main Beacon now has an animated crystal, orbiting inventory contents, and a GUI-controlled 128-block working-area ring.
+- Added Withered Beacon and Support Beacon client renderers. Support Beacon renders a colored directional connection beam to its linked main Beacon. Main Beacon renders a three-axis crystal, fixed 16-slot orbit positions, and colour-coded dashed sector boundaries for each connected Support Beacon; the connection map is persisted and synchronized to clients.
 
 ## Remaining implementation
-- [ ] Finish exact Withered Beacon crystal texture/geometry, orbit spacing, working-area segment parity and remaining GUI behavior.
+- [x] Match the Withered Beacon's three-axis crystal presentation, fixed per-slot orbit spacing and colour-coded Support Beacon sector-boundary dashes; synchronize the connected-support map to clients.
+- [ ] Finish exact Withered Beacon crystal texture/geometry and remaining GUI behavior.
 - [x] Enforce Support Beacon effect-selection cooldown on the server and disable the client control while it is active; optimize five-block link scanning and validate the cached link range.
 - [x] Reconcile main/support beacon links reciprocally: main beacons track one support beacon per color within the five-block scan range, and support beacons require the main beacon to register their position.
 - [ ] Finish Support Beacon activation animation, resummon-threshold synchronization and exact connection validation.
