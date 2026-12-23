@@ -36,6 +36,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - Restored tainted-block, tainted-log and decorative-statue tag families for implemented content.
 - Fixed phlegm inventory clearing for fixed-size `NonNullList` storage and synchronized its custom name in block-entity update tags.
 - Restored the cure ingredient/base item tags and the item-form decorative statue tag.
+- Added the exact lapis, diamond, iron and emerald support-base tags needed by the Withered Beacon tier checks; these are data foundations only until the beacon block/entity is ported.
 
 ## Remaining implementation
 - [ ] Finish Withered Phlegm XP accumulation/production and compare its full GUI behavior.
