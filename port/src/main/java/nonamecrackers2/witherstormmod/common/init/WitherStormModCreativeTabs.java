@@ -14,6 +14,7 @@ public final class WitherStormModCreativeTabs {
                 output.accept(WitherStormModEnvironmentalItems.TAINTED_LOG.get());
                 output.accept(WitherStormModEnvironmentalItems.TAINTED_LEAVES.get());
                 output.accept(WitherStormModEnvironmentalItems.TAINTED_DUST_BLOCK.get());
+                output.accept(WitherStormModEnvironmentalItems.TAINTED_DUST.get());
                 output.accept(WitherStormModShapeBlocks.TAINTED_STONE_STAIRS_ITEM.get());
                 output.accept(WitherStormModShapeBlocks.TAINTED_STONE_SLAB_ITEM.get());
                 output.accept(WitherStormModShapeBlocks.TAINTED_COBBLESTONE_STAIRS_ITEM.get());

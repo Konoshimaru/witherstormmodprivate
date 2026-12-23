@@ -4,6 +4,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -23,6 +25,7 @@ public final class WitherStormModOrganicBlocks {
     public static final Supplier<Block> TAINTED_ZOMBIE_WALL = register("tainted_zombie_wall", MapColor.COLOR_RED, 0.5F, SoundType.SLIME);
     public static final Supplier<Block> TAINTED_ZOMBIE_LYING = register("tainted_zombie_lying", MapColor.COLOR_RED, 0.5F, SoundType.SLIME);
     public static final Supplier<Block> TAINTED_MUSHROOM = register("tainted_mushroom", MapColor.PLANT, 0F, SoundType.GRASS);
+    public static final Supplier<Block> POTTED_TAINTED_MUSHROOM = BLOCKS.register("potted_tainted_mushroom", () -> new FlowerPotBlock(() -> TAINTED_MUSHROOM.get(), BlockBehaviour.Properties.of().instabreak().noOcclusion()));
     public static final Supplier<Item> INFECTED_FLESH_BLOCK_ITEM = item("infected_flesh_block", INFECTED_FLESH_BLOCK);
     public static final Supplier<Item> HARDENED_FLESH_BLOCK_ITEM = item("hardened_flesh_block", HARDENED_FLESH_BLOCK);
     public static final Supplier<Item> WITHERED_PHLEGM_BLOCK_ITEM = item("withered_phlegm_block", WITHERED_PHLEGM_BLOCK);

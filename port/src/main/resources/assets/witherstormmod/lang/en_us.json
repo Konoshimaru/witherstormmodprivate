@@ -55,5 +55,7 @@
   "block.witherstormmod.tainted_stone_pressure_plate": "Tainted Stone Pressure Plate",
   "block.witherstormmod.tainted_button": "Tainted Button",
   "block.witherstormmod.tainted_pressure_plate": "Tainted Pressure Plate",
-  "block.witherstormmod.tainted_sign": "Tainted Sign"
+  "block.witherstormmod.tainted_sign": "Tainted Sign",
+  "block.witherstormmod.potted_tainted_mushroom": "Potted Tainted Mushroom",
+  "block.witherstormmod.tainted_dust": "Tainted Dust"
 }
