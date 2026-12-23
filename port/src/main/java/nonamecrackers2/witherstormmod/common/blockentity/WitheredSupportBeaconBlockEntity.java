@@ -154,7 +154,7 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
 
         double centerX = nextBeacon.getX() + 0.5D;
         double centerZ = nextBeacon.getZ() + 0.5D;
-        double axis = Math.atan2(pos.getZ() + 0.5D - centerZ, pos.getX() + 0.5D - centerX);
+        double axis = Math.atan2(pos.getX() + 0.5D - centerX, pos.getZ() + 0.5D - centerZ);
         int amplifier = main.getBeaconLevel() - 1;
 
         // The original support beacon applies its effect to players in its full
@@ -162,7 +162,7 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
         for (Player player : level.players()) {
             double dx = player.getX() - centerX;
             double dz = player.getZ() - centerZ;
-            double angle = Math.atan2(dz, dx);
+            double angle = Math.atan2(dx, dz);
             double difference = Math.atan2(Math.sin(angle - axis), Math.cos(angle - axis));
             if (Math.abs(difference) <= Math.PI / 4.0D)
                 player.addEffect(new MobEffectInstance(beacon.selectedEffect, 205, amplifier, true, true));

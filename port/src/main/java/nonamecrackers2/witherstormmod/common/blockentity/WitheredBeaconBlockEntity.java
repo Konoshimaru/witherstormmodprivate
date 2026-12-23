@@ -93,7 +93,7 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
   if(beacon.findNearbySupportBeacons())beacon.setChanged();
   beacon.tryCraftMaterialRecipe(level,pos);
   if(beacon.active&&beacon.selectedEffect!=null){
-   AABB area=new AABB(pos).inflate(EFFECT_RADIUS,level.getMaxBuildHeight(),EFFECT_RADIUS);
+   AABB area=new AABB(pos).inflate(EFFECT_RADIUS).expandTowards(0.0D,level.getMaxBuildHeight(),0.0D);
    for(Player player:level.getEntitiesOfClass(Player.class,area))
     player.addEffect(new MobEffectInstance(beacon.selectedEffect,205,beacon.beaconLevel-1,true,true));
   }
