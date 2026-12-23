@@ -8,6 +8,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.stats.Stats;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModStats;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
@@ -40,7 +42,7 @@ public class WitheredBeaconBlock extends BaseEntityBlock {
      ItemStack removed=beacon.takeLastItem();
      if(!removed.isEmpty()&&!player.getInventory().add(removed))player.drop(removed,false);
     }else{
-     if(beacon.canPlayerUnlock(player))NetworkHooks.openScreen((ServerPlayer)player,beacon,pos);
+     if(beacon.canPlayerUnlock(player)){NetworkHooks.openScreen((ServerPlayer)player,beacon,pos);player.awardStat(Stats.CUSTOM.get(WitherStormModStats.INTERACT_WITH_SUPER_BEACON));}
     }
    }
    return InteractionResult.sidedSuccess(level.isClientSide);

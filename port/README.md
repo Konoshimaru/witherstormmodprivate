@@ -52,8 +52,8 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - [x] Reconcile main/support beacon links reciprocally every tick: main beacons track one support beacon per color within the five-block scan range, and support beacons require the main beacon to register their position.
 - [x] Add Support Beacon activation interpolation, active-state persistence, and accelerating beam-height progression on both logical sides. Resummon-threshold synchronization remains unimplemented.
 - [x] Persist Beacon lock codes and enforce vanilla lock checks before inventory interaction or menu access.
-- [x] Replace the incorrect 16-slot main Beacon GUI with the reference's slotless effect-selection menu; restore all eight valid primary effects, nullable selection, clear action and 200-tick selection cooldown.
-- [x] Match main Beacon one-item-per-slot insertion and sequential hopper insertion; main Beacon insertion now uses the reference's vanilla item-pickup sound; removal/statistic parity remains.
+- [x] Replace the incorrect 16-slot main Beacon GUI with a two-pane, slotless effect-selection flow; restore all eight valid primary effects, candidate selection, select/clear actions and the 200-tick selection cooldown.
+- [x] Match main Beacon one-item-per-slot insertion and sequential hopper insertion, vanilla item-pickup insertion sound, and the original interact statistic awarded when its menu opens.
 - [x] Keep Phlegm and main Beacon comparator output synchronized immediately when inventory contents change; XP-only updates do not cause unnecessary comparator notifications.
 - [x] Match the reference Phlegm's single-value XP menu synchronization and random-tick opener reconciliation; remove the unreferenced XP-orb suction behavior.
 - [ ] Verify the source-defined XP storage/drop lifecycle and compare the complete GUI in-game.
