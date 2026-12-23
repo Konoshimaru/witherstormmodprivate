@@ -9,6 +9,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredBeaconMenu;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -22,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
-public class WitheredBeaconBlockEntity extends BlockEntity implements Container {
+public class WitheredBeaconBlockEntity extends BlockEntity implements Container, MenuProvider {
  public static final int INVENTORY_SIZE=16;
  public static final int EFFECT_RADIUS=128;
  private static final TagKey<Block> BEACON_BASE=TagKey.create(Registries.BLOCK,new ResourceLocation(WitherStormMod.MODID,"withered_beacon_base"));
@@ -58,6 +63,8 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements Container 
   }
   return result;
  }
+ @Override public Component getDisplayName(){return Component.translatable("container.witherstormmod.withered_beacon");}
+ @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new WitheredBeaconMenu(id,inventory,this);}
  public int getBeaconLevel(){return beaconLevel;}
  public boolean isActive(){return beaconLevel>0;}
  public MobEffect getSelectedEffect(){return selectedEffect;}

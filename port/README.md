@@ -1,6 +1,6 @@
 # Wither Storm — NeoForge 1.20.1 port
 
-Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17. The decompiled reference remains in the separate private `reference/` directory.
+Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17. The decompiled reference snapshot is retained on the private `claude-addon` branch; this port branch contains the NeoForge 1.20.1 implementation.
 
 ## Port status
 
@@ -51,7 +51,8 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - [ ] Finish Bowels dimension presentation/effects, entry/exit travel, structures, features and full reference world generation. The current dimension data is a flat hardened-flesh baseline only; custom Bowels ambient/mood audio and structure generation remain outstanding.
 - [x] Add the Withered Beacon block/entity, structure-tier detection, persistent 16-slot storage, item interaction, comparator output and area-effect application.
 - [x] Add support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
-- [ ] Add the Withered Beacon menu/screen, beam rendering, recipe serializers and crafting behavior.
+- [x] Add the Withered Beacon inventory menu and client screen.
+- [ ] Add beam rendering, recipe serializers and crafting behavior.
 - [ ] Add remaining non-combat block entities, recipe serializers, packets and client renderers/screens.
 - [ ] Compare every registered block's properties, states, drops, sounds, models and recipes against the reference.
 - [ ] Run a clean Java 17 build, dedicated-server launch and in-game smoke test; resolve all errors.

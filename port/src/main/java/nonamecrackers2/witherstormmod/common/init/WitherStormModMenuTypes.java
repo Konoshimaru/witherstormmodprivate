@@ -6,11 +6,22 @@ import net.neoforged.neoforge.common.extensions.IForgeMenuType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredPhlegmMenu;
+import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredBeaconMenu;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.SimpleContainer;
 import java.util.function.Supplier;
 
 public final class WitherStormModMenuTypes {
     public static final DeferredRegister<MenuType<?>> TYPES = DeferredRegister.create(BuiltInRegistries.MENU, WitherStormMod.MODID);
     public static final Supplier<MenuType<WitheredPhlegmMenu>> WITHERED_PHLEGM =
         TYPES.register("withered_phlegm", () -> IForgeMenuType.create((id, inventory, data) -> new WitheredPhlegmMenu(id, inventory)));
+    public static final Supplier<MenuType<WitheredBeaconMenu>> SUPER_BEACON =
+        TYPES.register("super_beacon", () -> IForgeMenuType.create((id, inventory, data) -> {
+            net.minecraft.core.BlockPos pos = data.readBlockPos();
+            BlockEntity blockEntity = inventory.player.level().getBlockEntity(pos);
+            return new WitheredBeaconMenu(id, inventory,
+                blockEntity instanceof nonamecrackers2.witherstormmod.common.blockentity.WitheredBeaconBlockEntity beacon
+                    ? beacon : new SimpleContainer(16));
+        }));
     private WitherStormModMenuTypes() {}
 }

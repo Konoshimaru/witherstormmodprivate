@@ -4,6 +4,8 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.NetworkHooks;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -31,7 +33,7 @@ public class WitheredBeaconBlock extends BaseEntityBlock {
    return InteractionResult.sidedSuccess(level.isClientSide);
   }
   if(held.isEmpty()){
-   if(!level.isClientSide){ItemStack removed=beacon.takeLastItem();if(!removed.isEmpty()&&!player.getInventory().add(removed))player.drop(removed,false);}
+   if(!level.isClientSide){if(beacon.isEmpty())NetworkHooks.openScreen((ServerPlayer)player,beacon,pos);else{ItemStack removed=beacon.takeLastItem();if(!removed.isEmpty()&&!player.getInventory().add(removed))player.drop(removed,false);}}
    return InteractionResult.sidedSuccess(level.isClientSide);
   }
   if(!level.isClientSide){ItemStack one=held.copy();one.setCount(1);if(beacon.addItem(one)&&!player.getAbilities().instabuild)held.shrink(1);}
