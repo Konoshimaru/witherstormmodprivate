@@ -15,7 +15,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 | Tainted block families, block entities and recipes | In progress |
 | Non-combat entities, effects and utility systems | Partial / remaining |
 | Bowels dimension and world generation | Data baseline only |
-| Withered Beacon and Support Beacon | Core inventory/effects/recipes and initial animated visuals implemented; exact parity in progress |
+| Withered Beacon and Support Beacon | Main beacon inventory/effects/recipes; support beacon now has color-specific effects, its own selection menu and linked working-area control; exact parity in progress |
 | Client models, renderers, screens and particles | Partial |
 | Build, dedicated-server and in-game verification | Not verified |
 
@@ -39,11 +39,13 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Restored tainted-block, tainted-log, decorative-statue, cure ingredient/base, sickened-bee conversion and junk-item tag families used by implemented content.
 - Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, comparator output, tier scanning, effect selection and server-side area effect application.
 - Added support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
+- Added the Support Beacon's own menu and screen, four-color effect whitelist, independent effect selection, persistent selection, linked tier display, and main-beacon working-area toggle. Corrected the color enum order and exact beam RGB values to match the four support-base colors.
 - Added a dedicated Beacon item-recipe matcher/serializer and activated-Beacon crafting for tainted dust, withered bone, withered flesh and tainted torches.
 - Added Withered Beacon and Support Beacon client renderers. Support Beacon renders a colored directional connection beam to its linked main Beacon. Main Beacon now has an animated crystal, orbiting inventory contents, and a GUI-controlled 128-block working-area ring.
 
 ## Remaining implementation
 - [ ] Finish exact Withered Beacon crystal texture/geometry, orbit spacing, working-area segment parity and remaining GUI behavior.
+- [ ] Finish Support Beacon activation animation, resummon-threshold synchronization, exact connection validation and menu cooldown parity.
 - [ ] Finish exact Withered Phlegm XP pickup/drop behavior and compare the complete GUI in-game.
 - [ ] Complete tainted dust connection/particle parity and validate custom block behavior in-game.
 - [ ] Add carved-pumpkin sickened golem behavior after the supported entity foundation exists.
