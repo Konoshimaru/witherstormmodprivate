@@ -49,6 +49,12 @@ public final class WitherStormModCreativeTabs {
                 output.accept(WitherStormModWoodenUtilityBlocks.TAINTED_FENCE_GATE_ITEM.get());
                 output.accept(WitherStormModWoodenUtilityBlocks.TAINTED_STAIRS_ITEM.get());
                 output.accept(WitherStormModWoodenUtilityBlocks.TAINTED_SLAB_ITEM.get());
+                output.accept(WitherStormModUtilityBlocks.TAINTED_GLASS_PANE_ITEM.get());
+                output.accept(WitherStormModUtilityBlocks.TAINTED_TORCH_ITEM.get());
+                output.accept(WitherStormModUtilityBlocks.TAINTED_STONE_BUTTON_ITEM.get());
+                output.accept(WitherStormModUtilityBlocks.TAINTED_STONE_PRESSURE_PLATE_ITEM.get());
+                output.accept(WitherStormModUtilityBlocks.TAINTED_BUTTON_ITEM.get());
+                output.accept(WitherStormModUtilityBlocks.TAINTED_PRESSURE_PLATE_ITEM.get());
  }).build());
  private WitherStormModCreativeTabs(){}
 }

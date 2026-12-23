@@ -48,5 +48,11 @@
   "block.witherstormmod.tainted_fence": "Tainted Fence",
   "block.witherstormmod.tainted_fence_gate": "Tainted Fence Gate",
   "block.witherstormmod.tainted_stairs": "Tainted Stairs",
-  "block.witherstormmod.tainted_slab": "Tainted Slab"
+  "block.witherstormmod.tainted_slab": "Tainted Slab",
+  "block.witherstormmod.tainted_glass_pane": "Tainted Glass Pane",
+  "block.witherstormmod.tainted_torch": "Tainted Torch",
+  "block.witherstormmod.tainted_stone_button": "Tainted Stone Button",
+  "block.witherstormmod.tainted_stone_pressure_plate": "Tainted Stone Pressure Plate",
+  "block.witherstormmod.tainted_button": "Tainted Button",
+  "block.witherstormmod.tainted_pressure_plate": "Tainted Pressure Plate"
 }
