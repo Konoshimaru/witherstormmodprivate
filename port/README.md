@@ -1,19 +1,18 @@
 # Wither Storm — NeoForge 1.20.1 port
 
-Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17. The decompiled reference is retained under the repository's separate `reference/` directory for private parity work.
+Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17. The decompiled reference remains in the separate private `reference/` directory.
 
-## Current implementation
+## Implemented
 
 - Mod entrypoint, registries and creative tab.
-- Tainted terrain, sandstone, stone and wood block families.
-- Building variants: stairs, slabs, walls, fences, gates, doors, trapdoors, buttons and pressure plates.
-- Tainted glass, panes, torches, standing signs and hanging signs.
-- Organic/decorative blocks, flesh variants, veins, phlegm, bone remains, mushrooms, potted mushroom and pumpkin family.
-- Withered Bone and Withered Flesh material items (basic item registration and assets; their Super Beacon crafting and food effects are not implemented).
-- Tainted dust wire/block, block items, loot tables and vanilla crafting/stonecutting recipes for supported blocks.
-- English item/block translations and original textures/models where the reference contains them.
+- Tainted terrain, sandstone, stone and wood families, plus their supported building variants.
+- Tainted glass, panes, torches, signs, hanging signs, buttons, doors, fences and pressure plates.
+- Organic/decorative blocks, flesh variants, veins, bone remains, mushrooms, potted mushroom and pumpkin family.
+- Withered Bone and Withered Flesh material items and their assets (their original Super Beacon crafting/food effects remain outstanding).
+- Tainted dust wire/block, models, loot tables and vanilla crafting/stonecutting recipes for supported blocks.
+- Withered Phlegm 25-slot inventory block entity with saved contents, container menu, and server-side menu opening.
 
-## Build and verification
+## Verification
 
 Run from this directory with Java 17:
 
@@ -22,11 +21,12 @@ Run from this directory with Java 17:
 .\gradlew.bat runClient
 ```
 
-The Gradle wrapper is included. A successful compile and client launch have **not** yet been verified; do not treat the current source as a tested release.
+A successful build and client launch have not yet been verified. Treat this as work in progress, not a tested release.
 
 ## Remaining work
 
-- Compare every registered block's properties, drops, models, states and crafting behaviour against the original.
-- Complete and validate entity variants, sounds, particles, status effects, block entities, menus/screens and world-generation systems.
-- Run a clean build and in-game smoke test, then fix all registry, resource and runtime errors.
-- Combat/weapon/projectile/bite/grab/boss-startup systems are intentionally not part of this implementation batch.
+- Add/register the client screen for the phlegm menu and restore its original visual/particle/redstone/item-attraction behaviour.
+- Implement remaining non-combat block entities, recipe serializers, screens, status/utility systems, and supported entity variants.
+- Compare block properties, drops, states, sounds, models and recipes against the reference.
+- Run a clean build and in-game smoke test; fix all compile, registry and runtime errors.
+- Combat/weapon/projectile/bite/grab/boss-startup systems are outside this implementation scope.

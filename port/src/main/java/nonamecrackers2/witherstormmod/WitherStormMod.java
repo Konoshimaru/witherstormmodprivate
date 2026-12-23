@@ -2,45 +2,34 @@ package nonamecrackers2.witherstormmod;
 
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModCreativeTabs;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModEnvironmentalBlocks;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModEnvironmentalItems;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModShapeBlocks;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModWoodBlocks;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModPumpkinBlocks;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModOrganicBlocks;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModWoodenUtilityBlocks;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModUtilityBlocks;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModSignBlocks;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
+import nonamecrackers2.witherstormmod.common.init.*;
 
 @Mod(WitherStormMod.MODID)
 public final class WitherStormMod {
     public static final String MODID = "witherstormmod";
-
     public WitherStormMod() {
-        // NeoForge 1.20.1 uses the legacy FML context access pattern.
-        var modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
-        WitherStormModBlocks.BLOCKS.register(modEventBus);
-        WitherStormModBlocks.ITEMS.register(modEventBus);
-        WitherStormModCreativeTabs.TABS.register(modEventBus);
-        WitherStormModEnvironmentalBlocks.BLOCKS.register(modEventBus);
-        WitherStormModEnvironmentalItems.ITEMS.register(modEventBus);
-        WitherStormModShapeBlocks.BLOCKS.register(modEventBus);
-        WitherStormModShapeBlocks.ITEMS.register(modEventBus);
-        WitherStormModWoodBlocks.BLOCKS.register(modEventBus);
-        WitherStormModWoodBlocks.ITEMS.register(modEventBus);
-        WitherStormModPumpkinBlocks.BLOCKS.register(modEventBus);
-        WitherStormModPumpkinBlocks.ITEMS.register(modEventBus);
-        WitherStormModOrganicBlocks.BLOCKS.register(modEventBus);
-        WitherStormModOrganicBlocks.ITEMS.register(modEventBus);
-        WitherStormModWoodenUtilityBlocks.BLOCKS.register(modEventBus);
-        WitherStormModWoodenUtilityBlocks.ITEMS.register(modEventBus);
-        WitherStormModUtilityBlocks.BLOCKS.register(modEventBus);
-        WitherStormModUtilityBlocks.ITEMS.register(modEventBus);
-        WitherStormModSignBlocks.BLOCKS.register(modEventBus);
-        WitherStormModSignBlocks.ITEMS.register(modEventBus);
-        WitherStormModItems.ITEMS.register(modEventBus);
+        var bus = FMLJavaModLoadingContext.get().getModEventBus();
+        WitherStormModBlocks.BLOCKS.register(bus);
+        WitherStormModBlocks.ITEMS.register(bus);
+        WitherStormModCreativeTabs.TABS.register(bus);
+        WitherStormModEnvironmentalBlocks.BLOCKS.register(bus);
+        WitherStormModEnvironmentalItems.ITEMS.register(bus);
+        WitherStormModShapeBlocks.BLOCKS.register(bus);
+        WitherStormModShapeBlocks.ITEMS.register(bus);
+        WitherStormModWoodBlocks.BLOCKS.register(bus);
+        WitherStormModWoodBlocks.ITEMS.register(bus);
+        WitherStormModPumpkinBlocks.BLOCKS.register(bus);
+        WitherStormModPumpkinBlocks.ITEMS.register(bus);
+        WitherStormModOrganicBlocks.BLOCKS.register(bus);
+        WitherStormModOrganicBlocks.ITEMS.register(bus);
+        WitherStormModWoodenUtilityBlocks.BLOCKS.register(bus);
+        WitherStormModWoodenUtilityBlocks.ITEMS.register(bus);
+        WitherStormModUtilityBlocks.BLOCKS.register(bus);
+        WitherStormModUtilityBlocks.ITEMS.register(bus);
+        WitherStormModSignBlocks.BLOCKS.register(bus);
+        WitherStormModSignBlocks.ITEMS.register(bus);
+        WitherStormModItems.ITEMS.register(bus);
+        WitherStormModBlockEntityTypes.TYPES.register(bus);
+        WitherStormModMenuTypes.TYPES.register(bus);
     }
 }
