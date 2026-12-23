@@ -97,7 +97,10 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
             beacon.activateAnim += (1.0F - beacon.activateAnim) / 8.0F;
         else
             beacon.activateAnim += (0.0F - beacon.activateAnim) / 8.0F;
-        if (beacon.activationTime > 0 && beacon.beamHeight < 1024)
+        // The reference increments activation time after the power-up climax,
+        // then accelerates the beam by activationTime / 2 each tick.
+        beacon.activationTime++;
+        if (beacon.beamHeight < 1024)
             beacon.beamHeight = Math.min(1024, beacon.beamHeight + beacon.activationTime / 2);
         if (level.isClientSide)
             return;
