@@ -1,0 +1,84 @@
+/*
+ * Decompiled with https://jar.tools
+ */
+package nonamecrackers2.witherstormmod.common.init;
+
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.WoodType;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public class WitherStormModBlocks {
+    public static final DeferredRegister<Block> BLOCKS = (DeferredRegister<Block>)(DeferredRegister)DeferredRegister.create(ForgeRegistries.BLOCKS, "witherstormmod");
+    public static final BlockSetType TAINTED_SET = BlockSetType.m_272115_(new BlockSetType("tainted"));
+    public static final WoodType TAINTED = WoodType.m_61844_(new WoodType("tainted", TAINTED_SET));
+    public static final RegistryObject<Block> SUPER_TNT = BLOCKS.register("super_tnt", WitherStormModBlocks::lambda$static$0);
+    public static final RegistryObject<Block> FORMIDIBOMB = BLOCKS.register("formidibomb", WitherStormModBlocks::lambda$static$2);
+    public static final RegistryObject<Block> SUPER_BEACON = BLOCKS.register("super_beacon", WitherStormModBlocks::lambda$static$4);
+    public static final RegistryObject<Block> SUPER_SUPPORT_BEACON = BLOCKS.register("super_support_beacon", WitherStormModBlocks::lambda$static$6);
+    public static final RegistryObject<Block> FIREWORK_BUNDLE = BLOCKS.register("firework_bundle", WitherStormModBlocks::lambda$static$7);
+    public static final RegistryObject<Block> TAINTED_ZOMBIE_SITTING = BLOCKS.register("tainted_zombie_sitting", WitherStormModBlocks::lambda$static$8);
+    public static final RegistryObject<Block> TAINTED_ZOMBIE_WALL = BLOCKS.register("tainted_zombie_wall", WitherStormModBlocks::lambda$static$9);
+    public static final RegistryObject<Block> TAINTED_ZOMBIE_LYING = BLOCKS.register("tainted_zombie_lying", WitherStormModBlocks::lambda$static$10);
+    public static final RegistryObject<Block> TAINTED_BONE_PILE = BLOCKS.register("tainted_bone_pile", WitherStormModBlocks::lambda$static$11);
+    public static final RegistryObject<Block> TAINTED_SKELETON_WALL = BLOCKS.register("tainted_skeleton_wall", WitherStormModBlocks::lambda$static$12);
+    public static final RegistryObject<Block> TAINTED_SKULL_CEILING = BLOCKS.register("tainted_skull_ceiling", WitherStormModBlocks::lambda$static$13);
+    public static final RegistryObject<Block> TAINTED_FLESH_VEINS = BLOCKS.register("tainted_flesh_veins", WitherStormModBlocks::lambda$static$14);
+    public static final RegistryObject<Block> TAINTED_FLESH_BLOCK = BLOCKS.register("tainted_flesh_block", WitherStormModBlocks::lambda$static$15);
+    public static final RegistryObject<Block> INFECTED_FLESH_BLOCK = BLOCKS.register("infected_flesh_block", WitherStormModBlocks::lambda$static$16);
+    public static final RegistryObject<Block> HARDENED_FLESH_BLOCK = BLOCKS.register("hardened_flesh_block", WitherStormModBlocks::lambda$static$17);
+    public static final RegistryObject<Block> WITHERED_PHLEGM_BLOCK = BLOCKS.register("withered_phlegm_block", WitherStormModBlocks::lambda$static$20);
+    public static final RegistryObject<Block> TAINTED_STONE = BLOCKS.register("tainted_stone", WitherStormModBlocks::lambda$static$21);
+    public static final RegistryObject<Block> TAINTED_STONE_STAIRS = BLOCKS.register("tainted_stone_stairs", WitherStormModBlocks::lambda$static$23);
+    public static final RegistryObject<Block> TAINTED_STONE_SLAB = BLOCKS.register("tainted_stone_slab", WitherStormModBlocks::lambda$static$24);
+    public static final RegistryObject<Block> TAINTED_STONE_BUTTON = BLOCKS.register("tainted_stone_button", WitherStormModBlocks::lambda$static$25);
+    public static final RegistryObject<Block> TAINTED_STONE_PRESSURE_PLATE = BLOCKS.register("tainted_stone_pressure_plate", WitherStormModBlocks::lambda$static$26);
+    public static final RegistryObject<Block> TAINTED_COBBLESTONE = BLOCKS.register("tainted_cobblestone", WitherStormModBlocks::lambda$static$27);
+    public static final RegistryObject<Block> TAINTED_COBBLESTONE_STAIRS = BLOCKS.register("tainted_cobblestone_stairs", WitherStormModBlocks::lambda$static$29);
+    public static final RegistryObject<Block> TAINTED_COBBLESTONE_SLAB = BLOCKS.register("tainted_cobblestone_slab", WitherStormModBlocks::lambda$static$30);
+    public static final RegistryObject<Block> TAINTED_COBBLESTONE_WALL = BLOCKS.register("tainted_cobblestone_wall", WitherStormModBlocks::lambda$static$31);
+    public static final RegistryObject<Block> TAINTED_SAND = BLOCKS.register("tainted_sand", WitherStormModBlocks::lambda$static$32);
+    public static final RegistryObject<Block> TAINTED_DIRT = BLOCKS.register("tainted_dirt", WitherStormModBlocks::lambda$static$33);
+    public static final RegistryObject<Block> TAINTED_SANDSTONE = BLOCKS.register("tainted_sandstone", WitherStormModBlocks::lambda$static$34);
+    public static final RegistryObject<Block> TAINTED_SANDSTONE_SLAB = BLOCKS.register("tainted_sandstone_slab", WitherStormModBlocks::lambda$static$35);
+    public static final RegistryObject<Block> TAINTED_SANDSTONE_STAIRS = BLOCKS.register("tainted_sandstone_stairs", WitherStormModBlocks::lambda$static$37);
+    public static final RegistryObject<Block> TAINTED_SANDSTONE_WALL = BLOCKS.register("tainted_sandstone_wall", WitherStormModBlocks::lambda$static$38);
+    public static final RegistryObject<Block> TAINTED_CUT_SANDSTONE = BLOCKS.register("tainted_cut_sandstone", WitherStormModBlocks::lambda$static$39);
+    public static final RegistryObject<Block> TAINTED_CUT_SANDSTONE_SLAB = BLOCKS.register("tainted_cut_sandstone_slab", WitherStormModBlocks::lambda$static$40);
+    public static final RegistryObject<Block> TAINTED_CHISELED_SANDSTONE = BLOCKS.register("tainted_chiseled_sandstone", WitherStormModBlocks::lambda$static$41);
+    public static final RegistryObject<Block> TAINTED_SMOOTH_SANDSTONE = BLOCKS.register("tainted_smooth_sandstone", WitherStormModBlocks::lambda$static$42);
+    public static final RegistryObject<Block> TAINTED_SMOOTH_SANDSTONE_SLAB = BLOCKS.register("tainted_smooth_sandstone_slab", WitherStormModBlocks::lambda$static$43);
+    public static final RegistryObject<Block> TAINTED_SMOOTH_SANDSTONE_STAIRS = BLOCKS.register("tainted_smooth_sandstone_stairs", WitherStormModBlocks::lambda$static$45);
+    public static final RegistryObject<Block> TAINTED_SMOOTH_SANDSTONE_WALL = BLOCKS.register("tainted_smooth_sandstone_wall", WitherStormModBlocks::lambda$static$46);
+    public static final RegistryObject<Block> TAINTED_GLASS = BLOCKS.register("tainted_glass", WitherStormModBlocks::lambda$static$47);
+    public static final RegistryObject<Block> TAINTED_GLASS_PANE = BLOCKS.register("tainted_glass_pane", WitherStormModBlocks::lambda$static$48);
+    public static final RegistryObject<Block> TAINTED_PLANKS = BLOCKS.register("tainted_planks", WitherStormModBlocks::lambda$static$49);
+    public static final RegistryObject<Block> TAINTED_TORCH = BLOCKS.register("tainted_torch", WitherStormModBlocks::lambda$static$51);
+    public static final RegistryObject<Block> TAINTED_WALL_TORCH = BLOCKS.register("tainted_wall_torch", WitherStormModBlocks::lambda$static$53);
+    public static final RegistryObject<Block> TAINTED_SIGN = BLOCKS.register("tainted_sign", WitherStormModBlocks::lambda$static$54);
+    public static final RegistryObject<Block> TAINTED_WALL_SIGN = BLOCKS.register("tainted_wall_sign", WitherStormModBlocks::lambda$static$55);
+    public static final RegistryObject<Block> TAINTED_HANGING_SIGN = BLOCKS.register("tainted_hanging_sign", WitherStormModBlocks::lambda$static$56);
+    public static final RegistryObject<Block> TAINTED_WALL_HANGING_SIGN = BLOCKS.register("tainted_wall_hanging_sign", WitherStormModBlocks::lambda$static$57);
+    public static final RegistryObject<Block> STRIPPED_TAINTED_LOG = BLOCKS.register("stripped_tainted_log", WitherStormModBlocks::lambda$static$58);
+    public static final RegistryObject<Block> STRIPPED_TAINTED_WOOD = BLOCKS.register("stripped_tainted_wood", WitherStormModBlocks::lambda$static$59);
+    public static final RegistryObject<Block> TAINTED_LOG = BLOCKS.register("tainted_log", WitherStormModBlocks::lambda$static$60);
+    public static final RegistryObject<Block> TAINTED_WOOD = BLOCKS.register("tainted_wood", WitherStormModBlocks::lambda$static$61);
+    public static final RegistryObject<Block> TAINTED_LEAVES = BLOCKS.register("tainted_leaves", WitherStormModBlocks::lambda$static$62);
+    public static final RegistryObject<Block> TAINTED_DOOR = BLOCKS.register("tainted_door", WitherStormModBlocks::lambda$static$63);
+    public static final RegistryObject<Block> TAINTED_TRAPDOOR = BLOCKS.register("tainted_trapdoor", WitherStormModBlocks::lambda$static$64);
+    public static final RegistryObject<Block> TAINTED_BUTTON = BLOCKS.register("tainted_button", WitherStormModBlocks::lambda$static$65);
+    public static final RegistryObject<Block> TAINTED_PRESSURE_PLATE = BLOCKS.register("tainted_pressure_plate", WitherStormModBlocks::lambda$static$66);
+    public static final RegistryObject<Block> TAINTED_STAIRS = BLOCKS.register("tainted_stairs", WitherStormModBlocks::lambda$static$68);
+    public static final RegistryObject<Block> TAINTED_SLAB = BLOCKS.register("tainted_slab", WitherStormModBlocks::lambda$static$69);
+    public static final RegistryObject<Block> TAINTED_FENCE = BLOCKS.register("tainted_fence", WitherStormModBlocks::lambda$static$70);
+    public static final RegistryObject<Block> TAINTED_FENCE_GATE = BLOCKS.register("tainted_fence_gate", WitherStormModBlocks::lambda$static$71);
+    public static final RegistryObject<Block> TAINTED_MUSHROOM = BLOCKS.register("tainted_mushroom", WitherStormModBlocks::lambda$static$73);
+    public static final RegistryObject<Block> POTTED_TAINTED_MUSHROOM = BLOCKS.register("potted_tainted_mushroom", WitherStormModBlocks::lambda$static$75);
+    public static final RegistryObject<Block> TAINTED_PUMPKIN = BLOCKS.register("tainted_pumpkin", WitherStormModBlocks::lambda$static$76);
+    public static final RegistryObject<Block> TAINTED_CARVED_PUMPKIN = BLOCKS.register("tainted_carved_pumpkin", WitherStormModBlocks::lambda$static$78);
+    public static final RegistryObject<Block> TAINTED_JACK_O_LANTERN = BLOCKS.register("tainted_jack_o_lantern", WitherStormModBlocks::lambda$static$80);
+    public static final RegistryObject<Block> TAINTED_DUST = BLOCKS.register("tainted_dust", WitherStormModBlocks::lambda$static$81);
+    public static final RegistryObject<Block> TAINTED_DUST_BLOCK = BLOCKS.register("tainted_dust_block", WitherStormModBlocks::lambda$static$84);
+}
