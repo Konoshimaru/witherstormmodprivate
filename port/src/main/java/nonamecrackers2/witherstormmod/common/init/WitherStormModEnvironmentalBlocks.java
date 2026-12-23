@@ -8,6 +8,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RedStoneWireBlock;
+import nonamecrackers2.witherstormmod.common.block.TaintedDustBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -35,7 +36,7 @@ public final class WitherStormModEnvironmentalBlocks {
             .isSuffocating((state, level, pos) -> false)
             .isViewBlocking((state, level, pos) -> false)));
 
-    public static final Supplier<Block> TAINTED_DUST = BLOCKS.register("tainted_dust", () -> new RedStoneWireBlock(BlockBehaviour.Properties.of().noCollission().instabreak().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final Supplier<Block> TAINTED_DUST = BLOCKS.register("tainted_dust", () -> new TaintedDustBlock(BlockBehaviour.Properties.of().noCollission().instabreak().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
     public static final Supplier<Block> TAINTED_DUST_BLOCK = BLOCKS.register("tainted_dust_block",
         () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
             .strength(0.5F).sound(SoundType.SAND)));

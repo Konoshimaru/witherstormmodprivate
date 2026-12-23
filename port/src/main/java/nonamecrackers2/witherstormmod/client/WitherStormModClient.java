@@ -6,8 +6,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import nonamecrackers2.witherstormmod.client.particle.PhlegmBlockParticle;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEnvironmentalBlocks;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEnvironmentalItems;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 import nonamecrackers2.witherstormmod.client.gui.WitheredPhlegmScreen;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModMenuTypes;
@@ -19,6 +22,16 @@ public final class WitherStormModClient {
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(WitherStormModMenuTypes.WITHERED_PHLEGM.get(), WitheredPhlegmScreen::new);
     }
+    @SubscribeEvent
+    public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tintIndex) -> 0x4A202A, WitherStormModEnvironmentalBlocks.TAINTED_DUST.get());
+    }
+
+    @SubscribeEvent
+    public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tintIndex) -> 0x4A202A, WitherStormModEnvironmentalItems.TAINTED_DUST.get());
+    }
+
     @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(WitherStormModParticleTypes.PHLEGM.get(), PhlegmBlockParticle.Provider::new);
