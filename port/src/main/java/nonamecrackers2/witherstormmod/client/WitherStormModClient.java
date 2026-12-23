@@ -15,6 +15,7 @@ import nonamecrackers2.witherstormmod.client.particle.PhlegmBlockParticle;
 import nonamecrackers2.witherstormmod.client.dimension.BowelsSpecialEffects;
 import nonamecrackers2.witherstormmod.client.renderer.WitheredBeaconRenderer;
 import nonamecrackers2.witherstormmod.client.renderer.WitheredSupportBeaconRenderer;
+import nonamecrackers2.witherstormmod.client.renderer.WitheredPhlegmRenderer;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEnvironmentalBlocks;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEnvironmentalItems;
@@ -44,6 +45,7 @@ public final class WitherStormModClient {
     public static void registerBlockEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(WitherStormModBlockEntityTypes.SUPER_BEACON.get(), WitheredBeaconRenderer::new);
         event.registerBlockEntityRenderer(WitherStormModBlockEntityTypes.WITHERED_SUPPORT_BEACON.get(), WitheredSupportBeaconRenderer::new);
+        event.registerBlockEntityRenderer(WitherStormModBlockEntityTypes.WITHERED_PHLEGM.get(), WitheredPhlegmRenderer::new);
     }
 
     @SubscribeEvent
