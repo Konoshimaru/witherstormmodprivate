@@ -147,7 +147,9 @@ public class WitherStormModItems {
       () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_GOAT, 5917507, 11903121, new Item.Properties()));
 
 // Original utility and command-block equipment item IDs. Custom item interactions and tool attributes remain to be ported.
-   public static final DeferredItem<Item> AMULET = ITEMS.registerSimpleItem("amulet", new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+   public static final DeferredItem<nonamecrackers2.witherstormmod.common.item.AmuletItem> AMULET =
+      ITEMS.register("amulet", () -> new nonamecrackers2.witherstormmod.common.item.AmuletItem(
+         new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
    public static final DeferredItem<Item> EYE_OF_THE_STORM = ITEMS.registerSimpleItem("eye_of_the_storm", new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
    public static final DeferredItem<Item> FORMIDI_BLADE = ITEMS.registerSimpleItem("formidi_blade", new Item.Properties().rarity(Rarity.EPIC));
    public static final DeferredItem<SpyglassItem> PHASOMETER = ITEMS.register("phasometer", () -> new SpyglassItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));

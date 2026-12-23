@@ -801,5 +801,11 @@
   "item.witherstormmod.sickened_goat_spawn_egg": "Sickened Goat Spawn Egg",
   "item.witherstormmod.tainted_sign": "Tainted Sign",
   "description.withered_phlegm.withdraw_xp": "Sneak + right-click to withdraw stored XP.",
-  "message.witherstormmod.phlegm_xp_withdrawn": "Withdrew %s XP."
+  "message.witherstormmod.phlegm_xp_withdrawn": "Withdrew %s XP.",
+  "description.witherstormmod.amulet.unbound": "Right-click a living creature to bind it. Right-click the air to clear the binding.",
+  "description.witherstormmod.amulet.bound": "Bound target: %s",
+  "description.witherstormmod.amulet.type_tracking": "Type tracking: %s",
+  "message.witherstormmod.amulet.bound": "Amulet bound to %s.",
+  "message.witherstormmod.amulet.cleared": "Amulet target cleared.",
+  "message.witherstormmod.amulet.no_target": "The bound target is no longer available."
 }

@@ -1,5 +1,6 @@
 {
   "type": "minecraft:crafting_shapeless",
+  "category": "misc",
   "ingredients": [
     {
       "item": "minecraft:chorus_fruit"
@@ -12,9 +13,11 @@
     }
   ],
   "result": {
-    "nbt": {
-      "TrackEntityTypes": true
-    },
-    "id": "witherstormmod:amulet"
+    "id": "witherstormmod:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "TrackEntityTypes": true
+      }
+    }
   }
 }
