@@ -48,7 +48,7 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  public static final int INVENTORY_SIZE=16;
  public static final int EFFECT_RADIUS=128;
  private static final TagKey<Block> BEACON_BASE=TagKey.create(Registries.BLOCK,new ResourceLocation(WitherStormMod.MODID,"withered_beacon_base"));
- private static final MobEffect[] VALID_EFFECTS={MobEffects.MOVEMENT_SPEED,MobEffects.DIG_SPEED,MobEffects.DAMAGE_RESISTANCE,MobEffects.JUMP,MobEffects.DAMAGE_BOOST,MobEffects.REGENERATION};
+ private static final MobEffect[] VALID_EFFECTS={MobEffects.DAMAGE_BOOST,MobEffects.DAMAGE_RESISTANCE,MobEffects.DIG_SPEED,MobEffects.JUMP,MobEffects.MOVEMENT_SPEED,MobEffects.NIGHT_VISION,MobEffects.REGENERATION,MobEffects.SATURATION};
  private final NonNullList<ItemStack> items=NonNullList.withSize(INVENTORY_SIZE,ItemStack.EMPTY);
  private int beaconLevel;
  private int ticks;
