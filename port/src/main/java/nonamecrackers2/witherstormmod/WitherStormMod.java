@@ -15,5 +15,7 @@ public final class WitherStormMod {
         WitherStormModBlocks.BLOCKS.register(modEventBus);
         WitherStormModBlocks.ITEMS.register(modEventBus);
         WitherStormModCreativeTabs.TABS.register(modEventBus);
+        WitherStormModEnvironmentalBlocks.BLOCKS.register(modEventBus);
+        WitherStormModEnvironmentalItems.ITEMS.register(modEventBus);
     }
 }
