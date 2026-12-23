@@ -1,16 +1,28 @@
 package nonamecrackers2.witherstormmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import nonamecrackers2.witherstormmod.common.blockentity.SuperBeaconBlockEntity;
+import nonamecrackers2.witherstormmod.common.blockentity.SuperSupportBeaconBlockEntity;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
-/** Renders the active main Withered Beacon's vertical beam. */
+/**
+ * Main Withered Beacon renderer: vertical beam, the original floating inventory
+ * carousel, and the original coloured support-sector boundary guides.
+ */
 public final class SuperBeaconRenderer implements BlockEntityRenderer<SuperBeaconBlockEntity> {
    public SuperBeaconRenderer(BlockEntityRendererProvider.Context context) {
    }
@@ -19,16 +31,137 @@ public final class SuperBeaconRenderer implements BlockEntityRenderer<SuperBeaco
    public void render(SuperBeaconBlockEntity beacon, float partialTick, PoseStack poseStack,
          MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
       Level level = beacon.getLevel();
-      if (level == null || !beacon.isActive() || beacon.getBeaconLevel() <= 0) {
+      if (level == null) {
          return;
       }
 
       BlockPos pos = beacon.getBlockPos();
-      int height = Math.max(1, level.getMaxBuildHeight() - pos.getY());
+      if (beacon.isActive() && beacon.getBeaconLevel() > 0) {
+         int height = Math.max(1, level.getMaxBuildHeight() - pos.getY());
+         poseStack.pushPose();
+         poseStack.translate(0.5D, 0.0D, 0.5D);
+         BeaconRenderer.renderBeaconBeam(poseStack, bufferSource, BeaconRenderer.BEAM_LOCATION,
+            partialTick, 1.0F, level.getGameTime(), 0, height, 0xFFFFFFFF, 0.15F, 0.22F);
+         poseStack.popPose();
+      }
+
+      this.renderInventoryCarousel(beacon, partialTick, poseStack, bufferSource, packedLight, packedOverlay, level);
+
+      if (beacon.showWorkingArea()) {
+         this.renderWorkingAreaGuides(beacon, poseStack, bufferSource);
+      }
+   }
+
+   /**
+    * The original beacon displays its sixteen automation-fed inventory slots as
+    * a slowly rotating ring of fixed-display item stacks.
+    */
+   private void renderInventoryCarousel(SuperBeaconBlockEntity beacon, float partialTick, PoseStack poseStack,
+         MultiBufferSource bufferSource, int packedLight, int packedOverlay, Level level) {
+      int total = beacon.getContainerSize();
+      if (total <= 0) {
+         return;
+      }
+
+      float ticks = (float) beacon.getTicks() + partialTick;
+      int remainingResummonTicks = beacon.getResummonTicks();
+      float rotation;
+      float scale = 1.0F;
+      if (remainingResummonTicks > 0) {
+         float elapsed = 60.0F - (float) remainingResummonTicks;
+         rotation = (ticks + elapsed * elapsed) * 0.02F;
+         scale = Math.max(0.0F, (float) remainingResummonTicks / 60.0F);
+      } else {
+         rotation = ticks * 0.02F;
+      }
+
       poseStack.pushPose();
-      poseStack.translate(0.5D, 0.0D, 0.5D);
-      BeaconRenderer.renderBeaconBeam(poseStack, bufferSource, BeaconRenderer.BEAM_LOCATION,
-         partialTick, 1.0F, level.getGameTime(), 0, height, 0xFFFFFFFF, 0.15F, 0.22F);
+      poseStack.translate(0.5D, 0.5D, 0.5D);
+      poseStack.scale(scale, scale, scale);
+      poseStack.translate(0.0D, 1.0D, 0.0D);
+
+      float interval = (float) (Math.PI * 2.0D) / (float) total;
+      int seed = (int) posSeed(beacon.getBlockPos());
+      for (int slot = 0; slot < total; slot++) {
+         ItemStack stack = beacon.getItem(slot);
+         if (stack.isEmpty()) {
+            continue;
+         }
+
+         float angle = interval * (float) slot + rotation;
+         float x = (float) Math.sin(angle);
+         float z = (float) Math.cos(angle);
+
+         poseStack.pushPose();
+         poseStack.translate(x, (float) Math.sin((ticks + (float) (slot * total)) * 0.2F) * 0.05F, z);
+         poseStack.mulPose(new Quaternionf().rotationY(ticks + (float) (slot * 100)));
+         Minecraft.getInstance().getItemRenderer().renderStatic(
+            stack, ItemDisplayContext.FIXED, packedLight, packedOverlay,
+            poseStack, bufferSource, level, seed + slot);
+         poseStack.popPose();
+      }
+      poseStack.popPose();
+   }
+
+   private static long posSeed(BlockPos pos) {
+      return pos.asLong();
+   }
+
+   /**
+    * Recreates the original short, coloured boundary markers for each linked
+    * support beacon's 90-degree effect sector.
+    */
+   private void renderWorkingAreaGuides(SuperBeaconBlockEntity beacon,
+         PoseStack poseStack, MultiBufferSource bufferSource) {
+      if (beacon.getConnected().isEmpty()) {
+         return;
+      }
+      VertexConsumer lines = bufferSource.getBuffer(RenderType.lines());
+      poseStack.pushPose();
+      poseStack.translate(0.5D, 0.5D, 0.5D);
+
+      for (var entry : beacon.getConnected().entrySet()) {
+         BlockPos supportPos = entry.getValue();
+         SuperBeaconBlockEntity.Color color = entry.getKey();
+         float angle = SuperSupportBeaconBlockEntity.angleBetween(supportPos, beacon.getBlockPos());
+
+         this.drawGuideLine(poseStack, lines, angle + 45.0F, -0.05F, 0.0F, 10.0F,
+            color.red(), color.green(), color.blue());
+         this.drawGuideLine(poseStack, lines, angle + 45.0F, -0.05F, 11.0F, 1.0F,
+            color.red(), color.green(), color.blue());
+         this.drawGuideLine(poseStack, lines, angle + 45.0F, -0.05F, 13.0F, 1.0F,
+            color.red(), color.green(), color.blue());
+         this.drawGuideLine(poseStack, lines, angle + 45.0F, -0.05F, 15.0F, 0.5F,
+            color.red(), color.green(), color.blue());
+
+         this.drawGuideLine(poseStack, lines, angle - 45.0F, 0.05F, 0.0F, 10.0F,
+            color.red(), color.green(), color.blue());
+         this.drawGuideLine(poseStack, lines, angle - 45.0F, 0.05F, 11.0F, 1.0F,
+            color.red(), color.green(), color.blue());
+         this.drawGuideLine(poseStack, lines, angle - 45.0F, 0.05F, 13.0F, 1.0F,
+            color.red(), color.green(), color.blue());
+         this.drawGuideLine(poseStack, lines, angle - 45.0F, 0.05F, 15.0F, 0.5F,
+            color.red(), color.green(), color.blue());
+      }
+
+      poseStack.popPose();
+   }
+
+   private void drawGuideLine(PoseStack poseStack, VertexConsumer consumer,
+         float angleDegrees, float xOffset, float zOffset, float length, int red, int green, int blue) {
+      poseStack.pushPose();
+      poseStack.mulPose(new Quaternionf().rotationY((float) Math.toRadians(angleDegrees)));
+      poseStack.translate(xOffset, 0.0D, 0.0D);
+
+      Matrix4f pose = poseStack.last().pose();
+      Matrix3f normal = poseStack.last().normal();
+      consumer.addVertex(pose, 0.0F, 0.0F, zOffset)
+         .setColor(red, green, blue, 255)
+         .setNormal(normal, 0.0F, 1.0F, 0.0F);
+      consumer.addVertex(pose, 0.0F, 0.0F, zOffset + length)
+         .setColor(red, green, blue, 255)
+         .setNormal(normal, 0.0F, 1.0F, 0.0F);
+
       poseStack.popPose();
    }
 
