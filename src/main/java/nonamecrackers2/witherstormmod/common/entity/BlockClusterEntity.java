@@ -6,7 +6,6 @@ import java.util.UUID;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -31,7 +30,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.component.CustomData;
 import nonamecrackers2.witherstormmod.common.blockentity.WitheredPhlegmBlockEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
 
@@ -276,10 +274,10 @@ public class BlockClusterEntity extends Entity {
             } else {
                CompoundTag data = tileData.copy();
                String customName = data.getString("PhlegmClusterName");
-               data.remove("PhlegmClusterName");
                data.putInt("x", target.getX());
                data.putInt("y", target.getY());
                data.putInt("z", target.getZ());
+               BlockEntity.addEntityType(data, blockEntity.getType());
                blockEntity.loadWithComponents(data, level().registryAccess());
                if (blockEntity instanceof WitheredPhlegmBlockEntity phlegm && !customName.isBlank()) {
                   phlegm.setCustomName(Component.literal(customName));
@@ -292,7 +290,6 @@ public class BlockClusterEntity extends Entity {
             if (this.phlegmPayload && tileData != null) {
                ItemStack stack = new ItemStack(state.getBlock());
                CompoundTag data = tileData.copy();
-               data.remove("PhlegmClusterName");
                data.putInt("x", target.getX());
                data.putInt("y", target.getY());
                data.putInt("z", target.getZ());

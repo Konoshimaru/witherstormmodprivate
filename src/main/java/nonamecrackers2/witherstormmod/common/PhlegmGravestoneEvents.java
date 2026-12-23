@@ -40,9 +40,8 @@ public final class PhlegmGravestoneEvents {
       }
 
       PENDING_EXPERIENCE.entrySet().removeIf(entry ->
-         entry.getValue().level() != level
-            || entry.getValue().cluster().isRemoved()
-            || level.getGameTime() - entry.getValue().createdAt() > 200L
+         entry.getValue().cluster().isRemoved()
+            || entry.getValue().level().getGameTime() - entry.getValue().createdAt() > 200L
       );
 
       List<ItemStack> drops = new ArrayList<>();

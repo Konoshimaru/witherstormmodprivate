@@ -2,7 +2,7 @@ package nonamecrackers2.witherstormmod.common.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Server-side settings for the Wither Sickness progression system. */
+/** Server-side settings for Wither Sickness and Wither Storm utility behaviour. */
 public final class WitherStormModConfig {
    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 

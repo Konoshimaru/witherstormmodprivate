@@ -140,6 +140,10 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
          ContainerHelper.loadAllItems(tag, this.items, registries);
       }
       this.storedExperience = tag.getInt("StoredXp");
+      String clusterName = tag.getString("PhlegmClusterName");
+      if (!clusterName.isBlank()) {
+         this.setCustomName(Component.literal(clusterName));
+      }
    }
 
    @Override

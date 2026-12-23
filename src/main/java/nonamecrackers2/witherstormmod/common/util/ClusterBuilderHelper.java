@@ -10,7 +10,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,7 +43,7 @@ public final class ClusterBuilderHelper {
          }
 
          current.set(currentSlot, stack.copy());
-         currentSlot += random.nextInt(1, 4);
+         currentSlot += random.nextInt(3) + 1;
       }
 
       boolean currentHasItems = current.stream().anyMatch(stack -> !stack.isEmpty());
