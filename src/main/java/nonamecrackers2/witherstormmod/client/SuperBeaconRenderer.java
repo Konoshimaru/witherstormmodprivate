@@ -5,56 +5,51 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import nonamecrackers2.witherstormmod.common.blockentity.AbstractSuperBeaconBlockEntity;
-import nonamecrackers2.witherstormmod.common.blockentity.SuperSupportBeaconBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import nonamecrackers2.witherstormmod.common.blockentity.SuperBeaconBlockEntity;
 
-/**
- * Renders the active super-beacon beam using vanilla's beacon beam implementation.
- *
- * The support-beacon tint comes from its validated support-base colour. The original
- * beam layout/direction is not reproduced yet; this is a visible, non-invasive first pass.
- */
-public final class SuperBeaconRenderer<T extends AbstractSuperBeaconBlockEntity>
-      implements BlockEntityRenderer<T> {
-
+/** Renders the active main Withered Beacon's vertical beam. */
+public final class SuperBeaconRenderer implements BlockEntityRenderer<SuperBeaconBlockEntity> {
    public SuperBeaconRenderer(BlockEntityRendererProvider.Context context) {
    }
 
    @Override
-   public void render(T beacon, float partialTick, PoseStack poseStack,
+   public void render(SuperBeaconBlockEntity beacon, float partialTick, PoseStack poseStack,
          MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-      if (!beacon.isActive() || beacon.getLevel() == null) {
+      Level level = beacon.getLevel();
+      if (level == null || !beacon.isActive() || beacon.getBeaconLevel() <= 0) {
          return;
       }
 
-      int color = 0xFFFFFFFF;
-      if (beacon instanceof SuperSupportBeaconBlockEntity support && support.getColor() != null) {
-         int[] rgb = support.getBeamColor();
-         color = (255 << 24) | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
-      }
-
-      BeaconRenderer.renderBeaconBeam(
-         poseStack,
-         bufferSource,
-         BeaconRenderer.BEAM_LOCATION,
-         partialTick,
-         1.0F,
-         beacon.getLevel().getGameTime(),
-         0,
-         BeaconRenderer.MAX_RENDER_Y,
-         color,
-         0.15F,
-         0.25F
-      );
+      BlockPos pos = beacon.getBlockPos();
+      int height = Math.max(1, level.getMaxBuildHeight() - pos.getY());
+      poseStack.pushPose();
+      poseStack.translate(0.5D, 0.0D, 0.5D);
+      BeaconRenderer.renderBeaconBeam(poseStack, bufferSource, BeaconRenderer.BEAM_LOCATION,
+         partialTick, 1.0F, level.getGameTime(), 0, height, 0xFFFFFFFF, 0.15F, 0.22F);
+      poseStack.popPose();
    }
 
    @Override
-   public boolean shouldRenderOffScreen(T beacon) {
+   public boolean shouldRenderOffScreen(SuperBeaconBlockEntity beacon) {
       return beacon.isActive();
    }
 
    @Override
    public int getViewDistance() {
       return 256;
+   }
+
+   @Override
+   public AABB getRenderBoundingBox(SuperBeaconBlockEntity beacon) {
+      BlockPos pos = beacon.getBlockPos();
+      Level level = beacon.getLevel();
+      if (level == null) {
+         return new AABB(pos).inflate(1.0D);
+      }
+      return new AABB(pos).expandTowards(0.0D,
+         level.getMaxBuildHeight() - pos.getY(), 0.0D).inflate(1.0D);
    }
 }

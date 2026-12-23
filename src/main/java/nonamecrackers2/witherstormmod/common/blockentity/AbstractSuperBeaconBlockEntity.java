@@ -84,6 +84,18 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity {
       }
    }
 
+   @Override
+   public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+      CompoundTag tag = new CompoundTag();
+      this.saveAdditional(tag, registries);
+      return tag;
+   }
+
+   @Override
+   public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+      return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+   }
+
    protected void saveBeaconData(CompoundTag tag) {
       tag.putInt("BeaconTicks", this.ticks);
       tag.putInt("BeaconLevel", this.beaconLevel);
