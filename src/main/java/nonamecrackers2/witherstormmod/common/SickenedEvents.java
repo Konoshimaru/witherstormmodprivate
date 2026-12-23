@@ -54,9 +54,9 @@ public class SickenedEvents {
 
    private static EntityType<? extends Mob> originalOf(Mob mob) {
       String originalType = mob.getPersistentData().getString(ORIGINAL_TYPE);
-      if (EntityType.HUSK.toShortString().equals(originalType)) return EntityType.HUSK;
-      if (EntityType.DROWNED.toShortString().equals(originalType)) return EntityType.DROWNED;
-      if (EntityType.STRAY.toShortString().equals(originalType)) return EntityType.STRAY;
+      if ("minecraft:husk".equals(originalType)) return EntityType.HUSK;
+      if ("minecraft:drowned".equals(originalType)) return EntityType.DROWNED;
+      if ("minecraft:stray".equals(originalType)) return EntityType.STRAY;
       return originalOf(mob.getType());
    }
 
@@ -95,7 +95,7 @@ public class SickenedEvents {
       Mob converted = victim.convertTo(type, true);
       if (converted != null) {
          if (originalType == EntityType.HUSK || originalType == EntityType.DROWNED || originalType == EntityType.STRAY) {
-            converted.getPersistentData().putString(ORIGINAL_TYPE, originalType.toShortString());
+            converted.getPersistentData().putString(ORIGINAL_TYPE, originalType == EntityType.HUSK ? "minecraft:husk" : originalType == EntityType.DROWNED ? "minecraft:drowned" : "minecraft:stray");
          }
          event.setCanceled(true);
          converted.playSound(WitherStormModSoundEvents.MOB_INFECTED.get());
