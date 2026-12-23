@@ -101,6 +101,7 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  }
  @Override public Component getDisplayName(){return Component.translatable("container.witherstormmod.withered_beacon");}
  @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new WitheredBeaconMenu(id,inventory,this,menuData);}
+ public int getTicks(){return ticks;}
  public int getBeaconLevel(){return beaconLevel;}
  public boolean isActive(){return beaconLevel>0;}
  public MobEffect getSelectedEffect(){return selectedEffect;}
