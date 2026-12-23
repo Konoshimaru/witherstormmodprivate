@@ -5,5 +5,9 @@
   "block.witherstormmod.tainted_dirt": "Tainted Dirt",
   "block.witherstormmod.tainted_sand": "Tainted Sand",
   "block.witherstormmod.tainted_cobblestone": "Tainted Cobblestone",
-  "block.witherstormmod.tainted_planks": "Tainted Planks"
+  "block.witherstormmod.tainted_planks": "Tainted Planks",
+  "block.witherstormmod.tainted_sandstone": "Tainted Sandstone",
+  "block.witherstormmod.tainted_cut_sandstone": "Cut Tainted Sandstone",
+  "block.witherstormmod.tainted_chiseled_sandstone": "Chiseled Tainted Sandstone",
+  "block.witherstormmod.tainted_smooth_sandstone": "Smooth Tainted Sandstone"
 }
