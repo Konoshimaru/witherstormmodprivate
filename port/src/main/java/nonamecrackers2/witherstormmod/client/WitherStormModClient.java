@@ -9,6 +9,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import nonamecrackers2.witherstormmod.client.dimension.BowelsFogColorConfig;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import nonamecrackers2.witherstormmod.client.particle.PhlegmBlockParticle;
@@ -32,6 +34,11 @@ public final class WitherStormModClient {
     public static void registerDimensionEffects(FMLClientSetupEvent event) {
         event.enqueueWork(() -> DimensionSpecialEffects.EFFECTS.put(
             new ResourceLocation(WitherStormMod.MODID, "bowels"), new BowelsSpecialEffects()));
+    }
+
+    @SubscribeEvent
+    public static void registerClientReloadListeners(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener(BowelsFogColorConfig.INSTANCE);
     }
 
     @SubscribeEvent

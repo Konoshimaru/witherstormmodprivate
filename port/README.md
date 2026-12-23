@@ -35,7 +35,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Restored mining-tool, flower-pot, impermeable-glass, slab/stair/wall, plank/sand, wooden-fence/pressure-plate, item-log and Forge material tags for implemented blocks.
 - Matched tainted vein skylight propagation and water-bucket replacement behavior.
 - Matched tainted mushroom soil support to NeoForge plant-sustain rules and vanilla mushroom light requirements.
-- Added the Bowels dimension type, flat dimension baseline, 1.20.1 biome codec fields and client-side Nether-style dimension effects.
+- Added the Bowels dimension type, flat dimension baseline, 1.20.1 biome codec fields and client-side Nether-style dimension effects. The client reloads optional `data/witherstormmod/config/colors.json` resource-pack data and applies its `bowels_fog` RGB value, falling back to Nether fog when absent.
 - Restored tainted-block, tainted-log, decorative-statue, cure ingredient/base, sickened-bee conversion and junk-item tag families used by implemented content.
 - Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, comparator output, tier scanning, effect selection and server-side area effect application.
 - Added support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
