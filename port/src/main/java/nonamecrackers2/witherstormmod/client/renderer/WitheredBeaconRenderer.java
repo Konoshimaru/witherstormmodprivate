@@ -43,7 +43,7 @@ public class WitheredBeaconRenderer implements BlockEntityRenderer<WitheredBeaco
         if (level == null)
             return;
 
-        float time = beacon.getTicks() + partialTick;
+        float time = level.getGameTime() + partialTick;
         if (beacon.isActive()) {
             int height = Math.max(1, level.getMaxBuildHeight() - beacon.getBlockPos().getY());
             BeaconRenderer.renderBeaconBeam(poseStack, buffers, BEAM_TEXTURE, partialTick,
