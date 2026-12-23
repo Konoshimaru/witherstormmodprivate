@@ -25,7 +25,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - Withered Bone and Withered Flesh material items and their assets.
 - Tainted dust redstone wire/block tint and custom particle color.
 - Current block models, loot tables, tags, recipe advancements and supported vanilla crafting/stonecutting recipes.
-- Withered Phlegm 25-slot inventory, saved contents, item attraction/suction, redstone disable, comparator output, menu synchronization, opener sounds, custom naming, stored-XP display/drop hook, particle and GUI assets. The XP label/value now use the reference screen's vertical anchor.
+- Withered Phlegm 25-slot inventory, saved contents, item attraction/suction (including continuing to pull nearby items after the last slot fills during a tick), redstone disable, comparator output, menu synchronization, opener sounds, custom naming, stored-XP display/drop hook, particle and GUI assets. The XP label/value now use the reference screen's vertical anchor.
 - Phlegm redstone state initializes immediately when placed next to an already-powered source.
 - English names for the current standing and wall sign/torch variants.
 - Gradle resource validator for JSON syntax, in-mod blockstate/model references, recipe inputs, item/block tags and recipe-advancement unlock/reward references.

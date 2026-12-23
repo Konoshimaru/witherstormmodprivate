@@ -75,7 +75,6 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
             if (item.getBoundingBox().intersects(inner.inflate(0.5D))
                     && HopperBlockEntity.addItem(entity, item)) {
                 level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1.0F, 1.0F);
-                if (entity.isFull()) break;
             }
         }
     }
