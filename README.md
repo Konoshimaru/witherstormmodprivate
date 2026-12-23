@@ -13,7 +13,7 @@ Approximate implementation coverage, not a build-success percentage. A clean Gra
 - [x] NeoForge project setup, mod entrypoint and core registries
 - [x] Broad tainted block families, blockstates, models, loot tables, tags and supported recipes
 - [x] Tainted dust's separate decorative wire state, directional connections and particles
-- [x] Withered Phlegm inventory, item/XP attraction, stored XP, redstone behavior, comparator output, menu, screen and inventory rendering
+- [x] Withered Phlegm inventory, independent item/XP attraction, stored XP, redstone behavior, comparator output, menu, screen and inventory rendering
 - [x] Bowels dimension data baseline, Nether-style client effects and resource-pack-configurable fog color
 - [x] Withered Beacon: 16-slot persistent inventory, tier detection, effect selection, area effects, menu, screen and material crafting
 - [x] Support Beacon: colored base detection, nearby main-beacon linking, directional effect distribution and colored connection beam

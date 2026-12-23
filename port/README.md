@@ -29,7 +29,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Tainted dust uses a separate non-powered wire state, directional connection shapes and custom particle color.
 - Current block models, loot tables, tags, recipe advancements and supported vanilla crafting/stonecutting recipes.
 - Withered Phlegm 25-slot inventory, persistence, item attraction/suction, redstone disable, comparator output, menu synchronization, opener sounds, custom naming and inventory rendering.
-- Added independent experience-orb attraction and collection to the Withered Phlegm. Absorbed XP is persisted and synchronized to the GUI using two 16-bit data words; XP collection continues when the item inventory is full.
+- Added independent experience-orb attraction and collection to the Withered Phlegm. Absorbed XP is persisted and synchronized to the GUI using two 16-bit data words for the full 32-bit value; XP collection continues even when the item inventory is full.
 - Phlegm redstone state initializes immediately when placed next to an already-powered source; removing the inventory block also notifies comparator neighbors.
 - Gradle resource validator for JSON syntax, in-mod blockstate/model references, recipe inputs, item/block tags and recipe-advancement unlock/reward references.
 - Restored mining-tool, flower-pot, impermeable-glass, slab/stair/wall, plank/sand, wooden-fence/pressure-plate, item-log and Forge material tags for implemented blocks.

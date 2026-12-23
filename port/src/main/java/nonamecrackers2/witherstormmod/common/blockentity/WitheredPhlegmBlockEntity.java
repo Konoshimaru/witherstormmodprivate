@@ -17,6 +17,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -60,18 +61,51 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredPhlegmBlockEntity entity) {
-        // The original collector remains active while at least one inventory slot is empty.
-        if (state.getValue(WitheredPhlegmBlock.POWERED) || entity.isFull()) return;
+        if (state.getValue(WitheredPhlegmBlock.POWERED))
+            return;
+
+        // XP collection is independent of the item inventory's capacity.
         AABB inner = new AABB(pos, pos.offset(1, 1, 1));
-        List<ItemEntity> nearby = level.getEntitiesOfClass(ItemEntity.class, inner.inflate(8.0D));
+        AABB attractionArea = inner.inflate(8.0D);
         Vec3 center = Vec3.atCenterOf(pos);
+        List<ExperienceOrb> orbs = level.getEntitiesOfClass(ExperienceOrb.class, attractionArea);
+        for (ExperienceOrb orb : orbs) {
+            if (!orb.isAlive())
+                continue;
+            double distance = orb.position().distanceTo(center);
+            Vec3 pull = center.subtract(orb.position()).normalize()
+                .scale(Math.max(1.0D - distance / 8.0D, 0.1D));
+            Vec3 velocity = orb.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
+                .add(pull.multiply(1.0D, 0.2D, 1.0D));
+            orb.setDeltaMovement(velocity);
+            ((ServerChunkCache)level.getChunkSource()).broadcastAndSend(
+                orb, new ClientboundSetEntityMotionPacket(orb));
+            if (orb.getBoundingBox().intersects(inner.inflate(0.5D))) {
+                int value = Math.max(0, orb.getValue());
+                if (value > 0) {
+                    entity.storedExperience = (int)Math.min(Integer.MAX_VALUE,
+                        (long)entity.storedExperience + value);
+                    entity.setChanged();
+                }
+                orb.discard();
+            }
+        }
+
+        // Item suction stops only when all 25 slots are occupied.
+        if (entity.isFull())
+            return;
+        List<ItemEntity> nearby = level.getEntitiesOfClass(ItemEntity.class, attractionArea);
         for (ItemEntity item : nearby) {
-            if (!item.isAlive() || item.getItem().isEmpty()) continue;
+            if (!item.isAlive() || item.getItem().isEmpty())
+                continue;
             double distance = item.position().distanceTo(center);
-            Vec3 pull = center.subtract(item.position()).normalize().scale(Math.max(1.0D - distance / 8.0D, 0.1D));
-            Vec3 velocity = item.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D).add(pull.multiply(1.0D, 0.2D, 1.0D));
+            Vec3 pull = center.subtract(item.position()).normalize()
+                .scale(Math.max(1.0D - distance / 8.0D, 0.1D));
+            Vec3 velocity = item.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
+                .add(pull.multiply(1.0D, 0.2D, 1.0D));
             item.setDeltaMovement(velocity);
-            ((ServerChunkCache)level.getChunkSource()).broadcastAndSend(item, new ClientboundSetEntityMotionPacket(item));
+            ((ServerChunkCache)level.getChunkSource()).broadcastAndSend(
+                item, new ClientboundSetEntityMotionPacket(item));
             if (item.getBoundingBox().intersects(inner.inflate(0.5D))
                     && HopperBlockEntity.addItem(entity, item)) {
                 level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1.0F, 1.0F);
