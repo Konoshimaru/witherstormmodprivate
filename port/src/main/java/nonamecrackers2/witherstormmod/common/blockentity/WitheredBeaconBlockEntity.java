@@ -1,0 +1,82 @@
+package nonamecrackers2.witherstormmod.common.blockentity;
+import java.util.Arrays;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import nonamecrackers2.witherstormmod.WitherStormMod;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
+public class WitheredBeaconBlockEntity extends BlockEntity implements Container {
+ public static final int INVENTORY_SIZE=16;
+ public static final int EFFECT_RADIUS=128;
+ private static final TagKey<Block> BEACON_BASE=TagKey.create(Registries.BLOCK,new ResourceLocation(WitherStormMod.MODID,"withered_beacon_base"));
+ private static final MobEffect[] VALID_EFFECTS={MobEffects.MOVEMENT_SPEED,MobEffects.DIG_SPEED,MobEffects.DAMAGE_RESISTANCE,MobEffects.JUMP,MobEffects.DAMAGE_BOOST,MobEffects.REGENERATION};
+ private final NonNullList<ItemStack> items=NonNullList.withSize(INVENTORY_SIZE,ItemStack.EMPTY);
+ private int beaconLevel;
+ private int ticks;
+ private MobEffect selectedEffect=MobEffects.MOVEMENT_SPEED;
+ public WitheredBeaconBlockEntity(BlockPos pos,BlockState state){super(WitherStormModBlockEntityTypes.WITHERED_BEACON.get(),pos,state);}
+ public static void serverTick(Level level,BlockPos pos,BlockState state,WitheredBeaconBlockEntity beacon){
+  if(level.isClientSide)return;
+  if(++beacon.ticks%20!=0)return;
+  int next=beacon.calculateBeaconLevel();
+  if(next!=beacon.beaconLevel){beacon.beaconLevel=next;beacon.setChanged();level.sendBlockUpdated(pos,state,state,3);}
+  if(beacon.beaconLevel>0&&beacon.selectedEffect!=null){
+   AABB area=new AABB(pos).inflate(EFFECT_RADIUS,level.getMaxBuildHeight(),EFFECT_RADIUS);
+   for(Player player:level.getEntitiesOfClass(Player.class,area))
+    player.addEffect(new MobEffectInstance(beacon.selectedEffect,205,Math.max(0,beacon.beaconLevel-1),true,true));
+  }
+ }
+ private int calculateBeaconLevel(){
+  if(level==null)return 0;
+  int result=0;
+  for(int layer=1;layer<=4;layer++){
+   if(worldPosition.getY()-layer<level.getMinBuildHeight())break;
+   boolean complete=true;
+   for(int x=-layer;x<=layer&&complete;x++)for(int z=-layer;z<=layer;z++){
+    BlockState below=level.getBlockState(worldPosition.offset(x,-layer,z));
+    if(!(layer==1?below.is(BEACON_BASE):below.is(BlockTags.BEACON_BASE_BLOCKS))){complete=false;break;}
+   }
+   if(!complete)break;
+   result=layer;
+  }
+  return result;
+ }
+ public int getBeaconLevel(){return beaconLevel;}
+ public boolean isActive(){return beaconLevel>0;}
+ public MobEffect getSelectedEffect(){return selectedEffect;}
+ public void cycleEffect(){int i=Arrays.asList(VALID_EFFECTS).indexOf(selectedEffect);selectedEffect=VALID_EFFECTS[(i+1)%VALID_EFFECTS.length];setChanged();}
+ public boolean addItem(ItemStack stack){
+  if(stack.isEmpty())return false;
+  for(int i=0;i<items.size();i++){ItemStack current=items.get(i);if(current.isEmpty()){items.set(i,stack.copy());setChanged();return true;}if(ItemStack.isSameItemSameTags(current,stack)&&current.getCount()<current.getMaxStackSize()){current.grow(1);setChanged();return true;}}
+  return false;
+ }
+ public ItemStack takeLastItem(){for(int i=items.size()-1;i>=0;i--)if(!items.get(i).isEmpty()){ItemStack out=ContainerHelper.removeItem(items,i,1);setChanged();return out;}return ItemStack.EMPTY;}
+ @Override public int getContainerSize(){return INVENTORY_SIZE;}
+ @Override public boolean isEmpty(){return items.stream().allMatch(ItemStack::isEmpty);}
+ @Override public ItemStack getItem(int slot){return items.get(slot);}
+ @Override public ItemStack removeItem(int slot,int amount){ItemStack out=ContainerHelper.removeItem(items,slot,amount);if(!out.isEmpty())setChanged();return out;}
+ @Override public ItemStack removeItemNoUpdate(int slot){return ContainerHelper.takeItem(items,slot);}
+ @Override public void setItem(int slot,ItemStack stack){items.set(slot,stack);if(stack.getCount()>getMaxStackSize())stack.setCount(getMaxStackSize());setChanged();}
+ @Override public void clearContent(){for(int i=0;i<items.size();i++)items.set(i,ItemStack.EMPTY);setChanged();}
+ @Override public boolean stillValid(Player player){return !isRemoved()&&player.distanceToSqr(worldPosition.getX()+.5D,worldPosition.getY()+.5D,worldPosition.getZ()+.5D)<=64.0D;}
+ @Override public void setChanged(){super.setChanged();if(level!=null&&!level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),3);}
+ @Override protected void saveAdditional(CompoundTag tag){super.saveAdditional(tag);ContainerHelper.saveAllItems(tag,items);tag.putInt("BeaconLevel",beaconLevel);tag.putInt("BeaconTicks",ticks);ResourceLocation id=BuiltInRegistries.MOB_EFFECT.getKey(selectedEffect);if(id!=null)tag.putString("SelectedEffect",id.toString());}
+ @Override public void load(CompoundTag tag){super.load(tag);ContainerHelper.loadAllItems(tag,items);beaconLevel=Math.max(0,Math.min(4,tag.getInt("BeaconLevel")));ticks=Math.max(0,tag.getInt("BeaconTicks"));ResourceLocation id=ResourceLocation.tryParse(tag.getString("SelectedEffect"));if(id!=null){MobEffect effect=BuiltInRegistries.MOB_EFFECT.get(id);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}}
+}

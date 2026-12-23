@@ -4,6 +4,9 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
+**Estimated implementation progress: 24%**  
+`[█████░░░░░░░░░░░░░░░]` 24% — approximate source-port coverage; not a build or runtime pass.
+
 This is an incomplete port foundation, not a release-ready 1:1 implementation. No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
 | Workstream | Status |
@@ -12,7 +15,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 | Tainted block families, block entities and recipes | In progress |
 | Non-combat entities, effects and utility systems | Partial / remaining |
 | Bowels dimension and world generation | Data baseline only |
-| Withered Beacon and its menu/recipe system | Not implemented |
+| Withered Beacon structure, inventory and effects | Core implementation added; menu/recipes remain |
 | Client models, renderers, screens and particles | Partial |
 | Build, dedicated-server and in-game verification | Not verified |
 
@@ -37,7 +40,8 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - Fixed phlegm inventory clearing for fixed-size `NonNullList` storage and synchronized its custom name in block-entity update tags.
 - Restored the cure ingredient/base item tags and the item-form decorative statue tag.
 - Restored the vanilla-input tag used by sickened bee conversion and the generic junk-item tag used by inventory filtering.
-- Added the exact lapis, diamond, iron and emerald support-base tags needed by the Withered Beacon tier checks; these are data foundations only until the beacon block/entity is ported.
+- Added the exact lapis, diamond, iron and emerald support-base tags needed by the Withered Beacon tier checks.
+- Added the Withered Beacon block and block entity: 16-slot persistent item storage, insert/remove interaction, comparator output, tier scanning (lapis first layer plus vanilla beacon-base layers), selected vanilla effect cycling and server-side area effect application.
 
 ## Remaining implementation
 - [ ] Finish Withered Phlegm XP accumulation/production and compare its full GUI behavior.
@@ -45,7 +49,8 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - [ ] Add carved-pumpkin sickened golem behavior after the supported entity foundation exists.
 - [ ] Implement remaining non-combat entities, attributes, spawn rules, effects and utility systems.
 - [ ] Finish Bowels dimension presentation/effects, entry/exit travel, structures, features and full reference world generation. The current dimension data is a flat hardened-flesh baseline only; custom Bowels ambient/mood audio and structure generation remain outstanding.
-- [ ] Implement the Withered Beacon block/entity, menu, screen, recipes and supporting serializers.
+- [x] Add the Withered Beacon block/entity, structure-tier detection, persistent 16-slot storage, item interaction, comparator output and area-effect application.
+- [ ] Add the Withered Beacon menu/screen, support-beacon linking, beam rendering, recipe serializers and crafting behavior.
 - [ ] Add remaining non-combat block entities, recipe serializers, packets and client renderers/screens.
 - [ ] Compare every registered block's properties, states, drops, sounds, models and recipes against the reference.
 - [ ] Run a clean Java 17 build, dedicated-server launch and in-game smoke test; resolve all errors.

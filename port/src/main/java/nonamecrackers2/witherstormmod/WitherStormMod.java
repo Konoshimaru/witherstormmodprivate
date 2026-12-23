@@ -10,6 +10,8 @@ public final class WitherStormMod {
     public WitherStormMod() {
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
         WitherStormModBlocks.BLOCKS.register(bus);
+        WitherStormModBeaconBlocks.BLOCKS.register(bus);
+        WitherStormModBeaconBlocks.ITEMS.register(bus);
         WitherStormModBlocks.ITEMS.register(bus);
         WitherStormModCreativeTabs.TABS.register(bus);
         WitherStormModEnvironmentalBlocks.BLOCKS.register(bus);

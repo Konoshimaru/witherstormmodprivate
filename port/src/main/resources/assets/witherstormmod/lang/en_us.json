@@ -71,6 +71,7 @@
   "dimension.witherstormmod.bowels": "The Bowels",
   "biome.witherstormmod.bowels": "Bowels",
   "container.witherstormmod.withered_beacon": "Withered Beacon",
+  "block.witherstormmod.withered_beacon": "Withered Beacon",
   "container.witherstormmod.withered_support_beacon": "Withered Support Beacon",
   "item.witherstormmod.tainted_dust": "Tainted Dust",
   "itemGroup.wither_storm_mod": "Wither Storm Mod",
