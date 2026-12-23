@@ -82,6 +82,8 @@ public class WitheredPhlegmBlock extends BaseEntityBlock {
             BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof WitheredPhlegmBlockEntity container)
                 Containers.dropContents(level, pos, container);
+            // Preserve comparator updates when the inventory block is removed.
+            level.updateNeighbourForOutputSignal(pos, this);
         }
         super.onRemove(state, level, pos, newState, moving);
     }
