@@ -115,20 +115,21 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  public void cycleEffect(){int i=Arrays.asList(VALID_EFFECTS).indexOf(selectedEffect);selectedEffect=VALID_EFFECTS[(i+1)%VALID_EFFECTS.length];setChanged();}
  public boolean addItem(ItemStack stack){
   if(stack.isEmpty())return false;
-  for(int i=0;i<items.size();i++){ItemStack current=items.get(i);if(current.isEmpty()){items.set(i,stack.copy());setChanged();return true;}if(ItemStack.isSameItemSameTags(current,stack)&&current.getCount()<current.getMaxStackSize()){current.grow(1);setChanged();return true;}}
+  for(int i=0;i<items.size();i++){ItemStack current=items.get(i);if(current.isEmpty()){items.set(i,stack.copy());setChanged();updateComparatorOutput();return true;}if(ItemStack.isSameItemSameTags(current,stack)&&current.getCount()<current.getMaxStackSize()){current.grow(1);setChanged();updateComparatorOutput();return true;}}
   return false;
  }
- public ItemStack takeLastItem(){for(int i=items.size()-1;i>=0;i--)if(!items.get(i).isEmpty()){ItemStack out=ContainerHelper.removeItem(items,i,1);setChanged();return out;}return ItemStack.EMPTY;}
+ public ItemStack takeLastItem(){for(int i=items.size()-1;i>=0;i--)if(!items.get(i).isEmpty()){ItemStack out=ContainerHelper.removeItem(items,i,1);setChanged();updateComparatorOutput();return out;}return ItemStack.EMPTY;}
+ private void updateComparatorOutput(){if(level!=null&&!level.isClientSide)level.updateNeighbourForOutputSignal(worldPosition,getBlockState().getBlock());}
  @Override public int getContainerSize(){return INVENTORY_SIZE;}
  @Override public int[] getSlotsForFace(Direction side){int[] slots=new int[INVENTORY_SIZE];for(int i=0;i<INVENTORY_SIZE;i++)slots[i]=i;return slots;}
  @Override public boolean canPlaceItemThroughFace(int slot,ItemStack stack,Direction side){return side!=Direction.DOWN&&slot>=0&&slot<INVENTORY_SIZE;}
  @Override public boolean canTakeItemThroughFace(int slot,ItemStack stack,Direction side){return false;}
  @Override public boolean isEmpty(){return items.stream().allMatch(ItemStack::isEmpty);}
  @Override public ItemStack getItem(int slot){return items.get(slot);}
- @Override public ItemStack removeItem(int slot,int amount){ItemStack out=ContainerHelper.removeItem(items,slot,amount);if(!out.isEmpty())setChanged();return out;}
- @Override public ItemStack removeItemNoUpdate(int slot){return ContainerHelper.takeItem(items,slot);}
- @Override public void setItem(int slot,ItemStack stack){items.set(slot,stack);if(stack.getCount()>getMaxStackSize())stack.setCount(getMaxStackSize());setChanged();}
- @Override public void clearContent(){for(int i=0;i<items.size();i++)items.set(i,ItemStack.EMPTY);setChanged();}
+ @Override public ItemStack removeItem(int slot,int amount){ItemStack out=ContainerHelper.removeItem(items,slot,amount);if(!out.isEmpty()){setChanged();updateComparatorOutput();}return out;}
+ @Override public ItemStack removeItemNoUpdate(int slot){ItemStack out=ContainerHelper.takeItem(items,slot);if(!out.isEmpty())updateComparatorOutput();return out;}
+ @Override public void setItem(int slot,ItemStack stack){items.set(slot,stack);if(stack.getCount()>getMaxStackSize())stack.setCount(getMaxStackSize());setChanged();updateComparatorOutput();}
+ @Override public void clearContent(){for(int i=0;i<items.size();i++)items.set(i,ItemStack.EMPTY);setChanged();updateComparatorOutput();}
  @Override public boolean stillValid(Player player){return !isRemoved()&&player.distanceToSqr(worldPosition.getX()+.5D,worldPosition.getY()+.5D,worldPosition.getZ()+.5D)<=64.0D;}
  @Override public void setChanged(){super.setChanged();if(level!=null&&!level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),3);}
  @Override public Packet<ClientGamePacketListener> getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}

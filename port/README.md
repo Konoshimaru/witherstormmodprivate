@@ -28,7 +28,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Withered Bone and Withered Flesh material items and their assets.
 - Tainted dust uses a separate non-powered wire state, directional connection shapes and custom particle color.
 - Current block models, loot tables, tags, recipe advancements and supported vanilla crafting/stonecutting recipes.
-- Withered Phlegm 25-slot inventory, persistence, item attraction/suction, redstone disable, comparator output, menu synchronization, periodic opener-state reconciliation, custom naming and inventory rendering.
+- Withered Phlegm 25-slot inventory, persistence, item attraction/suction, redstone disable, live comparator updates, menu synchronization, periodic opener-state reconciliation, custom naming and inventory rendering.
 - Added independent experience-orb attraction and collection to the Withered Phlegm. Absorbed XP is persisted and synchronized to the GUI using two 16-bit data words for the full 32-bit value; XP collection continues even when the item inventory is full.
 - Phlegm redstone state initializes immediately when placed next to an already-powered source; removing the inventory block also notifies comparator neighbors.
 - Gradle resource validator for JSON syntax, in-mod blockstate/model references, recipe inputs, item/block tags and recipe-advancement unlock/reward references.
@@ -37,7 +37,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Matched tainted mushroom soil support to NeoForge plant-sustain rules and vanilla mushroom light requirements.
 - Added the Bowels dimension type, flat dimension baseline, 1.20.1 biome codec fields and client-side Nether-style dimension effects. The client reloads optional `data/witherstormmod/config/colors.json` resource-pack data and applies its `bowels_fog` RGB value, falling back to Nether fog when absent.
 - Restored tainted-block, tainted-log, decorative-statue, cure ingredient/base, sickened-bee conversion and junk-item tag families used by implemented content.
-- Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, comparator output, tier scanning, effect selection and server-side area effect application.
+- Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, live comparator updates, tier scanning, effect selection and server-side area effect application.
 - Added support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
 - Added the Support Beacon's own menu and screen, four-color effect whitelist, independent effect selection, persistent selection, linked tier display, and main-beacon working-area toggle. Corrected the color enum order and exact beam RGB values to match the four support-base colors.
 - Restored main Beacon interaction semantics (normal empty-hand click removes one stored item; sneak-click opens its inventory UI), custom item-name transfer on placement, and persistent custom names for both Beacon types.
@@ -50,6 +50,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - [x] Enforce Support Beacon effect-selection cooldown on the server and disable the client control while it is active; optimize five-block link scanning and validate the cached link range.
 - [ ] Finish Support Beacon activation animation, resummon-threshold synchronization and exact connection validation.
 - [ ] Finish Beacon lock-code behavior and item-insertion/removal sound/stat parity.
+- [x] Keep Phlegm and main Beacon comparator output synchronized immediately when inventory contents change; XP-only updates do not cause unnecessary comparator notifications.
 - [ ] Finish exact Withered Phlegm XP pickup/drop behavior and compare the complete GUI in-game.
 - [ ] Complete tainted dust connection/particle parity and validate custom block behavior in-game.
 - [ ] Add carved-pumpkin sickened golem behavior after the supported entity foundation exists.

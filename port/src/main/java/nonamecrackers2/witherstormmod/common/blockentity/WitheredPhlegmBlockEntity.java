@@ -150,14 +150,22 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     @Override public ItemStack getItem(int slot) { return items.get(slot); }
     @Override public ItemStack removeItem(int slot, int amount) {
         ItemStack result = ContainerHelper.removeItem(items, slot, amount);
-        if (!result.isEmpty()) setChanged();
+        if (!result.isEmpty()) {
+            setChanged();
+            updateComparatorOutput();
+        }
         return result;
     }
-    @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
+    @Override public ItemStack removeItemNoUpdate(int slot) {
+        ItemStack result = ContainerHelper.takeItem(items, slot);
+        if (!result.isEmpty()) updateComparatorOutput();
+        return result;
+    }
     @Override public void setItem(int slot, ItemStack stack) {
         items.set(slot, stack);
         if (stack.getCount() > getMaxStackSize()) stack.setCount(getMaxStackSize());
         setChanged();
+        updateComparatorOutput();
     }
     @Override public boolean stillValid(Player player) {
         return !isRemoved() && player.distanceToSqr(worldPosition.getX()+0.5D, worldPosition.getY()+0.5D, worldPosition.getZ()+0.5D) <= 64.0D;
@@ -167,6 +175,12 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
         for (int slot = 0; slot < items.size(); slot++)
             items.set(slot, ItemStack.EMPTY);
         setChanged();
+        updateComparatorOutput();
+    }
+
+    private void updateComparatorOutput() {
+        if (level != null && !level.isClientSide)
+            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
     }
     @Override public void startOpen(Player player) {
         if (!isRemoved() && !player.isSpectator() && level != null)
