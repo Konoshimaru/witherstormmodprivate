@@ -42,5 +42,11 @@
   "block.witherstormmod.tainted_zombie_sitting": "Tainted Zombie Sitting",
   "block.witherstormmod.tainted_zombie_wall": "Tainted Zombie Wall",
   "block.witherstormmod.tainted_zombie_lying": "Tainted Zombie Lying",
-  "block.witherstormmod.tainted_mushroom": "Tainted Mushroom"
+  "block.witherstormmod.tainted_mushroom": "Tainted Mushroom",
+  "block.witherstormmod.tainted_door": "Tainted Door",
+  "block.witherstormmod.tainted_trapdoor": "Tainted Trapdoor",
+  "block.witherstormmod.tainted_fence": "Tainted Fence",
+  "block.witherstormmod.tainted_fence_gate": "Tainted Fence Gate",
+  "block.witherstormmod.tainted_stairs": "Tainted Stairs",
+  "block.witherstormmod.tainted_slab": "Tainted Slab"
 }

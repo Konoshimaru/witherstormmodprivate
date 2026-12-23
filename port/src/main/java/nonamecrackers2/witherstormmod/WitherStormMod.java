@@ -10,6 +10,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModShapeBlocks;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModWoodBlocks;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModPumpkinBlocks;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModOrganicBlocks;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModWoodenUtilityBlocks;
 
 @Mod(WitherStormMod.MODID)
 public final class WitherStormMod {
@@ -31,5 +32,7 @@ public final class WitherStormMod {
         WitherStormModPumpkinBlocks.ITEMS.register(modEventBus);
         WitherStormModOrganicBlocks.BLOCKS.register(modEventBus);
         WitherStormModOrganicBlocks.ITEMS.register(modEventBus);
+        WitherStormModWoodenUtilityBlocks.BLOCKS.register(modEventBus);
+        WitherStormModWoodenUtilityBlocks.ITEMS.register(modEventBus);
     }
 }

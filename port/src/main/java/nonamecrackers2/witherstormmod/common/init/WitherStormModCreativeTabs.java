@@ -43,6 +43,12 @@ public final class WitherStormModCreativeTabs {
                 output.accept(WitherStormModOrganicBlocks.TAINTED_ZOMBIE_WALL_ITEM.get());
                 output.accept(WitherStormModOrganicBlocks.TAINTED_ZOMBIE_LYING_ITEM.get());
                 output.accept(WitherStormModOrganicBlocks.TAINTED_MUSHROOM_ITEM.get());
+                output.accept(WitherStormModWoodenUtilityBlocks.TAINTED_DOOR_ITEM.get());
+                output.accept(WitherStormModWoodenUtilityBlocks.TAINTED_TRAPDOOR_ITEM.get());
+                output.accept(WitherStormModWoodenUtilityBlocks.TAINTED_FENCE_ITEM.get());
+                output.accept(WitherStormModWoodenUtilityBlocks.TAINTED_FENCE_GATE_ITEM.get());
+                output.accept(WitherStormModWoodenUtilityBlocks.TAINTED_STAIRS_ITEM.get());
+                output.accept(WitherStormModWoodenUtilityBlocks.TAINTED_SLAB_ITEM.get());
  }).build());
  private WitherStormModCreativeTabs(){}
 }
