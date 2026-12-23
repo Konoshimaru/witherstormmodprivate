@@ -9,7 +9,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.effect.MobEffect;
@@ -22,7 +21,6 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredSupportBeaconMenu;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
@@ -31,8 +29,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A support beacon links to a nearby active main beacon, detects its colored
- * 3x3 base, and applies its own color-restricted effect in a 90-degree sector.
+ * A support beacon is reciprocally linked by a nearby main beacon, detects its
+ * colored 3x3 base, and applies its selected effect in a 90-degree sector.
  */
 public class WitheredSupportBeaconBlockEntity extends BlockEntity implements MenuProvider {
     // Match the reference color order: AQUA, GREEN, GRAY, RED.
@@ -124,20 +122,19 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
         if (changed)
             beacon.setChanged();
 
-        if (main == null || !main.isActive() || beacon.color < 0 || beacon.selectedEffect == null)
+        if (main == null || beacon.color < 0 || beacon.selectedEffect == null)
             return;
 
         double centerX = nextBeacon.getX() + 0.5D;
         double centerZ = nextBeacon.getZ() + 0.5D;
         double axis = Math.atan2(pos.getZ() + 0.5D - centerZ, pos.getX() + 0.5D - centerX);
-        AABB area = new AABB(nextBeacon).inflate(128.0D, level.getMaxBuildHeight(), 128.0D);
-        int amplifier = Math.max(0, main.getBeaconLevel() - 1);
+        int amplifier = main.getBeaconLevel() - 1;
 
-        for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+        // The original support beacon applies its effect to players in its full
+        // 90-degree sector; unlike the main beacon, it does not impose a 128-block cap.
+        for (Player player : level.players()) {
             double dx = player.getX() - centerX;
             double dz = player.getZ() - centerZ;
-            if (dx * dx + dz * dz > 16384.0D)
-                continue;
             double angle = Math.atan2(dz, dx);
             double difference = Math.atan2(Math.sin(angle - axis), Math.cos(angle - axis));
             if (Math.abs(difference) <= Math.PI / 4.0D)
@@ -183,7 +180,7 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
                     if (distance > 25.0D || distance >= nearestDistance)
                         continue;
                     BlockEntity entity = level.getBlockEntity(candidate);
-                    if (entity instanceof WitheredBeaconBlockEntity beacon && beacon.isActive()) {
+                    if (entity instanceof WitheredBeaconBlockEntity beacon && beacon.isConnected(worldPosition)) {
                         if (distance <= 25.0D && distance < nearestDistance) {
                             nearest = candidate.immutable();
                             nearestDistance = distance;
@@ -226,8 +223,8 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
         if (connectedBeacon.distSqr(worldPosition) > 25.0D)
             return null;
         BlockEntity entity = level.getBlockEntity(connectedBeacon);
-        return entity instanceof WitheredBeaconBlockEntity beacon && beacon.getLevel() == level
-            ? beacon : null;
+        return entity instanceof WitheredBeaconBlockEntity beacon
+            && beacon.getLevel() == level && beacon.isConnected(worldPosition) ? beacon : null;
     }
 
     public boolean isActive() { return color >= 0 && connectedBeacon != null && beaconLevel > 0; }

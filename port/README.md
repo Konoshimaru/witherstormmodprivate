@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 38%**  
-`[███████░░░░░░░░░░░]` 38% — approximate source-port coverage, not a build or runtime pass.
+**Estimated implementation progress: 39%**  
+`[███████░░░░░░░░░░░]` 39% — approximate source-port coverage, not a build or runtime pass.
 
 No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -39,7 +39,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Added explicit `/bowels enter` and `/bowels return` commands. Entry stores the player's exact source dimension, position and rotation in persistent player data; return restores that saved location and clears it only when the destination dimension is available.
 - Restored tainted-block, tainted-log, decorative-statue, cure ingredient/base, sickened-bee conversion and junk-item tag families used by implemented content.
 - Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, live comparator updates, tier scanning, effect selection and server-side area effect application.
-- Added support-beacon color-base detection, nearby main-beacon linking and directional effect distribution.
+- Added support-beacon color-base detection, reciprocal main/support connection tracking keyed by support color, and directional effect distribution. Main beacons now rebuild their five-block support-link map, and support beacons only accept a main beacon that has registered them. The support sector follows the reference's unbounded angular coverage rather than incorrectly truncating it at 128 blocks.
 - Added the Support Beacon's own menu and screen, four-color effect whitelist, independent effect selection, persistent selection, linked tier display, and main-beacon working-area toggle. Corrected the color enum order and exact beam RGB values to match the four support-base colors.
 - Restored main Beacon interaction semantics (normal empty-hand click removes one stored item; sneak-click opens its inventory UI), custom item-name transfer on placement, and persistent custom names for both Beacon types.
 - Restored the Support Beacon's stepped pedestal collision shape and custom-name transfer.
@@ -49,6 +49,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 ## Remaining implementation
 - [ ] Finish exact Withered Beacon crystal texture/geometry, orbit spacing, working-area segment parity and remaining GUI behavior.
 - [x] Enforce Support Beacon effect-selection cooldown on the server and disable the client control while it is active; optimize five-block link scanning and validate the cached link range.
+- [x] Reconcile main/support beacon links reciprocally: main beacons track one support beacon per color within the five-block scan range, and support beacons require the main beacon to register their position.
 - [ ] Finish Support Beacon activation animation, resummon-threshold synchronization and exact connection validation.
 - [ ] Finish Beacon lock-code behavior and item-insertion/removal sound/stat parity.
 - [x] Keep Phlegm and main Beacon comparator output synchronized immediately when inventory contents change; XP-only updates do not cause unnecessary comparator notifications.

@@ -1,5 +1,7 @@
 package nonamecrackers2.witherstormmod.common.blockentity;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -50,6 +52,7 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  private boolean showWorkingArea;
  private MobEffect selectedEffect=MobEffects.MOVEMENT_SPEED;
  private Component customName;
+ private final Map<Integer,BlockPos> connectedSupportBeacons=new HashMap<>();
  private final ContainerData menuData=new ContainerData(){
   @Override public int get(int index){return index==0?beaconLevel:index==1?BuiltInRegistries.MOB_EFFECT.getId(selectedEffect):index==2?(showWorkingArea?1:0):0;}
   @Override public void set(int index,int value){if(index==0)beaconLevel=Math.max(0,Math.min(4,value));else if(index==1){MobEffect effect=BuiltInRegistries.MOB_EFFECT.byId(value);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}else if(index==2)showWorkingArea=value!=0;}
@@ -59,6 +62,7 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  public static void serverTick(Level level,BlockPos pos,BlockState state,WitheredBeaconBlockEntity beacon){
   if(level.isClientSide)return;
   if(++beacon.ticks%20!=0)return;
+  beacon.findNearbySupportBeacons();
   int next=beacon.calculateBeaconLevel();
   if(next!=beacon.beaconLevel){beacon.beaconLevel=next;beacon.setChanged();level.sendBlockUpdated(pos,state,state,3);}
   beacon.tryCraftMaterialRecipe(level, pos);
@@ -86,6 +90,23 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
    return;
   }
  }
+ private void findNearbySupportBeacons(){
+  if(level==null)return;
+  Map<Integer,BlockPos> found=new HashMap<>();
+  for(int x=-5;x<=5;x++)for(int y=-5;y<=5;y++)for(int z=-5;z<=5;z++){
+   BlockPos candidate=worldPosition.offset(x,y,z);
+   if(candidate.distSqr(worldPosition)>25.0D)continue;
+   BlockEntity entity=level.getBlockEntity(candidate);
+   if(entity instanceof WitheredSupportBeaconBlockEntity support){
+    int supportColor=support.getColor();
+    if(supportColor>=0)found.putIfAbsent(supportColor,candidate.immutable());
+   }
+  }
+  connectedSupportBeacons.clear();
+  connectedSupportBeacons.putAll(found);
+ }
+ public boolean isConnected(BlockPos supportPos){return connectedSupportBeacons.containsValue(supportPos);}
+ public Map<Integer,BlockPos> getConnectedSupportBeacons(){return Map.copyOf(connectedSupportBeacons);}
  private int calculateBeaconLevel(){
   if(level==null)return 0;
   int result=0;
