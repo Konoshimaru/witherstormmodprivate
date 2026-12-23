@@ -42,7 +42,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
    private static final int[] SLOTS = new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
    private final NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
    public static final int EFFECT_RADIUS = 128;
-   private static final int EFFECT_DURATION = 505;
+   private static final int EFFECT_DURATION = 205;
    private final Map<Color, BlockPos> connected = new EnumMap<>(Color.class);
    private int supportScanCooldown;
    private int craftingCooldown;
@@ -63,10 +63,16 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
 
       int nextLevel = this.calculateBeaconLevel();
       if (nextLevel != this.beaconLevel) {
+         boolean wasActive = this.isActive;
          this.beaconLevel = nextLevel;
          this.isActive = nextLevel > 0;
          if (this.effect == null && this.isActive) {
             this.cycleEffect();
+         }
+         if (!wasActive && this.isActive) {
+            this.activate();
+         } else if (wasActive && !this.isActive) {
+            this.deactivate();
          }
          this.markUpdated();
       }
@@ -383,11 +389,12 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       if (this.effect == null || this.beaconLevel <= 0) {
          return;
       }
-      Vec3 center = Vec3.atCenterOf(this.getBlockPos());
-      for (Player player : level.players()) {
-         if (player.distanceToSqr(center) <= (double) EFFECT_RADIUS * EFFECT_RADIUS) {
-            player.addEffect(new MobEffectInstance(this.effect, EFFECT_DURATION, this.beaconLevel - 1, true, true));
-         }
+      // The original main beacon uses a 128-block horizontal AABB, extending
+      // from the world floor to the current build ceiling (not a spherical radius).
+      AABB workingArea = new AABB(this.getBlockPos()).inflate(EFFECT_RADIUS)
+         .expandTowards(0.0D, (double) level.getMaxBuildHeight(), 0.0D);
+      for (Player player : level.getEntitiesOfClass(Player.class, workingArea)) {
+         player.addEffect(new MobEffectInstance(this.effect, EFFECT_DURATION, this.beaconLevel - 1, true, true));
       }
    }
 

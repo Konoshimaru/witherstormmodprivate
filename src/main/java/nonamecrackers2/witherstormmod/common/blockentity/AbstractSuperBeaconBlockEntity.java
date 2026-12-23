@@ -12,6 +12,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.network.chat.Component;
@@ -53,12 +54,28 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
          }
       }
       if (this.level != null && !this.level.isClientSide && this.isActive && this.effect != null
-            && this.ticks % 80 == 0 && this.level instanceof ServerLevel serverLevel) {
+            && this.level instanceof ServerLevel serverLevel) {
+         // The original beacon refreshes its 205-tick effect every tick.
          this.applyEffect(serverLevel);
       }
    }
 
    protected abstract void applyEffect(ServerLevel level);
+
+   protected void activate() {
+      this.playSound(WitherStormModSoundEvents.WITHERED_BEACON_ACTIVATE.get(), 1.0F, 1.0F);
+   }
+
+   protected void deactivate() {
+      this.playSound(WitherStormModSoundEvents.WITHERED_BEACON_DEACTIVATE.get(), 1.0F, 1.0F);
+   }
+
+   protected void playSound(SoundEvent sound, float volume, float pitch) {
+      if (this.level != null && !this.level.isClientSide) {
+         float variedPitch = pitch + (this.level.getRandom().nextFloat() - 0.5F) * 0.35F;
+         this.level.playSound(null, this.getBlockPos(), sound, SoundSource.BLOCKS, volume, variedPitch);
+      }
+   }
 
    /** Called once on the server when the original 80-tick power-up reaches its climax. */
    protected void onPowerUpClimax() {

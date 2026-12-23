@@ -36,23 +36,33 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       SuperBeaconBlockEntity.Color nextColor = this.findBaseColor();
       BlockPos nextBeacon = this.findNearbyBeacon();
       int nextBeaconLevel = 0;
+      boolean nextShowWorkingArea = false;
       if (nextBeacon != null
             && this.level.getBlockEntity(nextBeacon) instanceof SuperBeaconBlockEntity beacon) {
          nextBeaconLevel = beacon.getBeaconLevel();
+         nextShowWorkingArea = beacon.showWorkingArea();
       }
       boolean nextActive = nextColor != null && nextBeaconLevel > 0;
 
       if (nextColor != this.color || !java.util.Objects.equals(nextBeacon, this.connectedBeacon)
-            || nextActive != this.isActive || nextBeaconLevel != this.beaconLevel) {
+            || nextActive != this.isActive || nextBeaconLevel != this.beaconLevel
+            || nextShowWorkingArea != this.showWorkingArea) {
+         boolean wasActive = this.isActive;
          this.color = nextColor;
          this.connectedBeacon = nextBeacon;
          this.isActive = nextActive;
          this.beaconLevel = nextBeaconLevel;
+         this.showWorkingArea = nextShowWorkingArea;
          if (this.effect != null && !this.getValidEffects().contains(this.effect)) {
             this.effect = null;
          }
          if (this.effect == null && nextActive && !this.getValidEffects().isEmpty()) {
             this.effect = this.getValidEffects().get(0);
+         }
+         if (!wasActive && this.isActive) {
+            this.activate();
+         } else if (wasActive && !this.isActive) {
+            this.deactivate();
          }
          this.markUpdated();
       }
@@ -129,9 +139,8 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       for (ServerPlayer player : level.players()) {
          double dx = player.getX() - center.x;
          double dz = player.getZ() - center.z;
-         if (player.distanceToSqr(center) > 128.0D * 128.0D) {
-            continue;
-         }
+         // The original support effect has no distance cutoff; the linked
+         // beacon's position and this support's 90-degree sector define coverage.
          float playerAngle = (float) (Mth.atan2(dx, dz) * (180.0 / Math.PI));
          float difference = Mth.wrapDegrees(beaconAngle - playerAngle);
          if (Math.abs(difference) <= 45.0F) {
@@ -145,6 +154,16 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       Vec3 from = Vec3.atCenterOf(support);
       Vec3 to = Vec3.atCenterOf(main);
       return (float) (Mth.atan2(from.x - to.x, from.z - to.z) * (180.0 / Math.PI));
+   }
+
+   @Override
+   public void setShowWorkingArea(boolean showWorkingArea) {
+      super.setShowWorkingArea(showWorkingArea);
+      if (this.level != null && this.connectedBeacon != null
+            && this.level.getBlockEntity(this.connectedBeacon) instanceof SuperBeaconBlockEntity main
+            && main.showWorkingArea() != showWorkingArea) {
+         main.setShowWorkingArea(showWorkingArea);
+      }
    }
 
    public SuperBeaconBlockEntity.Color getColor() {
