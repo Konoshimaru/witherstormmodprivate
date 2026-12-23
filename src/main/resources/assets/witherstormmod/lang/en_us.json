@@ -820,5 +820,11 @@
   "gui.witherstormmod.super_beacon.color.gray": "Gray",
   "gui.witherstormmod.super_beacon.color.red": "Red",
   "gui.witherstormmod.super_beacon.next_effect": "Next effect",
-  "gui.witherstormmod.super_beacon.power_up": "Power up"
+  "gui.witherstormmod.super_beacon.power_up": "Power up",
+  "gui.witherstormmod.super_beacon.clear_effect": "Clear",
+  "gui.witherstormmod.super_beacon.area_on": "Area: On",
+  "gui.witherstormmod.super_beacon.area_off": "Area: Off",
+  "gui.witherstormmod.super_beacon.info": "Info",
+  "gui.witherstormmod.super_beacon.info_close": "Click to close",
+  "gui.witherstormmod.super_beacon.no_effects": "No effects available"
 }

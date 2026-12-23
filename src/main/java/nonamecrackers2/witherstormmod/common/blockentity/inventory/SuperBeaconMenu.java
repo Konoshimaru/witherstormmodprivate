@@ -1,32 +1,38 @@
 package nonamecrackers2.witherstormmod.common.blockentity.inventory;
 
+import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.ItemStack;
 import nonamecrackers2.witherstormmod.common.blockentity.AbstractSuperBeaconBlockEntity;
-import nonamecrackers2.witherstormmod.common.blockentity.SuperBeaconBlockEntity;
 import nonamecrackers2.witherstormmod.common.blockentity.SuperSupportBeaconBlockEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModMenuTypes;
 
-/** Read-only beacon status plus one server-authoritative effect-cycle action. */
+/**
+ * The original Withered Beacon menu is a control screen rather than an item
+ * container. Its data slots keep the client display in sync while all changes
+ * are validated and applied by the server.
+ */
 public final class SuperBeaconMenu extends AbstractContainerMenu {
+   private static final int DATA_COUNT = 8;
+   private static final int EFFECT_BUTTON_START = 2;
+   private static final int CLEAR_EFFECT_BUTTON = 30;
+   private static final int TOGGLE_WORKING_AREA_BUTTON = 31;
+
    private final AbstractSuperBeaconBlockEntity beacon;
    private final ContainerData data;
 
    public SuperBeaconMenu(int id, Inventory inventory) {
-      this(id, inventory, null, new SimpleContainerData(6));
+      this(id, inventory, null, new SimpleContainerData(DATA_COUNT));
    }
 
    public SuperBeaconMenu(int id, Inventory inventory, AbstractSuperBeaconBlockEntity beacon) {
@@ -42,11 +48,12 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
 
    private static ContainerData createData(AbstractSuperBeaconBlockEntity beacon) {
       if (beacon == null) {
-         return new SimpleContainerData(6);
+         return new SimpleContainerData(DATA_COUNT);
       }
       return new ContainerData() {
          @Override
          public void set(int index, int value) {
+            // Beacon state is authoritative on the server.
          }
 
          @Override
@@ -60,21 +67,21 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
                   ? support.getColor().ordinal() : -1;
                case 4 -> beacon.getValidEffects().size();
                case 5 -> beacon.getPoweringUpTicks();
+               case 6 -> beacon.showWorkingArea() ? 1 : 0;
+               case 7 -> beacon instanceof SuperSupportBeaconBlockEntity ? 1 : 0;
                default -> 0;
             };
          }
 
          @Override
          public int getCount() {
-            return 6;
+            return DATA_COUNT;
          }
       };
    }
 
    @Override
    public ItemStack quickMoveStack(Player player, int index) {
-      // The beacon screen has no inventory slots; its only interaction is the
-      // server-authoritative menu button handled below.
       return ItemStack.EMPTY;
    }
 
@@ -83,12 +90,28 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
       if (this.beacon == null || !this.stillValid(player)) {
          return false;
       }
+
       if (buttonId == 0) {
          this.beacon.cycleEffect();
          return true;
       }
       if (buttonId == 1) {
          return this.beacon.startPowerUpSequence();
+      }
+      if (buttonId == CLEAR_EFFECT_BUTTON) {
+         this.beacon.setEffect(null);
+         return true;
+      }
+      if (buttonId == TOGGLE_WORKING_AREA_BUTTON) {
+         this.beacon.setShowWorkingArea(!this.beacon.showWorkingArea());
+         return true;
+      }
+
+      int effectIndex = buttonId - EFFECT_BUTTON_START;
+      List<Holder<MobEffect>> effects = this.beacon.getValidEffects();
+      if (effectIndex >= 0 && effectIndex < effects.size()) {
+         this.beacon.setEffect(effects.get(effectIndex));
+         return true;
       }
       return false;
    }
@@ -99,6 +122,36 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
          && player.distanceToSqr(this.beacon.getBlockPos().getX() + 0.5D,
             this.beacon.getBlockPos().getY() + 0.5D,
             this.beacon.getBlockPos().getZ() + 0.5D) <= 64.0D);
+   }
+
+   /**
+    * The server passes the available list through the block entity. The client
+    * reconstructs the same fixed vanilla list from the synchronized beacon
+    * kind and support colour, avoiding a second custom networking channel.
+    */
+   public List<Holder<MobEffect>> getValidEffects() {
+      if (this.beacon != null) {
+         return this.beacon.getValidEffects();
+      }
+      if (!this.isSupportBeacon()) {
+         return List.of(
+            MobEffects.DAMAGE_BOOST,
+            MobEffects.DAMAGE_RESISTANCE,
+            MobEffects.DIG_SPEED,
+            MobEffects.JUMP,
+            MobEffects.MOVEMENT_SPEED,
+            MobEffects.NIGHT_VISION,
+            MobEffects.REGENERATION,
+            MobEffects.SATURATION
+         );
+      }
+      return switch (this.getSupportColorId()) {
+         case 0 -> List.of(MobEffects.NIGHT_VISION, MobEffects.WATER_BREATHING, MobEffects.DIG_SPEED);
+         case 1 -> List.of(MobEffects.MOVEMENT_SPEED, MobEffects.DOLPHINS_GRACE, MobEffects.JUMP);
+         case 2 -> List.of(MobEffects.DAMAGE_BOOST, MobEffects.INVISIBILITY, MobEffects.FIRE_RESISTANCE);
+         case 3 -> List.of(MobEffects.DAMAGE_RESISTANCE, MobEffects.REGENERATION, MobEffects.SATURATION);
+         default -> List.of();
+      };
    }
 
    public int getPoweringUpTicks() {
@@ -130,7 +183,31 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
    }
 
    public boolean isSupportBeacon() {
-      return this.getSupportColorId() >= 0;
+      return this.data.get(7) != 0;
+   }
+
+   public boolean isShowingWorkingArea() {
+      return this.data.get(6) != 0;
+   }
+
+   public int getSelectedEffectIndex() {
+      int selectedId = this.getSelectedEffectId();
+      if (selectedId < 0) {
+         return -1;
+      }
+      List<Holder<MobEffect>> effects = this.getValidEffects();
+      for (int i = 0; i < effects.size(); i++) {
+         if (BuiltInRegistries.MOB_EFFECT.getId(effects.get(i).value()) == selectedId) {
+            return i;
+         }
+      }
+      return -1;
+   }
+
+   public Component getEffectName(Holder<MobEffect> holder) {
+      ResourceLocation key = BuiltInRegistries.MOB_EFFECT.getKey(holder.value());
+      return key == null ? Component.empty()
+         : Component.translatable("effect." + key.getNamespace() + "." + key.getPath());
    }
 
    public Component getSelectedEffectName() {
