@@ -25,10 +25,15 @@ public class WitheredPhlegmScreen extends AbstractContainerScreen<WitheredPhlegm
         super.render(graphics, mouseX, mouseY, partialTick);
         int xp = menu.getXp();
         if (xp > 0) {
-            int x = leftPos + 112;
-            int y = topPos + 94;
+            int x = leftPos + 8;
+            int y = topPos + imageHeight - inventoryLabelY - 20;
             graphics.drawString(font, "XP:", x, y - 11, 0x404040, false);
-            graphics.drawString(font, Integer.toString(xp), x, y, 0x80F0A0, false);
+            String value = Integer.toString(xp);
+            graphics.drawString(font, value, x + 1, y, 0x000000, false);
+            graphics.drawString(font, value, x - 1, y, 0x000000, false);
+            graphics.drawString(font, value, x, y + 1, 0x000000, false);
+            graphics.drawString(font, value, x, y - 1, 0x000000, false);
+            graphics.drawString(font, value, x, y, 0x80F0A0, false);
         }
         renderTooltip(graphics, mouseX, mouseY);
     }
