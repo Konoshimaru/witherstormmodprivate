@@ -16,5 +16,25 @@
       "witherstormmod:phlegm/withered_phlegm_close2",
       "witherstormmod:phlegm/withered_phlegm_close3"
     ]
+  },
+  "mob_infected": {
+    "category": "hostile",
+    "subtitle": "witherstormmod.subtitle.mob_infected",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.zombie.infect"
+      }
+    ]
+  },
+  "mob_cured": {
+    "category": "neutral",
+    "subtitle": "witherstormmod.subtitle.mob_cured",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.zombie_villager.converted"
+      }
+    ]
   }
 }

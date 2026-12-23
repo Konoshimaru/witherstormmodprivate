@@ -73,5 +73,7 @@
   "container.witherstormmod.withered_beacon": "Withered Beacon",
   "container.witherstormmod.withered_support_beacon": "Withered Support Beacon",
   "item.witherstormmod.tainted_dust": "Tainted Dust",
-  "itemGroup.wither_storm_mod": "Wither Storm Mod"
+  "itemGroup.wither_storm_mod": "Wither Storm Mod",
+  "witherstormmod.subtitle.mob_infected": "Mob Infected",
+  "witherstormmod.subtitle.mob_cured": "Mob Cured"
 }
