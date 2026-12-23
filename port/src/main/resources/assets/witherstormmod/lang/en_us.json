@@ -28,5 +28,8 @@
   "block.witherstormmod.tainted_smooth_sandstone_wall": "Tainted Smooth Sandstone Wall",
   "block.witherstormmod.stripped_tainted_log": "Stripped Tainted Log",
   "block.witherstormmod.stripped_tainted_wood": "Stripped Tainted Wood",
-  "block.witherstormmod.tainted_wood": "Tainted Wood"
+  "block.witherstormmod.tainted_wood": "Tainted Wood",
+  "block.witherstormmod.tainted_pumpkin": "Tainted Pumpkin",
+  "block.witherstormmod.tainted_carved_pumpkin": "Carved Tainted Pumpkin",
+  "block.witherstormmod.tainted_jack_o_lantern": "Tainted Jack o'Lantern"
 }

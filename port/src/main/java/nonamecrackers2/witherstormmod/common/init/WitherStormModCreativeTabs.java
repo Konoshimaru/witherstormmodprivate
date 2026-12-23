@@ -29,6 +29,9 @@ public final class WitherStormModCreativeTabs {
                 output.accept(WitherStormModWoodBlocks.STRIPPED_TAINTED_LOG_ITEM.get());
                 output.accept(WitherStormModWoodBlocks.STRIPPED_TAINTED_WOOD_ITEM.get());
                 output.accept(WitherStormModWoodBlocks.TAINTED_WOOD_ITEM.get());
+                output.accept(WitherStormModPumpkinBlocks.TAINTED_PUMPKIN_ITEM.get());
+                output.accept(WitherStormModPumpkinBlocks.TAINTED_CARVED_PUMPKIN_ITEM.get());
+                output.accept(WitherStormModPumpkinBlocks.TAINTED_JACK_O_LANTERN_ITEM.get());
  }).build());
  private WitherStormModCreativeTabs(){}
 }
