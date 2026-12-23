@@ -48,3 +48,81 @@ tasks.named('processResources', ProcessResources).configure {
         expand replaceProperties
     }
 }
+
+
+// Validate the mod's authored JSON and catch broken in-mod model references
+// before launching Minecraft. This is deliberately dependency-free.
+tasks.register('validateModResources') {
+    group = 'verification'
+    description = 'Validates resource JSON and Wither Storm model references.'
+
+    doLast {
+        def resourceRoot = file('src/main/resources')
+        def parser = new groovy.json.JsonSlurper()
+        def jsonFiles = fileTree(resourceRoot).matching { include '**/*.json' }.files
+        def failures = []
+
+        jsonFiles.each { jsonFile ->
+            try {
+                parser.parse(jsonFile)
+            } catch (Exception exception) {
+                failures << "Invalid JSON: ${jsonFile}: ${exception.message}"
+            }
+        }
+
+        def checkModelReference = { String reference, File sourceFile ->
+            def namespace = 'minecraft'
+            def modelPath = reference
+            if (reference.contains(':')) {
+                def split = reference.split(':', 2)
+                namespace = split[0]
+                modelPath = split[1]
+            } else if (sourceFile.path.contains('/models/')) {
+                namespace = 'witherstormmod'
+            }
+
+            if (namespace == 'witherstormmod') {
+                def target = new File(resourceRoot, "assets/${namespace}/models/${modelPath}.json")
+                if (!target.isFile()) {
+                    failures << "Missing model reference '${reference}' in ${sourceFile}"
+                }
+            }
+        }
+
+        def collectReferences
+        collectReferences = { value, File sourceFile ->
+            if (value instanceof Map) {
+                value.each { key, child ->
+                    if ((key == 'model' || key == 'parent') && child instanceof String) {
+                        checkModelReference(child, sourceFile)
+                    } else {
+                        collectReferences(child, sourceFile)
+                    }
+                }
+            } else if (value instanceof List) {
+                value.each { child -> collectReferences(child, sourceFile) }
+            }
+        }
+
+        fileTree(new File(resourceRoot, 'assets/witherstormmod')).matching {
+            include 'blockstates/**/*.json'
+            include 'models/**/*.json'
+        }.files.each { jsonFile ->
+            try {
+                collectReferences(parser.parse(jsonFile), jsonFile)
+            } catch (Exception ignored) {
+                // JSON syntax errors have already been reported above.
+            }
+        }
+
+        if (!failures.isEmpty()) {
+            throw new GradleException("Resource validation failed:\\n - " + failures.join("\\n - "))
+        }
+
+        logger.lifecycle("Validated ${jsonFiles.size()} JSON resource files and Wither Storm model references.")
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('validateModResources')
+}

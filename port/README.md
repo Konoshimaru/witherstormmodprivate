@@ -32,6 +32,7 @@ This is a phase tracker, not a claim that the mod is release-ready.
 - [x] Withered Phlegm 25-slot inventory, saved contents, item attraction/suction, redstone disable, comparator output, menu synchronization, opener sounds, custom naming, stored-XP display/drop hook, particle and GUI assets.
 - [x] Phlegm redstone state initializes immediately when placed next to an already-powered source.
 - [x] English names for the current standing and wall sign/torch variants.
+- [x] Gradle resource validator for JSON syntax and in-mod blockstate/model references.
 
 ### Remaining implementation
 - [ ] Finish Withered Phlegm XP accumulation/production and compare its full GUI behavior.
@@ -54,7 +55,7 @@ Run from this directory with Java 17:
 .\gradlew.bat runServer
 ```
 
-A successful build and client/server launch have **not** yet been verified. Do not treat this workspace as a tested release.
+Run `./gradlew validateModResources` (or `.\\gradlew.bat validateModResources`) to run the new resource-only validation task. A successful build and client/server launch have **not** yet been verified. Do not treat this workspace as a tested release.
 
 ## Scope note
 
