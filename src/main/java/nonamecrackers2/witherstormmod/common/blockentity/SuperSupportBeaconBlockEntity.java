@@ -175,6 +175,16 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
    }
 
    @Override
+   public float getThickness() {
+      return 0.15F;
+   }
+
+   @Override
+   public float getOuterThickness() {
+      return 0.20F;
+   }
+
+   @Override
    public List<Holder<MobEffect>> getValidEffects() {
       if (this.color == null) {
          return List.of();

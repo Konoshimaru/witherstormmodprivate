@@ -399,6 +399,21 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
    }
 
    @Override
+   @Override
+   public int[] getBeamColor() {
+      return new int[]{14, 62, 232};
+   }
+
+   @Override
+   public float getThickness() {
+      return 0.25F;
+   }
+
+   @Override
+   public float getOuterThickness() {
+      return 0.45F;
+   }
+
    public List<Holder<MobEffect>> getValidEffects() {
       return List.of(
          MobEffects.DAMAGE_BOOST,

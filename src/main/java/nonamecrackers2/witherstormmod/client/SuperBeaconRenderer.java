@@ -7,6 +7,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -36,12 +38,18 @@ public final class SuperBeaconRenderer implements BlockEntityRenderer<SuperBeaco
       }
 
       BlockPos pos = beacon.getBlockPos();
-      if (beacon.isActive() && beacon.getBeaconLevel() > 0) {
-         int height = Math.max(1, level.getMaxBuildHeight() - pos.getY());
+      if (beacon.isActive() && beacon.getBeaconLevel() > 0 && beacon.getBeamHeight() > 0) {
+         int[] rgb = beacon.getBeamColor();
+         float activation = beacon.getActivateAnimation(partialTick);
+         int red = Mth.floor(Mth.lerp(activation, 0.5F, (float) rgb[0] / 255.0F) * 255.0F);
+         int green = Mth.floor(Mth.lerp(activation, 0.5F, (float) rgb[1] / 255.0F) * 255.0F);
+         int blue = Mth.floor(Mth.lerp(activation, 0.5F, (float) rgb[2] / 255.0F) * 255.0F);
+         int color = FastColor.ARGB32.color(255, red, green, blue);
          poseStack.pushPose();
          poseStack.translate(0.5D, 0.0D, 0.5D);
          BeaconRenderer.renderBeaconBeam(poseStack, bufferSource, BeaconRenderer.BEAM_LOCATION,
-            partialTick, 1.0F, level.getGameTime(), 0, height, 0xFFFFFFFF, 0.15F, 0.22F);
+            partialTick, 1.0F, level.getGameTime(), 0, beacon.getBeamHeight(), color,
+            beacon.getThickness(), beacon.getOuterThickness());
          poseStack.popPose();
       }
 

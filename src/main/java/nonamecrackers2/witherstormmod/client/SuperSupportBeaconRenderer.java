@@ -42,7 +42,14 @@ public final class SuperSupportBeaconRenderer implements BlockEntityRenderer<Sup
 
       Vec3 direction = offset.scale(1.0D / length);
       int[] rgb = support.getBeamColor();
-      int color = FastColor.ARGB32.color(255, rgb[0], rgb[1], rgb[2]);
+      float activation = support.getActivateAnimation(partialTick);
+      if (activation <= 0.01F) {
+         return;
+      }
+      int red = Mth.floor(Mth.lerp(activation, 0.5F, (float) rgb[0] / 255.0F) * 255.0F);
+      int green = Mth.floor(Mth.lerp(activation, 0.5F, (float) rgb[1] / 255.0F) * 255.0F);
+      int blue = Mth.floor(Mth.lerp(activation, 0.5F, (float) rgb[2] / 255.0F) * 255.0F);
+      int color = FastColor.ARGB32.color(255, red, green, blue);
 
       poseStack.pushPose();
       poseStack.translate(0.5D, 0.5D, 0.5D);
@@ -50,7 +57,7 @@ public final class SuperSupportBeaconRenderer implements BlockEntityRenderer<Sup
          (float) direction.x, (float) direction.y, (float) direction.z));
       BeaconRenderer.renderBeaconBeam(poseStack, bufferSource, BeaconRenderer.BEAM_LOCATION,
          partialTick, 1.0F, level.getGameTime(), 0, Math.max(1, Mth.ceil((float) length)),
-         color, 0.10F, 0.16F);
+         color, support.getThickness(), support.getOuterThickness());
       poseStack.popPose();
    }
 

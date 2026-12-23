@@ -13,6 +13,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import java.util.Random;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.network.chat.Component;
@@ -31,14 +33,34 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
    protected boolean showWorkingArea;
    protected Holder<MobEffect> effect;
    protected int poweringUpAnimation;
+   protected int activationTime;
+   protected int beamHeight;
+   protected float activateAnim;
+   protected float activateAnimO;
+   private final int randomOffset;
 
    protected AbstractSuperBeaconBlockEntity(BlockEntityType<? extends AbstractSuperBeaconBlockEntity> type,
          net.minecraft.core.BlockPos pos, BlockState state) {
       super(type, pos, state);
+      this.randomOffset = new Random().nextInt(100);
    }
 
    public void tick() {
       this.ticks++;
+      this.tickActivationAnimation();
+      this.activateAnimO = this.activateAnim;
+      if (this.shouldDoActivatedAnim()) {
+         this.activateAnim += (1.0F - this.activateAnim) / 8.0F;
+      } else {
+         this.activateAnim += (0.0F - this.activateAnim) / 8.0F;
+      }
+
+      if (this.level != null && !this.level.isClientSide && this.isActive && !this.isPoweringUp()
+            && (this.ticks + this.randomOffset) % 80 == 0) {
+         this.level.playSound(null, this.getBlockPos(), WitherStormModSoundEvents.WITHERED_BEACON_AMBIENT.get(),
+            SoundSource.BLOCKS, 1.0F, 1.0F);
+      }
+
       if (this.poweringUpAnimation > 0) {
          this.poweringUpAnimation--;
          if (this.poweringUpAnimation == 40 && this.level instanceof ServerLevel serverLevel) {
@@ -63,12 +85,46 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
    protected abstract void applyEffect(ServerLevel level);
 
    protected void activate() {
+      this.activationTime = 0;
+      this.beamHeight = 0;
+      this.markUpdated();
       this.playSound(WitherStormModSoundEvents.WITHERED_BEACON_ACTIVATE.get(), 1.0F, 1.0F);
    }
 
    protected void deactivate() {
       this.playSound(WitherStormModSoundEvents.WITHERED_BEACON_DEACTIVATE.get(), 1.0F, 1.0F);
    }
+
+   protected void tickActivationAnimation() {
+      if (this.hasReachedPowerUpClimax()) {
+         this.activationTime++;
+         if (this.beamHeight < 1024) {
+            this.beamHeight += this.activationTime / 2;
+         }
+      }
+   }
+
+   protected boolean hasReachedPowerUpClimax() {
+      return this.poweringUpAnimation <= 40;
+   }
+
+   protected boolean shouldDoActivatedAnim() {
+      return this.isActive && this.hasReachedPowerUpClimax();
+   }
+
+   public float getActivateAnimation(float partialTick) {
+      return Mth.lerp(partialTick, this.activateAnimO, this.activateAnim);
+   }
+
+   public int getBeamHeight() {
+      return this.beamHeight;
+   }
+
+   public abstract int[] getBeamColor();
+
+   public abstract float getThickness();
+
+   public abstract float getOuterThickness();
 
    protected void playSound(SoundEvent sound, float volume, float pitch) {
       if (this.level != null && !this.level.isClientSide) {
@@ -177,6 +233,9 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
       tag.putBoolean("BeaconActive", this.isActive);
       tag.putBoolean("ShowWorkingArea", this.showWorkingArea);
       tag.putInt("PoweringUpTicks", this.poweringUpAnimation);
+      tag.putInt("ActivationTime", this.activationTime);
+      tag.putInt("BeamHeight", this.beamHeight);
+      tag.putFloat("ActivationAnim", this.activateAnim);
       if (this.effect != null) {
          ResourceLocation key = BuiltInRegistries.MOB_EFFECT.getKey(this.effect.value());
          if (key != null) {
@@ -193,6 +252,10 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
       this.isActive = tag.getBoolean("BeaconActive");
       this.showWorkingArea = tag.getBoolean("ShowWorkingArea");
       this.poweringUpAnimation = tag.getInt("PoweringUpTicks");
+      this.activationTime = tag.getInt("ActivationTime");
+      this.beamHeight = tag.getInt("BeamHeight");
+      this.activateAnim = tag.getFloat("ActivationAnim");
+      this.activateAnimO = this.activateAnim;
       this.effect = null;
       ResourceLocation key = ResourceLocation.tryParse(tag.getString("SelectedEffect"));
       if (key != null) {
