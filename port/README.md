@@ -9,6 +9,7 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 - Building variants: stairs, slabs, walls, fences, gates, doors, trapdoors, buttons and pressure plates.
 - Tainted glass, panes, torches, standing signs and hanging signs.
 - Organic/decorative blocks, flesh variants, veins, phlegm, bone remains, mushrooms, potted mushroom and pumpkin family.
+- Withered Bone and Withered Flesh material items (basic item registration and assets; their Super Beacon crafting and food effects are not implemented).
 - Tainted dust wire/block, block items, loot tables and vanilla crafting/stonecutting recipes for supported blocks.
 - English item/block translations and original textures/models where the reference contains them.
 
