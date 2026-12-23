@@ -54,6 +54,12 @@ public class TaintedVeinBlock extends MultifaceBlock implements BonemealableBloc
         return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
+    @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+        // Match the reference: waterlogged veins block skylight propagation,
+        // while dry veins allow it through.
+        return state.getFluidState().isEmpty();
+    }
+
     @Override public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
         return !state.getValue(WATERLOGGED) && fluid == Fluids.WATER;
     }
