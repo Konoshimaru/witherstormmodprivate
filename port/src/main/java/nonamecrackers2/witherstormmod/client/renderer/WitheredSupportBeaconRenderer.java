@@ -45,8 +45,17 @@ public class WitheredSupportBeaconRenderer implements BlockEntityRenderer<Wither
         if (delta.lengthSqr() < 1.0E-6D)
             return;
 
-        float pulse = 0.035F + (float)Math.sin((beacon.getLevel().getGameTime() + partialTick) * 0.1D) * 0.006F;
-        float[] color = COLORS[beacon.getColor()];
+        float animation = beacon.getActivateAnimation(partialTick);
+        if (animation <= 0.01F)
+            return;
+        float pulse = (float)(0.2F + (Math.sin((beacon.getTicks() + partialTick) * 0.1F) + 10.0F) * 0.035F);
+        float[] targetColor = COLORS[beacon.getColor()];
+        float[] color = {
+            0.5F + (targetColor[0] - 0.5F) * animation,
+            0.5F + (targetColor[1] - 0.5F) * animation,
+            0.5F + (targetColor[2] - 0.5F) * animation
+        };
+        pulse *= animation;
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.6D, 0.5D);
         float yaw = (float)Math.atan2(delta.z, delta.x) - (float)Math.PI / 2.0F;

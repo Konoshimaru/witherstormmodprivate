@@ -50,6 +50,11 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
 
     private int color = -1;
     private int ticks;
+    private int activationTime;
+    private int beamHeight;
+    private float activateAnim;
+    private float activateAnimO;
+    private boolean active;
     private int beaconLevel;
     private int cooldown;
     private boolean showWorkingArea;
@@ -84,11 +89,21 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredSupportBeaconBlockEntity beacon) {
+        beacon.ticks++;
+        // The shared beacon animation advances on both logical sides, as in the
+        // original abstract beacon ticker. Server-only discovery/effects follow below.
+        beacon.activateAnimO = beacon.activateAnim;
+        if (beacon.active)
+            beacon.activateAnim += (1.0F - beacon.activateAnim) / 8.0F;
+        else
+            beacon.activateAnim += (0.0F - beacon.activateAnim) / 8.0F;
+        if (beacon.activationTime > 0 && beacon.beamHeight < 1024)
+            beacon.beamHeight = Math.min(1024, beacon.beamHeight + beacon.activationTime / 2);
         if (level.isClientSide)
             return;
         if (beacon.cooldown > 0)
             beacon.cooldown--;
-        if (++beacon.ticks % 20 != 0)
+        if (beacon.ticks % 20 != 0)
             return;
 
         int nextColor = beacon.findColor();
@@ -99,6 +114,15 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
             beacon.connectedBeacon = nextBeacon;
             if (nextColor < 0 || !beacon.getValidEffects().contains(beacon.selectedEffect))
                 beacon.selectedEffect = null;
+        }
+        boolean nextActive = nextColor >= 0 && nextBeacon != null;
+        if (nextActive != beacon.active) {
+            beacon.active = nextActive;
+            if (nextActive) {
+                beacon.activationTime = 0;
+                beacon.beamHeight = 0;
+            }
+            changed = true;
         }
 
         WitheredBeaconBlockEntity main = beacon.getConnectedBeaconEntity();
@@ -229,7 +253,12 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
 
     // Reference activation is based on a valid color base and reciprocal main-beacon
     // connection. Main-beacon tier is tracked separately and may legitimately be zero.
-    public boolean isActive() { return color >= 0 && connectedBeacon != null; }
+    public boolean isActive() { return active; }
+    public int getTicks() { return ticks; }
+    public int getBeamHeight() { return beamHeight; }
+    public float getActivateAnimation(float partialTick) {
+        return activateAnimO + (activateAnim - activateAnimO) * partialTick;
+    }
     public int getColor() { return color; }
     public int getBeaconLevel() { return beaconLevel; }
     public int getCooldown() { return cooldown; }
@@ -271,6 +300,11 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
     @Override protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("SupportColor", color);
+        tag.putInt("ActivationTime", activationTime);
+        tag.putInt("BeamHeight", beamHeight);
+        tag.putFloat("ActivationAnim", activateAnim);
+        tag.putBoolean("IsActive", active);
+        tag.putInt("BeaconTicks", ticks);
         tag.putInt("BeaconLevel", beaconLevel);
         tag.putInt("SupportCooldown", cooldown);
         tag.putBoolean("ShowWorkingArea", showWorkingArea);
@@ -286,6 +320,12 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
     @Override public void load(CompoundTag tag) {
         super.load(tag);
         color = tag.contains("SupportColor") ? tag.getInt("SupportColor") : -1;
+        activationTime = Math.max(0, tag.getInt("ActivationTime"));
+        beamHeight = Math.max(0, Math.min(1024, tag.getInt("BeamHeight")));
+        activateAnim = tag.getFloat("ActivationAnim");
+        activateAnimO = activateAnim;
+        active = tag.contains("IsActive") ? tag.getBoolean("IsActive") : color >= 0 && tag.contains("ConnectedBeacon");
+        ticks = Math.max(0, tag.getInt("BeaconTicks"));
         beaconLevel = Math.max(0, Math.min(4, tag.getInt("BeaconLevel")));
         cooldown = Math.max(0, tag.getInt("SupportCooldown"));
         showWorkingArea = tag.getBoolean("ShowWorkingArea");
