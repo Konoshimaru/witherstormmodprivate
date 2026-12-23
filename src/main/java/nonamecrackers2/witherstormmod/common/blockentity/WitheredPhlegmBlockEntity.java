@@ -35,6 +35,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
    private NonNullList<net.minecraft.world.item.ItemStack> items =
       NonNullList.withSize(CONTAINER_SIZE, net.minecraft.world.item.ItemStack.EMPTY);
    private int storedExperience;
+   private String clusterName = "";
 
    // Container data values are sent as 16-bit integers. Split the XP total so
    // the complete non-negative 32-bit amount survives menu synchronization.
@@ -114,6 +115,22 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
    }
 
    @Override
+   public Component getCustomName() {
+      return this.clusterName.isBlank() ? super.getCustomName() : Component.literal(this.clusterName);
+   }
+
+   @Override
+   public Component getName() {
+      Component customName = this.getCustomName();
+      return customName != null ? customName : this.getDefaultName();
+   }
+
+   public void setClusterName(String name) {
+      this.clusterName = name == null ? "" : name;
+      this.setChanged();
+   }
+
+   @Override
    protected AbstractContainerMenu createMenu(int id, Inventory inventory) {
       return new WitheredPhlegmMenu(id, inventory, this, this.dataAccess);
    }
@@ -140,10 +157,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
          ContainerHelper.loadAllItems(tag, this.items, registries);
       }
       this.storedExperience = tag.getInt("StoredXp");
-      String clusterName = tag.getString("PhlegmClusterName");
-      if (!clusterName.isBlank()) {
-         this.setCustomName(Component.literal(clusterName));
-      }
+      this.clusterName = tag.getString("PhlegmClusterName");
    }
 
    @Override
@@ -153,6 +167,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
          ContainerHelper.saveAllItems(tag, this.items, registries);
       }
       tag.putInt("StoredXp", this.storedExperience);
+      tag.putString("PhlegmClusterName", this.clusterName);
    }
 
    @Override

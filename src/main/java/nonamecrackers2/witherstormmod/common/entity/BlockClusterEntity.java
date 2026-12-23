@@ -6,7 +6,6 @@ import java.util.UUID;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -280,7 +279,7 @@ public class BlockClusterEntity extends Entity {
                BlockEntity.addEntityType(data, blockEntity.getType());
                blockEntity.loadWithComponents(data, level().registryAccess());
                if (blockEntity instanceof WitheredPhlegmBlockEntity phlegm && !customName.isBlank()) {
-                  phlegm.setCustomName(Component.literal(customName));
+                  phlegm.setClusterName(customName);
                }
                blockEntity.setChanged();
             }

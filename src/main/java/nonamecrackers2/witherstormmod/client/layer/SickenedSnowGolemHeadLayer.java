@@ -4,10 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.SnowGolemModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.layers.RenderLayerParent;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import nonamecrackers2.witherstormmod.common.entity.SickenedSnowGolem;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
@@ -18,7 +17,8 @@ public final class SickenedSnowGolemHeadLayer
    private final BlockRenderDispatcher blockRenderer;
    private final BlockState pumpkin = WitherStormModBlocks.TAINTED_CARVED_PUMPKIN.get().defaultBlockState();
 
-   public SickenedSnowGolemHeadLayer(RenderLayerParent<SickenedSnowGolem, SnowGolemModel<SickenedSnowGolem>> parent,
+   public SickenedSnowGolemHeadLayer(
+         RenderLayerParent<SickenedSnowGolem, SnowGolemModel<SickenedSnowGolem>> parent,
          BlockRenderDispatcher blockRenderer) {
       super(parent);
       this.blockRenderer = blockRenderer;

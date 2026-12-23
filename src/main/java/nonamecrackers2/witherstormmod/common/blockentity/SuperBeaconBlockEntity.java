@@ -10,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -33,6 +34,7 @@ import nonamecrackers2.witherstormmod.common.tags.WitherStormModBlockTags;
 import nonamecrackers2.witherstormmod.common.recipe.BeaconItemCraftingReloadListener;
 import nonamecrackers2.witherstormmod.common.util.AdvancementHelper;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 import net.minecraft.core.particles.ParticleTypes;
 
 public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity implements WorldlyContainer {
