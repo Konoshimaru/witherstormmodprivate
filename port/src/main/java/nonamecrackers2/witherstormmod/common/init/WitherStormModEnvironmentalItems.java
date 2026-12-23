@@ -4,7 +4,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 
 public final class WitherStormModEnvironmentalItems {
