@@ -23,10 +23,11 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 @EventBusSubscriber(modid = "witherstormmod")
 public class SickenedEvents {
    private static final String TIMER = "witherstormmod_cure_time";
+   private static final String ORIGINAL_TYPE = "witherstormmod_original_entity_type";
 
    private static EntityType<? extends Mob> sickenedOf(EntityType<?> type) {
-      if (type == EntityType.ZOMBIE) return WitherStormModEntityTypes.SICKENED_ZOMBIE.get();
-      if (type == EntityType.SKELETON) return WitherStormModEntityTypes.SICKENED_SKELETON.get();
+      if (type == EntityType.ZOMBIE || type == EntityType.HUSK || type == EntityType.DROWNED) return WitherStormModEntityTypes.SICKENED_ZOMBIE.get();
+      if (type == EntityType.SKELETON || type == EntityType.STRAY) return WitherStormModEntityTypes.SICKENED_SKELETON.get();
       if (type == EntityType.SPIDER) return WitherStormModEntityTypes.SICKENED_SPIDER.get();
       if (type == EntityType.CREEPER) return WitherStormModEntityTypes.SICKENED_CREEPER.get();
       if (type == EntityType.COW) return WitherStormModEntityTypes.SICKENED_COW.get();
@@ -49,6 +50,14 @@ public class SickenedEvents {
 
    public static boolean canBecomeSickened(EntityType<?> type) {
       return sickenedOf(type) != null;
+   }
+
+   private static EntityType<? extends Mob> originalOf(Mob mob) {
+      String originalType = mob.getPersistentData().getString(ORIGINAL_TYPE);
+      if (EntityType.HUSK.toShortString().equals(originalType)) return EntityType.HUSK;
+      if (EntityType.DROWNED.toShortString().equals(originalType)) return EntityType.DROWNED;
+      if (EntityType.STRAY.toShortString().equals(originalType)) return EntityType.STRAY;
+      return originalOf(mob.getType());
    }
 
    private static EntityType<? extends Mob> originalOf(EntityType<?> type) {
@@ -80,10 +89,14 @@ public class SickenedEvents {
       if (event.getEntity().level().isClientSide
             || !(event.getSource().getEntity() instanceof WitherSickened)
             || !(event.getEntity() instanceof Mob victim)) return;
-      EntityType<? extends Mob> type = sickenedOf(victim.getType());
+      EntityType<?> originalType = victim.getType();
+      EntityType<? extends Mob> type = sickenedOf(originalType);
       if (type == null) return;
       Mob converted = victim.convertTo(type, true);
       if (converted != null) {
+         if (originalType == EntityType.HUSK || originalType == EntityType.DROWNED || originalType == EntityType.STRAY) {
+            converted.getPersistentData().putString(ORIGINAL_TYPE, originalType.toShortString());
+         }
          event.setCanceled(true);
          converted.playSound(WitherStormModSoundEvents.MOB_INFECTED.get());
          ((Mob) event.getSource().getEntity()).heal(8.0F);
@@ -131,7 +144,7 @@ public class SickenedEvents {
       int time = mob.getPersistentData().getInt(TIMER) - 1;
       mob.getPersistentData().putInt(TIMER, time);
       if (time > 0) return;
-      EntityType<? extends Mob> type = originalOf(mob.getType());
+      EntityType<? extends Mob> type = originalOf(mob);
       if (type == null) return;
       Mob cured = mob.convertTo(type, true);
       if (cured != null) {
