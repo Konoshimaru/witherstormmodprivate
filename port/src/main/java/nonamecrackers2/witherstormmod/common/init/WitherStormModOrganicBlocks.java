@@ -13,6 +13,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 import nonamecrackers2.witherstormmod.common.block.WitheredPhlegmBlock;
 import nonamecrackers2.witherstormmod.common.block.TaintedVeinBlock;
+import nonamecrackers2.witherstormmod.common.block.NonGrowableMushroomBlock;
 public final class WitherStormModOrganicBlocks {
  public static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(BuiltInRegistries.BLOCK,WitherStormMod.MODID);
  public static final DeferredRegister<Item> ITEMS=DeferredRegister.create(BuiltInRegistries.ITEM,WitherStormMod.MODID);
@@ -26,7 +27,7 @@ public final class WitherStormModOrganicBlocks {
  public static final Supplier<Block> TAINTED_ZOMBIE_SITTING = register("tainted_zombie_sitting", MapColor.COLOR_RED, 0.5F, SoundType.SLIME_BLOCK);
  public static final Supplier<Block> TAINTED_ZOMBIE_WALL = register("tainted_zombie_wall", MapColor.COLOR_RED, 0.5F, SoundType.SLIME_BLOCK);
  public static final Supplier<Block> TAINTED_ZOMBIE_LYING = register("tainted_zombie_lying", MapColor.COLOR_RED, 0.5F, SoundType.SLIME_BLOCK);
- public static final Supplier<Block> TAINTED_MUSHROOM = register("tainted_mushroom", MapColor.PLANT, 0F, SoundType.GRASS);
+ public static final Supplier<Block> TAINTED_MUSHROOM = BLOCKS.register("tainted_mushroom", () -> new NonGrowableMushroomBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().instabreak().noOcclusion().sound(SoundType.GRASS)));
  public static final Supplier<Block> POTTED_TAINTED_MUSHROOM = BLOCKS.register("potted_tainted_mushroom", () -> new FlowerPotBlock(() -> TAINTED_MUSHROOM.get(), BlockBehaviour.Properties.of().instabreak().noOcclusion()));
  public static final Supplier<Item> INFECTED_FLESH_BLOCK_ITEM = item("infected_flesh_block", INFECTED_FLESH_BLOCK);
  public static final Supplier<Item> HARDENED_FLESH_BLOCK_ITEM = item("hardened_flesh_block", HARDENED_FLESH_BLOCK);
