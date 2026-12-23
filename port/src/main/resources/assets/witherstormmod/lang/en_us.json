@@ -31,5 +31,16 @@
   "block.witherstormmod.tainted_wood": "Tainted Wood",
   "block.witherstormmod.tainted_pumpkin": "Tainted Pumpkin",
   "block.witherstormmod.tainted_carved_pumpkin": "Carved Tainted Pumpkin",
-  "block.witherstormmod.tainted_jack_o_lantern": "Tainted Jack o'Lantern"
+  "block.witherstormmod.tainted_jack_o_lantern": "Tainted Jack o'Lantern",
+  "block.witherstormmod.infected_flesh_block": "Infected Flesh Block",
+  "block.witherstormmod.hardened_flesh_block": "Hardened Flesh Block",
+  "block.witherstormmod.withered_phlegm_block": "Withered Phlegm Block",
+  "block.witherstormmod.tainted_flesh_veins": "Tainted Flesh Veins",
+  "block.witherstormmod.tainted_bone_pile": "Tainted Bone Pile",
+  "block.witherstormmod.tainted_skeleton_wall": "Tainted Skeleton Wall",
+  "block.witherstormmod.tainted_skull_ceiling": "Tainted Skull Ceiling",
+  "block.witherstormmod.tainted_zombie_sitting": "Tainted Zombie Sitting",
+  "block.witherstormmod.tainted_zombie_wall": "Tainted Zombie Wall",
+  "block.witherstormmod.tainted_zombie_lying": "Tainted Zombie Lying",
+  "block.witherstormmod.tainted_mushroom": "Tainted Mushroom"
 }

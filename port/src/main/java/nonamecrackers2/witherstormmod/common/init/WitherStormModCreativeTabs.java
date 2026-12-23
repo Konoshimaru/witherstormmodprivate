@@ -32,6 +32,17 @@ public final class WitherStormModCreativeTabs {
                 output.accept(WitherStormModPumpkinBlocks.TAINTED_PUMPKIN_ITEM.get());
                 output.accept(WitherStormModPumpkinBlocks.TAINTED_CARVED_PUMPKIN_ITEM.get());
                 output.accept(WitherStormModPumpkinBlocks.TAINTED_JACK_O_LANTERN_ITEM.get());
+                output.accept(WitherStormModOrganicBlocks.INFECTED_FLESH_BLOCK_ITEM.get());
+                output.accept(WitherStormModOrganicBlocks.HARDENED_FLESH_BLOCK_ITEM.get());
+                output.accept(WitherStormModOrganicBlocks.WITHERED_PHLEGM_BLOCK_ITEM.get());
+                output.accept(WitherStormModOrganicBlocks.TAINTED_FLESH_VEINS_ITEM.get());
+                output.accept(WitherStormModOrganicBlocks.TAINTED_BONE_PILE_ITEM.get());
+                output.accept(WitherStormModOrganicBlocks.TAINTED_SKELETON_WALL_ITEM.get());
+                output.accept(WitherStormModOrganicBlocks.TAINTED_SKULL_CEILING_ITEM.get());
+                output.accept(WitherStormModOrganicBlocks.TAINTED_ZOMBIE_SITTING_ITEM.get());
+                output.accept(WitherStormModOrganicBlocks.TAINTED_ZOMBIE_WALL_ITEM.get());
+                output.accept(WitherStormModOrganicBlocks.TAINTED_ZOMBIE_LYING_ITEM.get());
+                output.accept(WitherStormModOrganicBlocks.TAINTED_MUSHROOM_ITEM.get());
  }).build());
  private WitherStormModCreativeTabs(){}
 }
