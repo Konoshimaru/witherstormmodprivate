@@ -11,6 +11,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import nonamecrackers2.witherstormmod.common.world.tainting.BlockTaintingReloadListener;
 import nonamecrackers2.witherstormmod.common.recipe.BeaconItemCraftingReloadListener;
+import nonamecrackers2.witherstormmod.common.world.tainting.MobConversionReloadListener;
 
 /** Hooks the original block-taint rules into server datapack reloads and splash-potion impacts. */
 @EventBusSubscriber(modid = "witherstormmod")
@@ -22,6 +23,7 @@ public final class BlockTaintingEvents {
    public static void onAddReloadListeners(AddReloadListenerEvent event) {
       event.addListener(BlockTaintingReloadListener.INSTANCE);
       event.addListener(BeaconItemCraftingReloadListener.INSTANCE);
+      event.addListener(MobConversionReloadListener.INSTANCE);
    }
 
    @SubscribeEvent

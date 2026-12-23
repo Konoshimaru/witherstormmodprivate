@@ -16,6 +16,7 @@ import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import nonamecrackers2.witherstormmod.common.entity.WitherSickened;
+import nonamecrackers2.witherstormmod.common.world.tainting.MobConversionReloadListener;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
@@ -25,7 +26,12 @@ public class SickenedEvents {
    private static final String TIMER = "witherstormmod_cure_time";
    private static final String ORIGINAL_TYPE = "witherstormmod_original_entity_type";
 
+   @SuppressWarnings("unchecked")
    private static EntityType<? extends Mob> sickenedOf(EntityType<?> type) {
+      EntityType<?> configured = MobConversionReloadListener.INSTANCE.getConvertedType(type);
+      if (configured != null) {
+         return (EntityType<? extends Mob>)configured;
+      }
       if (type == EntityType.ZOMBIE || type == EntityType.HUSK || type == EntityType.DROWNED) return WitherStormModEntityTypes.SICKENED_ZOMBIE.get();
       if (type == EntityType.SKELETON || type == EntityType.STRAY) return WitherStormModEntityTypes.SICKENED_SKELETON.get();
       if (type == EntityType.SPIDER) return WitherStormModEntityTypes.SICKENED_SPIDER.get();
@@ -50,6 +56,11 @@ public class SickenedEvents {
 
    public static boolean canBecomeSickened(EntityType<?> type) {
       return sickenedOf(type) != null;
+   }
+
+   /** Whether the original data rules allow this species to become Sickened from Wither Sickness. */
+   public static boolean canBecomeSickenedFromWitherSickness(EntityType<?> type) {
+      return MobConversionReloadListener.INSTANCE.canConvertFromWitherSickness(type);
    }
 
    private static EntityType<? extends Mob> originalOf(Mob mob) {
