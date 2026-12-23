@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="witherstormmod"
+version="${mod_version}"
+displayName="Wither Storm Mod — private NeoForge 1.20.1 port"
+authors="Private port"
+description='''
+A private, incremental NeoForge 1.20.1 port. This branch currently contains the initial non-combat block slice.
+'''
+
+[[dependencies.witherstormmod]]
+modId="neoforge"
+type="required"
+versionRange="[47.1.106,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.witherstormmod]]
+modId="minecraft"
+type="required"
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"

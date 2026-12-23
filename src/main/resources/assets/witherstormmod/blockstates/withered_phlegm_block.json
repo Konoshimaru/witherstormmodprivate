@@ -1,6 +1,0 @@
-{
-  "variants": {
-    "powered=false": { "model": "witherstormmod:block/withered_phlegm_block" },
-    "powered=true": { "model": "witherstormmod:block/withered_phlegm_block" }
-  }
-}
