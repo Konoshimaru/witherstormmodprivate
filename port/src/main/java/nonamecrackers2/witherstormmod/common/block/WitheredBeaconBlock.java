@@ -8,6 +8,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -43,7 +45,7 @@ public class WitheredBeaconBlock extends BaseEntityBlock {
    }
    return InteractionResult.sidedSuccess(level.isClientSide);
   }
-  if(!level.isClientSide){ItemStack one=held.copy();one.setCount(1);if(beacon.addItem(one)&&!player.getAbilities().instabuild)held.shrink(1);}
+  if(!level.isClientSide){ItemStack one=held.copy();one.setCount(1);if(beacon.addItem(one)){if(!player.getAbilities().instabuild)held.shrink(1);level.playSound(null,pos,SoundEvents.ITEM_PICKUP,SoundSource.BLOCKS,1.0F,1.0F);}}
   return InteractionResult.sidedSuccess(level.isClientSide);
  }
  @Override public void setPlacedBy(Level level,BlockPos pos,BlockState state,LivingEntity placer,ItemStack stack){
