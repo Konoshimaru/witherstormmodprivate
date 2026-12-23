@@ -8,6 +8,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
@@ -67,6 +68,13 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
             return 5;
          }
       };
+   }
+
+   @Override
+   public ItemStack quickMoveStack(Player player, int index) {
+      // The beacon screen has no inventory slots; its only interaction is the
+      // server-authoritative menu button handled below.
+      return ItemStack.EMPTY;
    }
 
    @Override
