@@ -27,6 +27,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModRecipeTypes;
+import nonamecrackers2.witherstormmod.common.recipe.BeaconItemRecipe;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 public class WitheredBeaconBlockEntity extends BlockEntity implements Container, MenuProvider {
  public static final int INVENTORY_SIZE=16;
  public static final int EFFECT_RADIUS=128;
@@ -42,10 +48,29 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements Container,
   if(++beacon.ticks%20!=0)return;
   int next=beacon.calculateBeaconLevel();
   if(next!=beacon.beaconLevel){beacon.beaconLevel=next;beacon.setChanged();level.sendBlockUpdated(pos,state,state,3);}
+  beacon.tryCraftMaterialRecipe(level, pos);
   if(beacon.beaconLevel>0&&beacon.selectedEffect!=null){
    AABB area=new AABB(pos).inflate(EFFECT_RADIUS,level.getMaxBuildHeight(),EFFECT_RADIUS);
    for(Player player:level.getEntitiesOfClass(Player.class,area))
     player.addEffect(new MobEffectInstance(beacon.selectedEffect,205,Math.max(0,beacon.beaconLevel-1),true,true));
+  }
+ }
+ private void tryCraftMaterialRecipe(Level level,BlockPos pos){
+  for(BeaconItemRecipe recipe:level.getRecipeManager().getAllRecipesFor(WitherStormModRecipeTypes.BEACON_ITEM.get())){
+   if(!recipe.matches(this,level)||!recipe.canCraft(this))continue;
+   ItemStack output=recipe.assemble(this,level.registryAccess());
+   if(output.isEmpty())continue;
+   clearContent();
+   ItemEntity item=new ItemEntity(level,pos.getX()+0.5D,pos.getY()+2.0D,pos.getZ()+0.5D,output);
+   item.setDefaultPickUpDelay();
+   level.addFreshEntity(item);
+   level.playSound(null,pos,SoundEvents.BEACON_POWER_SELECT,SoundSource.BLOCKS,1.0F,0.8F+level.random.nextFloat()*0.2F);
+   if(level instanceof net.minecraft.server.level.ServerLevel server){
+    server.sendParticles(ParticleTypes.END_ROD,pos.getX()+0.5D,pos.getY()+2.0D,pos.getZ()+0.5D,24,0.35D,0.45D,0.35D,0.025D);
+    server.sendParticles(ParticleTypes.ENCHANT,pos.getX()+0.5D,pos.getY()+1.5D,pos.getZ()+0.5D,18,0.6D,0.4D,0.6D,0.1D);
+   }
+   setChanged();
+   return;
   }
  }
  private int calculateBeaconLevel(){
@@ -68,6 +93,7 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements Container,
  public int getBeaconLevel(){return beaconLevel;}
  public boolean isActive(){return beaconLevel>0;}
  public MobEffect getSelectedEffect(){return selectedEffect;}
+ public boolean isMainActivated(){return beaconLevel>0;}
  public void cycleEffect(){int i=Arrays.asList(VALID_EFFECTS).indexOf(selectedEffect);selectedEffect=VALID_EFFECTS[(i+1)%VALID_EFFECTS.length];setChanged();}
  public boolean addItem(ItemStack stack){
   if(stack.isEmpty())return false;

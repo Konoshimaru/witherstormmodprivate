@@ -34,6 +34,8 @@ public final class WitherStormMod {
         WitherStormModBlockEntityTypes.TYPES.register(bus);
         WitherStormModMenuTypes.TYPES.register(bus);
         WitherStormModSounds.SOUNDS.register(bus);
+        WitherStormModRecipeTypes.TYPES.register(bus);
+        WitherStormModRecipeSerializers.SERIALIZERS.register(bus);
         WitherStormModParticleTypes.PARTICLE_TYPES.register(bus);
     }
 }
