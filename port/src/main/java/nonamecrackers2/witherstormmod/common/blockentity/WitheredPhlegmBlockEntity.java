@@ -108,7 +108,12 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     @Override public boolean stillValid(Player player) {
         return !isRemoved() && player.distanceToSqr(worldPosition.getX()+0.5D, worldPosition.getY()+0.5D, worldPosition.getZ()+0.5D) <= 64.0D;
     }
-    @Override public void clearContent() { items.clear(); setChanged(); }
+    @Override public void clearContent() {
+        // NonNullList.withSize is fixed-size; clear() is unsupported.
+        for (int slot = 0; slot < items.size(); slot++)
+            items.set(slot, ItemStack.EMPTY);
+        setChanged();
+    }
     @Override public void startOpen(Player player) {
         if (!isRemoved() && !player.isSpectator() && level != null)
             openersCounter.incrementOpeners(player, level, worldPosition, getBlockState());
@@ -139,8 +144,8 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     @Override public void load(CompoundTag tag) {
         super.load(tag);
         ContainerHelper.loadAllItems(tag, items);
-        storedExperience = tag.getInt("StoredXp");
-        if (tag.contains("CustomName")) customName = Component.Serializer.fromJson(tag.getString("CustomName"));
+        storedExperience = Math.max(0, tag.getInt("StoredXp"));
+        customName = tag.contains("CustomName") ? Component.Serializer.fromJson(tag.getString("CustomName")) : null;
     }
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
@@ -149,6 +154,7 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
         CompoundTag tag = new CompoundTag();
         ContainerHelper.saveAllItems(tag, items);
         tag.putInt("StoredXp", storedExperience);
+        if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName));
         return tag;
     }
 }
