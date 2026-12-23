@@ -99,7 +99,7 @@ public final class BlockTaintingReloadListener extends SimpleJsonResourceReloadL
          }
       }
 
-      loaded.sort(Comparator.comparing(Rule::isTag));
+      loaded.sort(Comparator.comparing(Rule::isTag).reversed());
       this.rules = List.copyOf(loaded);
       LOGGER.info("Loaded {} block-tainting rules", this.rules.size());
    }
