@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import nonamecrackers2.witherstormmod.client.model.WitheredSymbiontModel;
 import nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity;
 
@@ -30,6 +31,7 @@ public final class WitheredSymbiontTearLayer
       }
       this.getParentModel().renderToBuffer(poseStack,
          buffer.getBuffer(RenderType.entityTranslucent(TEXTURE)),
-         15728880, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, alpha);
+         15728880, OverlayTexture.NO_OVERLAY,
+         FastColor.ARGB32.colorFromFloat(alpha, 1.0F, 1.0F, 1.0F));
    }
 }

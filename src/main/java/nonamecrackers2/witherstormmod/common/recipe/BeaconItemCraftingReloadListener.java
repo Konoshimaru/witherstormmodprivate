@@ -91,14 +91,16 @@ public final class BeaconItemCraftingReloadListener extends SimpleJsonResourceRe
          throw new IllegalArgumentException("Invalid entity result id");
       }
 
-      // These recipes are intentionally limited to the supported non-Storm mobs.
-      // Do not allow datapacks to turn the beacon into a Wither Storm/Symbiont summoner.
+      // Keep arbitrary entities and the Wither Storm out of the beacon recipe system.
+      // The Withered Symbiont is explicitly allowed because its own original recipe is part of this non-Storm scope.
       boolean vanillaReuben = entityId.equals(ResourceLocation.withDefaultNamespace("pig"));
+      boolean witheredSymbiont = entityId.equals(ResourceLocation.fromNamespaceAndPath(
+         "witherstormmod", "withered_symbiont"));
       boolean sickenedMob = entityId.getNamespace().equals("witherstormmod")
          && entityId.getPath().startsWith("sickened_")
          && !entityId.getPath().equals("sickened_vindicator")
          && !entityId.getPath().equals("sickened_pillager");
-      if (!vanillaReuben && !sickenedMob) {
+      if (!vanillaReuben && !sickenedMob && !witheredSymbiont) {
          LOGGER.warn("Ignoring unsupported or restricted Withered Beacon resummoning recipe {} -> {}", id, entityId);
          return null;
       }

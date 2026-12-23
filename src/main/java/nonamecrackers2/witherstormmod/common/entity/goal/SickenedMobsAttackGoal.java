@@ -13,6 +13,8 @@ public final class SickenedMobsAttackGoal extends NearestAttackableTargetGoal<Mo
          target -> target instanceof Mob candidate
             && !(candidate instanceof WitherSickened)
             && !(candidate instanceof WitherStormEntity)
-            && !(candidate instanceof WitheredSymbiontEntity));
+            && !(candidate instanceof WitheredSymbiontEntity)
+            && !(candidate instanceof nonamecrackers2.witherstormmod.common.entity.TentacleEntity)
+            && !(candidate instanceof nonamecrackers2.witherstormmod.common.entity.WitherStormHeadEntity));
    }
 }

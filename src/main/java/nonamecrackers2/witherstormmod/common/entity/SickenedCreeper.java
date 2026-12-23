@@ -31,13 +31,6 @@ public class SickenedCreeper extends Creeper implements WitherSickened {
    }
 
    @Override
-   public boolean doHurtTarget(Entity target) {
-      boolean hit = super.doHurtTarget(target);
-      if (hit && getMainHandItem().isEmpty() && target instanceof LivingEntity living) {
-         living.addEffect(new MobEffectInstance(MobEffects.WITHER, 120 * (int) level().getCurrentDifficultyAt(blockPosition()).getEffectiveDifficulty()), this);
-      }
-      return hit;
-   }
    @Override
    public net.minecraft.world.entity.MobType getMobType() {
       return nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes.SICKENED;

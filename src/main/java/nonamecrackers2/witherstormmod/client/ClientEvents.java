@@ -69,6 +69,7 @@ import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.i
 public class ClientEvents {
    public static final ModelLayerLocation SICKENED_GOAT = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "sickened_goat"), "main");
    public static final ModelLayerLocation WITHERED_SYMBIONT = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "withered_symbiont"), "main");
+   public static final ModelLayerLocation SICKENED_IRON_GOLEM = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "sickened_iron_golem"), "main");
    public static final ModelLayerLocation FLAMING_SKULL = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "flaming_wither_skull"), "main");
    public static final ModelLayerLocation P0 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase0");
    public static final ModelLayerLocation P1 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase1");
@@ -139,6 +140,7 @@ public class ClientEvents {
    @SubscribeEvent
    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
       event.registerLayerDefinition(SICKENED_GOAT, GoatModel::createBodyLayer);
+       event.registerLayerDefinition(SICKENED_IRON_GOLEM, nonamecrackers2.witherstormmod.client.model.SickenedIronGolemModel::createBodyLayer);
        event.registerLayerDefinition(WITHERED_SYMBIONT, nonamecrackers2.witherstormmod.client.model.WitheredSymbiontModel::createLayerDefinition);
       event.registerLayerDefinition(P0, () -> WitherStormCommandBlockModel.createLayerDefinition(CubeDeformation.NONE));
       event.registerLayerDefinition(P1, () -> WitherStormHunchbackModel.createLayerDefinition(CubeDeformation.NONE));

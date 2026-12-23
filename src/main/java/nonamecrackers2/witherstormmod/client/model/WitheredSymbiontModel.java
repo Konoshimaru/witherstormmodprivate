@@ -27,6 +27,7 @@ public final class WitheredSymbiontModel extends HumanoidModel<WitheredSymbiontE
    private final ModelPart tentacle3B;
    private final ModelPart tentacle3C;
    private final ModelPart tentacle3D;
+   private float crouchAnim;
 
    public WitheredSymbiontModel(ModelPart root) {
       super(root);
@@ -120,12 +121,31 @@ public final class WitheredSymbiontModel extends HumanoidModel<WitheredSymbiontE
    }
 
    @Override
+   public void prepareMobModel(WitheredSymbiontEntity entity, float limbSwing, float limbSwingAmount, float partialTick) {
+      super.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
+      this.crouchAnim = entity.getVulnerableAnim(partialTick);
+   }
+
+   @Override
    public void setupAnim(WitheredSymbiontEntity entity, float limbSwing, float limbSwingAmount,
          float ageInTicks, float netHeadYaw, float headPitch) {
       super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
       animate(this.tentacle1, this.tentacle1A, this.tentacle1B, this.tentacle1C, this.tentacle1D, ageInTicks, 0.0F, -30.0F, 10.0F);
       animate(this.tentacle2, this.tentacle2A, this.tentacle2B, this.tentacle2C, this.tentacle2D, ageInTicks, 20.0F, 40.0F, 15.0F);
       animate(this.tentacle3, this.tentacle3A, this.tentacle3B, this.tentacle3C, this.tentacle3D, ageInTicks, 40.0F, -10.0F, 50.0F);
+      this.body.xRot += this.crouchAnim;
+      this.rightArm.xRot += this.crouchAnim;
+      this.leftArm.xRot += this.crouchAnim;
+      this.rightLeg.yRot += this.crouchAnim * 10.5F;
+      this.leftLeg.yRot += this.crouchAnim * 10.5F;
+      this.rightLeg.zRot += this.crouchAnim * 0.4F;
+      this.leftLeg.zRot += this.crouchAnim * 0.4F;
+      this.head.zRot += this.crouchAnim * 2.0F;
+      this.body.zRot += this.crouchAnim * 3.0F;
+      this.rightArm.zRot += this.crouchAnim * 3.0F;
+      this.leftArm.zRot += this.crouchAnim * 3.0F;
+      this.rightArm.yRot += this.crouchAnim * 2.0F;
+      this.leftArm.yRot += this.crouchAnim * 2.0F;
    }
 
    private static void animate(ModelPart base, ModelPart one, ModelPart two, ModelPart three, ModelPart four,

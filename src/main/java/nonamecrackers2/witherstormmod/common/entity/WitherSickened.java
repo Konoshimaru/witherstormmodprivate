@@ -12,10 +12,16 @@ import net.minecraft.world.entity.projectile.Projectile;
 
 /** Shared behavior contract for every original Sickened mob species. */
 public interface WitherSickened {
+   default int getInfectedHealAmount() {
+      return 8;
+   }
+
    default boolean sickenedCanAttack(LivingEntity target) {
       return !(target instanceof WitherSickened)
          && !(target instanceof WitherStormEntity)
-         && !(target instanceof WitheredSymbiontEntity);
+         && !(target instanceof WitheredSymbiontEntity)
+         && !(target instanceof TentacleEntity)
+         && !(target instanceof WitherStormHeadEntity);
    }
 
    default boolean sickenedCanBeHurt(DamageSource source, float amount) {

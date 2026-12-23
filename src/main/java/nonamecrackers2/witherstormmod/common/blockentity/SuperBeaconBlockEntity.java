@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
 import nonamecrackers2.witherstormmod.common.tags.WitherStormModBlockTags;
 import nonamecrackers2.witherstormmod.common.recipe.BeaconItemCraftingReloadListener;
 import nonamecrackers2.witherstormmod.common.util.AdvancementHelper;
@@ -158,6 +159,11 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
          if (serverLevel.addFreshEntity(mob)) {
             AdvancementHelper.awardNearby(serverLevel, this.getBlockPos(), 48.0D,
                "main/summon_mob_withered_beacon", "summoned_mob");
+            if (mob.getType() == WitherStormModEntityTypes.WITHERED_SYMBIONT.get()) {
+               mob.playSound(WitherStormModSoundEvents.WITHERED_SYMBIONT_SPAWN.get(), 4.0F, 1.0F);
+               AdvancementHelper.awardNearby(serverLevel, this.getBlockPos(), 48.0D,
+                  "main/resummon_withered_symbiont", "summoned_withered_symbiont");
+            }
             this.clearContent();
             serverLevel.sendParticles(ParticleTypes.POOF,
                center.x, center.y + 1.0D, center.z, 24, 0.6D, 0.8D, 0.6D, 0.06D);

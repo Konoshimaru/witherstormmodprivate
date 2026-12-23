@@ -60,6 +60,16 @@ public class SickenedGoat extends Goat implements WitherSickened, Enemy {
       return null;
    }
    @Override
+   public boolean canAttack(net.minecraft.world.entity.LivingEntity target) {
+      return super.canAttack(target) && this.sickenedCanAttack(target);
+   }
+
+   @Override
+   public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+      return this.sickenedCanBeHurt(source, amount) && super.hurt(source, amount);
+   }
+
+   @Override
    public net.minecraft.world.entity.MobType getMobType() {
       return nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes.SICKENED;
    }

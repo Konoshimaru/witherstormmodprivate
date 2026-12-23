@@ -1,6 +1,10 @@
 package nonamecrackers2.witherstormmod.common;
 
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -8,13 +12,18 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -22,17 +31,21 @@ import nonamecrackers2.witherstormmod.common.entity.WitherSickened;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEffects;
-import nonamecrackers2.witherstormmod.common.util.AdvancementHelper;
-import nonamecrackers2.witherstormmod.common.world.tainting.MobConversionReloadListener;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
+import nonamecrackers2.witherstormmod.common.util.AdvancementHelper;
+import nonamecrackers2.witherstormmod.common.world.tainting.MobConversionReloadListener;
 
 @EventBusSubscriber(modid = "witherstormmod")
-public class SickenedEvents {
+public final class SickenedEvents {
    private static final String TIMER = "witherstormmod_cure_time";
    private static final String ORIGINAL_TYPE = "witherstormmod_original_entity_type";
+   private static final String ORIGINAL_DATA = "witherstormmod_original_entity_data";
    private static final String CURE_OWNER = "witherstormmod_cure_owner";
+
+   private SickenedEvents() {
+   }
 
    @SuppressWarnings("unchecked")
    private static EntityType<? extends Mob> sickenedOf(EntityType<?> type) {
@@ -66,19 +79,26 @@ public class SickenedEvents {
       return sickenedOf(type) != null;
    }
 
-   /** Whether the original data rules allow this species to become Sickened from Wither Sickness. */
    public static boolean canBecomeSickenedFromWitherSickness(EntityType<?> type) {
       return MobConversionReloadListener.INSTANCE.canConvertFromWitherSickness(type);
    }
 
+   @SuppressWarnings("unchecked")
    private static EntityType<? extends Mob> originalOf(Mob mob) {
-      String originalType = mob.getPersistentData().getString(ORIGINAL_TYPE);
-      if ("minecraft:husk".equals(originalType)) return EntityType.HUSK;
-      if ("minecraft:drowned".equals(originalType)) return EntityType.DROWNED;
-      if ("minecraft:stray".equals(originalType)) return EntityType.STRAY;
+      String storedId = mob.getPersistentData().getString(ORIGINAL_TYPE);
+      if (!storedId.isEmpty()) {
+         ResourceLocation id = ResourceLocation.tryParse(storedId);
+         if (id != null) {
+            EntityType<?> stored = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+            if (stored != null) {
+               return (EntityType<? extends Mob>)stored;
+            }
+         }
+      }
       return originalOf(mob.getType());
    }
 
+   @SuppressWarnings("unchecked")
    private static EntityType<? extends Mob> originalOf(EntityType<?> type) {
       if (type == WitherStormModEntityTypes.SICKENED_ZOMBIE.get()) return EntityType.ZOMBIE;
       if (type == WitherStormModEntityTypes.SICKENED_SKELETON.get()) return EntityType.SKELETON;
@@ -102,23 +122,82 @@ public class SickenedEvents {
       return null;
    }
 
-   /** A mob killed by a sickened mob rises as its sickened form. */
-   @SubscribeEvent
-   public static void onDeath(LivingDeathEvent event) {
-      if (event.getEntity().level().isClientSide
-            || !(event.getSource().getEntity() instanceof WitherSickened)
-            || !(event.getEntity() instanceof Mob victim)) return;
-      EntityType<?> originalType = victim.getType();
-      EntityType<? extends Mob> type = sickenedOf(originalType);
-      if (type == null) return;
-      Mob converted = victim.convertTo(type, true);
-      if (converted != null) {
-         if (originalType == EntityType.HUSK || originalType == EntityType.DROWNED || originalType == EntityType.STRAY) {
-            converted.getPersistentData().putString(ORIGINAL_TYPE, originalType == EntityType.HUSK ? "minecraft:husk" : originalType == EntityType.DROWNED ? "minecraft:drowned" : "minecraft:stray");
+   private static CompoundTag captureOriginalData(Mob mob) {
+      CompoundTag data = mob.saveWithoutId(new CompoundTag());
+      // The target entity is recreated at its current position with a fresh UUID.
+      // Keep the species-specific payload (villager data/trades, variants, etc.).
+      data.remove("Pos");
+      data.remove("Motion");
+      data.remove("Rotation");
+      data.remove("UUID");
+      data.remove("UUIDMost");
+      data.remove("UUIDLeast");
+      data.remove("Dimension");
+      data.remove("PortalCooldown");
+      data.remove("Passengers");
+      data.remove("Leash");
+      data.remove("RootVehicle");
+      return data;
+   }
+
+   private static boolean convertToSickened(Mob victim, EntityType<? extends Mob> targetType, boolean fromSickness, Entity source) {
+      ResourceLocation originalId = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType());
+      if (originalId == null) {
+         return false;
+      }
+      CompoundTag originalData = captureOriginalData(victim);
+      Mob converted = victim.convertTo(targetType, false);
+      if (converted == null) {
+         return false;
+      }
+      converted.getPersistentData().putString(ORIGINAL_TYPE, originalId.toString());
+      converted.getPersistentData().put(ORIGINAL_DATA, originalData);
+      if (converted instanceof SickenedVillager sickenedVillager) {
+         sickenedVillager.readOriginalVillagerData(originalData);
+      }
+      converted.playSound(WitherStormModSoundEvents.MOB_INFECTED.get());
+      if (!fromSickness && source instanceof Mob attacker) {
+         int heal = ((WitherSickened)attacker).getInfectedHealAmount();
+         if (heal > 0) {
+            attacker.heal((float)heal);
          }
-         event.setCanceled(true);
-         converted.playSound(WitherStormModSoundEvents.MOB_INFECTED.get());
-         ((Mob) event.getSource().getEntity()).heal(8.0F);
+      }
+      return true;
+   }
+
+   /** Applies the original weaponless Wither touch and blocks allied projectiles from hurting Sickened mobs. */
+   @SubscribeEvent
+   public static void onDamage(LivingDamageEvent.Pre event) {
+      Entity direct = event.getSource().getDirectEntity();
+      if (event.getEntity() instanceof WitherSickened
+            && (direct instanceof AbstractHurtingProjectile || direct instanceof AbstractArrow)
+            && direct instanceof Projectile projectile
+            && projectile.getOwner() instanceof WitherSickened) {
+         event.setNewDamage(0.0F);
+         return;
+      }
+
+      if (event.getSource().getEntity() instanceof Mob attacker
+            && attacker instanceof WitherSickened
+            && direct == attacker
+            && !(event.getEntity() instanceof WitherSickened)
+            && ((WitherSickened)attacker).sickenedCanAttack(event.getEntity())
+            && event.getEntity() != attacker) {
+         if (event.getEntity() instanceof Mob victim) {
+            EntityType<? extends Mob> targetType = sickenedOf(victim.getType());
+            if (targetType != null && convertToSickened(victim, targetType, false, attacker)) {
+               event.setNewDamage(0.0F);
+               return;
+            }
+         }
+
+         if (attacker.getMainHandItem().isEmpty()) {
+            int duration = 120 * (int)attacker.level()
+               .getCurrentDifficultyAt(attacker.blockPosition()).getEffectiveDifficulty();
+            if (duration > 0) {
+               event.getEntity().addEffect(new MobEffectInstance(MobEffects.WITHER, duration), attacker);
+            }
+         }
       }
    }
 
@@ -127,7 +206,9 @@ public class SickenedEvents {
       if (event.getEntity() instanceof WitherSickened
             && (event.getNewAboutToBeSetTarget() instanceof WitherSickened
                || event.getNewAboutToBeSetTarget() instanceof WitherStormEntity
-               || event.getNewAboutToBeSetTarget() instanceof WitheredSymbiontEntity)) {
+               || event.getNewAboutToBeSetTarget() instanceof WitheredSymbiontEntity
+               || event.getNewAboutToBeSetTarget() instanceof nonamecrackers2.witherstormmod.common.entity.TentacleEntity
+               || event.getNewAboutToBeSetTarget() instanceof nonamecrackers2.witherstormmod.common.entity.WitherStormHeadEntity)) {
          event.setCanceled(true);
       }
    }
@@ -145,44 +226,124 @@ public class SickenedEvents {
    public static void onInteract(PlayerInteractEvent.EntityInteract event) {
       ItemStack stack = event.getItemStack();
       if (!(event.getTarget() instanceof Mob mob) || !(mob instanceof WitherSickened)
-            || !stack.is(WitherStormModItems.GOLDEN_APPLE_STEW.get())) return;
-      if (!mob.level().isClientSide && !mob.getPersistentData().contains(TIMER)) {
+            || !stack.is(WitherStormModItems.GOLDEN_APPLE_STEW.get())) {
+         return;
+      }
+
+      if (originalOf(mob) == null) {
+         event.setCancellationResult(InteractionResult.CONSUME);
+         event.setCanceled(true);
+         return;
+      }
+
+      CompoundTag data = mob.getPersistentData();
+      if (!mob.level().isClientSide && !data.contains(TIMER)) {
          int time = mob.getRandom().nextInt(2401) + 3600;
-         mob.getPersistentData().putInt(TIMER, time);
-         mob.getPersistentData().putUUID(CURE_OWNER, event.getEntity().getUUID());
+         data.putInt(TIMER, time);
+         data.putUUID(CURE_OWNER, event.getEntity().getUUID());
          mob.setPersistenceRequired();
-         mob.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, time, 0));
+         mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, time, 0));
          mob.playSound(SoundEvents.ZOMBIE_VILLAGER_CURE);
          if (!event.getEntity().getAbilities().instabuild) {
             stack.shrink(1);
             event.getEntity().getInventory().add(new ItemStack(Items.BOWL));
          }
       }
+
       event.setCancellationResult(InteractionResult.sidedSuccess(mob.level().isClientSide));
       event.setCanceled(true);
    }
 
-   @SubscribeEvent
-   public static void onTick(EntityTickEvent.Post event) {
-      if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide || !mob.isAlive()
-            || !mob.getPersistentData().contains(TIMER)) return;
-      int time = mob.getPersistentData().getInt(TIMER) - 1;
-      mob.getPersistentData().putInt(TIMER, time);
-      if (time > 0) return;
-      EntityType<? extends Mob> type = originalOf(mob);
-      if (type == null) return;
-      UUID cureOwner = mob.getPersistentData().hasUUID(CURE_OWNER)
-         ? mob.getPersistentData().getUUID(CURE_OWNER) : null;
-      Mob cured = mob.convertTo(type, true);
-      if (cured != null) {
-         if (cureOwner != null && mob.level() instanceof ServerLevel serverLevel) {
-            ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(cureOwner);
-            if (player != null) {
-               AdvancementHelper.award(player, "main/cured_sickened_mob", "cured_sickened_mob");
+   /** The original cure progresses slowly, with occasional extra progress around beds. */
+   private static int conversionProgress(Mob mob) {
+      int progress = 1;
+      if (mob.getRandom().nextFloat() < 0.01F) {
+         int bedsFound = 0;
+         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+         int minX = mob.getBlockX() - 4;
+         int maxX = mob.getBlockX() + 4;
+         int minY = mob.getBlockY() - 4;
+         int maxY = mob.getBlockY() + 4;
+         int minZ = mob.getBlockZ() - 4;
+         int maxZ = mob.getBlockZ() + 4;
+         for (int x = minX; x < maxX && bedsFound < 14; x++) {
+            for (int y = minY; y < maxY && bedsFound < 14; y++) {
+               for (int z = minZ; z < maxZ && bedsFound < 14; z++) {
+                  if (mob.level().getBlockState(pos.set(x, y, z)).getBlock() instanceof BedBlock) {
+                     if (mob.getRandom().nextFloat() < 0.3F) {
+                        progress++;
+                     }
+                     bedsFound++;
+                  }
+               }
             }
          }
-         cured.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
-         cured.playSound(WitherStormModSoundEvents.MOB_CURED.get());
+      }
+      return progress;
+   }
+
+   private static void cure(Mob sickened, ServerLevel level) {
+      EntityType<? extends Mob> originalType = originalOf(sickened);
+      if (originalType == null) {
+         return;
+      }
+
+      CompoundTag persistent = sickened.getPersistentData();
+      CompoundTag originalData = persistent.contains(ORIGINAL_DATA)
+         ? persistent.getCompound(ORIGINAL_DATA).copy() : new CompoundTag();
+      UUID cureOwner = persistent.hasUUID(CURE_OWNER) ? persistent.getUUID(CURE_OWNER) : null;
+
+      double x = sickened.getX();
+      double y = sickened.getY();
+      double z = sickened.getZ();
+      float yaw = sickened.getYRot();
+      float pitch = sickened.getXRot();
+      float health = sickened.getHealth();
+
+      Mob cured = sickened.convertTo(originalType, false);
+      if (cured == null) {
+         return;
+      }
+
+      if (!originalData.isEmpty()) {
+         cured.load(originalData);
+      }
+      cured.moveTo(x, y, z, yaw, pitch);
+      cured.setHealth(Math.max(1.0F, Math.min(health, cured.getMaxHealth())));
+      cured.removeEffect(MobEffects.WITHER);
+      cured.removeEffect(WitherStormModEffects.WITHER_SICKNESS);
+      cured.removeEffect(MobEffects.WEAKNESS);
+      cured.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
+      cured.playSound(WitherStormModSoundEvents.MOB_CURED.get());
+
+      CompoundTag curedData = cured.getPersistentData();
+      curedData.remove(TIMER);
+      curedData.remove(ORIGINAL_TYPE);
+      curedData.remove(ORIGINAL_DATA);
+      curedData.remove(CURE_OWNER);
+
+      if (cureOwner != null) {
+         ServerPlayer player = level.getServer().getPlayerList().getPlayer(cureOwner);
+         if (player != null) {
+            AdvancementHelper.award(player, "main/cured_sickened_mob", "cured_sickened_mob");
+         }
+      }
+   }
+
+   @SubscribeEvent
+   public static void onTick(EntityTickEvent.Post event) {
+      if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide || !mob.isAlive()) {
+         return;
+      }
+      CompoundTag data = mob.getPersistentData();
+      if (!data.contains(TIMER)) {
+         return;
+      }
+
+      int remaining = data.getInt(TIMER) - conversionProgress(mob);
+      data.putInt(TIMER, remaining);
+      if (remaining <= 0 && mob.level() instanceof ServerLevel serverLevel) {
+         cure(mob, serverLevel);
       }
    }
 }

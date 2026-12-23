@@ -53,13 +53,6 @@ public class SickenedPig extends Pig implements WitherSickened, Enemy {
    }
 
    @Override
-   public boolean doHurtTarget(Entity target) {
-      boolean hit = super.doHurtTarget(target);
-      if (hit) {
-         this.addWitherToTarget(target);
-      }
-      return hit;
-   }
 
    @Override
    public boolean canAttack(net.minecraft.world.entity.LivingEntity target) {
