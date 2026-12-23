@@ -144,6 +144,46 @@ public class WireBlock extends Block {
         return canSurviveOn(level, below, level.getBlockState(below));
     }
 
+    @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
+        super.onPlace(state, level, pos, oldState, moving);
+        if (!oldState.is(state.getBlock()) && !level.isClientSide) {
+            for (Direction direction : Direction.Plane.VERTICAL)
+                level.updateNeighborsAt(pos.relative(direction), this);
+            updateNeighborsOfNeighboringWires(level, pos);
+        }
+    }
+
+    @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!moving && !state.is(newState.getBlock())) {
+            super.onRemove(state, level, pos, newState, false);
+            if (!level.isClientSide) {
+                for (Direction direction : Direction.values())
+                    level.updateNeighborsAt(pos.relative(direction), this);
+                updateNeighborsOfNeighboringWires(level, pos);
+            }
+        }
+    }
+
+    private void checkCornerChangeAt(Level level, BlockPos pos) {
+        if (level.getBlockState(pos).is(this)) {
+            level.updateNeighborsAt(pos, this);
+            for (Direction direction : Direction.values())
+                level.updateNeighborsAt(pos.relative(direction), this);
+        }
+    }
+
+    private void updateNeighborsOfNeighboringWires(Level level, BlockPos pos) {
+        for (Direction direction : Direction.Plane.HORIZONTAL)
+            checkCornerChangeAt(level, pos.relative(direction));
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos neighborPos = pos.relative(direction);
+            if (level.getBlockState(neighborPos).isRedstoneConductor(level, neighborPos))
+                checkCornerChangeAt(level, neighborPos.above());
+            else
+                checkCornerChangeAt(level, neighborPos.below());
+        }
+    }
+
     @Override public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
             BlockPos neighborPos, boolean moving) {
         if (!level.isClientSide && !state.canSurvive(level, pos)) {
