@@ -35,6 +35,7 @@ This is a phase tracker, not a claim that the mod is release-ready. The percenta
 - [x] Phlegm redstone state initializes immediately when placed next to an already-powered source.
 - [x] English names for the current standing and wall sign/torch variants.
 - [x] Gradle resource validator for JSON syntax and in-mod blockstate/model references.
+- [x] Restored mining-tool, flower-pot, impermeable-glass, slab and stair tags for implemented blocks.
 
 ### Remaining implementation
 - [ ] Finish Withered Phlegm XP accumulation/production and compare its full GUI behavior.
