@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 46%**  
-`[█████████░░░░░░░░░]` 46% — approximate source-port coverage, not a build or runtime pass.
+**Estimated implementation progress: 47%**  
+`[█████████░░░░░░░░░]` 47% — approximate source-port coverage, not a build or runtime pass.
 
 No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -39,16 +39,16 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Restored tainted-block, tainted-log, decorative-statue, cure ingredient/base, sickened-bee conversion and junk-item tag families used by implemented content.
 - Added the Withered Beacon block and block entity: 16-slot persistent storage, insertion/removal interaction, live comparator updates, tier scanning, the complete eight-effect primary whitelist, nullable primary-effect selection, 200-tick selection cooldown, slotless effect-selection menu and server-side area effect application.
 - Added support-beacon color-base detection, reciprocal main/support connection tracking keyed by support color, and directional effect distribution. Main beacons now rebuild their five-block support-link map every tick, and support beacons recheck their colored base and reciprocal main-beacon connection every tick. The support sector follows the reference's unbounded angular coverage rather than incorrectly truncating it at 128 blocks.
-- Added the Support Beacon's own menu and screen, four-color effect whitelist, independent effect selection, persistent selection, linked tier display, and main-beacon working-area toggle. Corrected the color enum order and exact beam RGB values to match the four support-base colors.
-- Restored main Beacon interaction semantics (normal empty-hand click removes one stored item; sneak-click opens the slotless effect-selection UI), custom item-name transfer on placement, and persistent custom names for both Beacon types.
+- Added the Support Beacon's own menu and screen, four-color effect whitelist, candidate/select/clear effect workflow, persistent selection, linked tier display, and main-beacon working-area toggle. Corrected the color enum order and exact beam RGB values to match the four support-base colors.
+- Restored main Beacon interaction semantics (normal empty-hand click removes one stored item; sneak-click opens the slotless effect-selection UI), its custom interact statistic, custom item-name transfer on placement, and persistent custom names for both Beacon types.
 - Restored the Support Beacon's stepped pedestal collision shape and custom-name transfer.
 - Added a dedicated Beacon item-recipe matcher/serializer and activated-Beacon crafting for tainted dust, withered bone, withered flesh and tainted torches; recipe matching now runs on the original per-tick cadence.
 - Added Withered Beacon and Support Beacon client renderers. Support Beacon renders an activation-interpolated colored directional connection beam to its linked main Beacon. Main Beacon tracks the source activation interpolation and accelerating beam-height progression, with a three-axis crystal, fixed 16-slot orbit positions, and colour-coded dashed Support Beacon sector boundaries.
 
 ## Remaining implementation
 - [x] Match the Withered Beacon's activation interpolation, accelerating beam-height progression, three-axis crystal rotation/scale, fixed per-slot orbit spacing and colour-coded Support Beacon sector-boundary dashes; synchronize the connected-support map to clients.
-- [ ] Finish exact Withered Beacon crystal texture/geometry and remaining GUI texture/layout parity.
-- [x] Enforce Support Beacon effect-selection cooldown on the server and disable the client control while it is active; optimize five-block link scanning and validate the cached link range.
+- [ ] Finish exact Withered Beacon crystal texture/geometry and remaining GUI texture/layout parity; original texture assets are not copied into the private port.
+- [x] Enforce Support Beacon effect-selection cooldown on the server and disable selection while it is active; support effect list now uses candidate/select/clear actions.
 - [x] Reconcile main/support beacon links reciprocally every tick: main beacons track one support beacon per color within the five-block scan range, and support beacons require the main beacon to register their position.
 - [x] Add Support Beacon activation interpolation, active-state persistence, and accelerating beam-height progression on both logical sides. Resummon-threshold synchronization remains unimplemented.
 - [x] Persist Beacon lock codes and enforce vanilla lock checks before inventory interaction or menu access.
