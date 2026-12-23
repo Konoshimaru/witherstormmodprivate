@@ -18,7 +18,6 @@ public final class WitherStormModBlocks {
     public static final DeferredRegister<Item> ITEMS =
         DeferredRegister.create(BuiltInRegistries.ITEM, WitherStormMod.MODID);
 
-    // Initial decorative terrain palette. All blocks are ordinary, non-entity blocks.
     public static final Supplier<Block> TAINTED_FLESH_BLOCK =
         registerCube("tainted_flesh_block", MapColor.COLOR_RED, 1.5F, SoundType.SLIME);
     public static final Supplier<Block> TAINTED_STONE =
@@ -32,15 +31,24 @@ public final class WitherStormModBlocks {
     public static final Supplier<Block> TAINTED_PLANKS =
         registerCube("tainted_planks", MapColor.WOOD, 2.0F, SoundType.WOOD);
 
+    public static final Supplier<Item> TAINTED_FLESH_BLOCK_ITEM = item("tainted_flesh_block", TAINTED_FLESH_BLOCK);
+    public static final Supplier<Item> TAINTED_STONE_ITEM = item("tainted_stone", TAINTED_STONE);
+    public static final Supplier<Item> TAINTED_DIRT_ITEM = item("tainted_dirt", TAINTED_DIRT);
+    public static final Supplier<Item> TAINTED_SAND_ITEM = item("tainted_sand", TAINTED_SAND);
+    public static final Supplier<Item> TAINTED_COBBLESTONE_ITEM = item("tainted_cobblestone", TAINTED_COBBLESTONE);
+    public static final Supplier<Item> TAINTED_PLANKS_ITEM = item("tainted_planks", TAINTED_PLANKS);
+
     private static Supplier<Block> registerCube(String name, MapColor mapColor, float strength, SoundType sound) {
-        Supplier<Block> block = BLOCKS.register(name, () -> new Block(
+        return BLOCKS.register(name, () -> new Block(
             BlockBehaviour.Properties.of()
                 .mapColor(mapColor)
                 .strength(strength, 6.0F)
                 .sound(sound)
         ));
-        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
-        return block;
+    }
+
+    private static Supplier<Item> item(String name, Supplier<Block> block) {
+        return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
     }
 
     private WitherStormModBlocks() {
