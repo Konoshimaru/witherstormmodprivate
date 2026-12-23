@@ -11,14 +11,14 @@ public class WitheredPhlegmScreen extends AbstractContainerScreen<WitheredPhlegm
         super(menu, inventory, title);
         this.imageWidth = 176;
         this.imageHeight = 222;
-        this.inventoryLabelY = 128;
+        this.inventoryLabelY = 114;
     }
     @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int left = (width - imageWidth) / 2;
         int top = (height - imageHeight) / 2;
         graphics.fill(left, top, left + imageWidth, top + imageHeight, 0xFF202020);
         graphics.fill(left + 4, top + 4, left + imageWidth - 4, top + 98, 0xFF343434);
-        graphics.fill(left + 4, top + 102, left + imageWidth - 4, top + imageHeight - 4, 0xFF282828);
+        graphics.fill(left + 4, top + 116, left + imageWidth - 4, top + imageHeight - 4, 0xFF282828);
         for (int row = 0; row < 5; row++)
             for (int col = 0; col < 5; col++) {
                 int x = left + 43 + col * 18;

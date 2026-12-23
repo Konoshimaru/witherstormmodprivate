@@ -59,7 +59,7 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredPhlegmBlockEntity entity) {
-        // The original collector remains active until every slot is occupied by a full stack.
+        // The original collector remains active while at least one inventory slot is empty.
         if (state.getValue(WitheredPhlegmBlock.POWERED) || entity.isFull()) return;
         AABB inner = new AABB(pos, pos.offset(1, 1, 1));
         List<ItemEntity> nearby = level.getEntitiesOfClass(ItemEntity.class, inner.inflate(8.0D));
@@ -80,11 +80,7 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     }
 
     private boolean isFull() {
-        for (ItemStack stack : items) {
-            if (stack.isEmpty() || stack.getCount() < Math.min(stack.getMaxStackSize(), getMaxStackSize()))
-                return false;
-        }
-        return true;
+        return items.stream().noneMatch(ItemStack::isEmpty);
     }
 
     @Override public Component getDisplayName() {
