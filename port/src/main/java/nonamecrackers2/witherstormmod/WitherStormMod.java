@@ -4,6 +4,10 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModCreativeTabs;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEnvironmentalBlocks;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEnvironmentalItems;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModShapeBlocks;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModWoodBlocks;
 
 @Mod(WitherStormMod.MODID)
 public final class WitherStormMod {
