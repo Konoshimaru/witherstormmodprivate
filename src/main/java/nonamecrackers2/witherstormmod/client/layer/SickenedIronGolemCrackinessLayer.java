@@ -25,13 +25,6 @@ public final class SickenedIronGolemCrackinessLayer
    }
 
    @Override
-   public void render(net.minecraft.client.renderer.SubmitNodeCollector collector,
-         net.minecraft.world.entity.EntityRenderState renderState, int packedLight,
-         float partialTick, float ageInTicks) {
-      super.render(collector, renderState, packedLight, partialTick, ageInTicks);
-   }
-
-   @Override
    public void render(com.mojang.blaze3d.vertex.PoseStack poseStack, MultiBufferSource buffer,
          int packedLight, SickenedIronGolem entity, float limbSwing, float limbSwingAmount,
          float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
