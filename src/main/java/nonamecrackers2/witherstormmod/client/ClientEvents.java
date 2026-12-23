@@ -35,6 +35,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import nonamecrackers2.witherstormmod.client.gui.menu.WitheredPhlegmScreen;
 import nonamecrackers2.witherstormmod.client.gui.menu.SuperBeaconScreen;
 import nonamecrackers2.witherstormmod.client.particle.PhlegmBlockParticle;
@@ -85,6 +86,12 @@ public class ClientEvents {
    public static final ModelLayerLocation P6_5 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase6_5");
    public static final ModelLayerLocation P7 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase7");
    public static final ModelLayerLocation PD = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "dismantled");
+
+   @SubscribeEvent
+   public static void registerDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {
+      event.register(ResourceLocation.fromNamespaceAndPath("witherstormmod", "bowels"),
+         new BowelsDimensionEffects());
+   }
 
    @SubscribeEvent
    public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
