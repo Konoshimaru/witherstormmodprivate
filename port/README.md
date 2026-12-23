@@ -30,7 +30,7 @@ This is an incomplete port foundation, not a release-ready 1:1 implementation. N
 - English names for the current standing and wall sign/torch variants.
 - Gradle resource validator for JSON syntax, in-mod blockstate/model references, recipe inputs, item/block tags and recipe-advancement unlock/reward references.
 - Restored mining-tool, flower-pot, impermeable-glass, slab/stair/wall, plank/sand, wooden-fence/pressure-plate, item-log and Forge material tags for implemented blocks.
-- Matched tainted vein skylight propagation to its waterlogged fluid state.
+- Matched tainted vein skylight propagation to its waterlogged fluid state and restored the reference's water-bucket-specific replacement rule.
 - Matched tainted mushroom soil support to NeoForge plant-sustain rules and vanilla mushroom light requirements.
 - Added the Bowels dimension type, flat dimension baseline, 1.20.1 biome codec fields and client-side Nether-style dimension effects/fog registration.
 - Restored tainted-block, tainted-log and decorative-statue tag families for implemented content.

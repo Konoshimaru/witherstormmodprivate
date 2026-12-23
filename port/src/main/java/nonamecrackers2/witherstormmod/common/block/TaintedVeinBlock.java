@@ -37,6 +37,12 @@ public class TaintedVeinBlock extends MultifaceBlock implements BonemealableBloc
         builder.add(WATERLOGGED);
     }
 
+    @Override public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+        // The reference keeps water-bucket placement on the normal multiface
+        // replacement rules, but lets other held items replace the vein.
+        return !context.getItemInHand().is(Items.WATER_BUCKET) || super.canBeReplaced(state, context);
+    }
+
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = super.getStateForPlacement(context);
         if (state != null && context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER)
