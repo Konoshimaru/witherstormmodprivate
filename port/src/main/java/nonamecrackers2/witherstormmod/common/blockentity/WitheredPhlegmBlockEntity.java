@@ -77,6 +77,11 @@ public class WitheredPhlegmBlockEntity extends BlockEntity implements Container,
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WitheredPhlegmBlockEntity entity) {
+        // Reconcile opener state periodically even when random block ticks are disabled.
+        // This keeps the shared open/close sounds correct after disconnects or stale menus.
+        if (level.getGameTime() % 20L == 0L)
+            entity.recheckOpen();
+
         if (state.getValue(WitheredPhlegmBlock.POWERED))
             return;
 

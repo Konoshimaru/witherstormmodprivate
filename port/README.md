@@ -4,8 +4,8 @@ Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17
 
 ## Port status
 
-**Estimated implementation progress: 34%**  
-`[██████░░░░░░░░░░░░]` 34% — approximate source-port coverage, not a build or runtime pass.
+**Estimated implementation progress: 37%**  
+`[███████░░░░░░░░░░░]` 37% — approximate source-port coverage, not a build or runtime pass.
 
 No successful clean build, dedicated-server launch or in-game smoke test has yet been verified.
 
@@ -28,7 +28,7 @@ No successful clean build, dedicated-server launch or in-game smoke test has yet
 - Withered Bone and Withered Flesh material items and their assets.
 - Tainted dust uses a separate non-powered wire state, directional connection shapes and custom particle color.
 - Current block models, loot tables, tags, recipe advancements and supported vanilla crafting/stonecutting recipes.
-- Withered Phlegm 25-slot inventory, persistence, item attraction/suction, redstone disable, comparator output, menu synchronization, opener sounds, custom naming and inventory rendering.
+- Withered Phlegm 25-slot inventory, persistence, item attraction/suction, redstone disable, comparator output, menu synchronization, periodic opener-state reconciliation, custom naming and inventory rendering.
 - Added independent experience-orb attraction and collection to the Withered Phlegm. Absorbed XP is persisted and synchronized to the GUI using two 16-bit data words for the full 32-bit value; XP collection continues even when the item inventory is full.
 - Phlegm redstone state initializes immediately when placed next to an already-powered source; removing the inventory block also notifies comparator neighbors.
 - Gradle resource validator for JSON syntax, in-mod blockstate/model references, recipe inputs, item/block tags and recipe-advancement unlock/reward references.
