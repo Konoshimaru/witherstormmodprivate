@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.WitherStormMod;
+import nonamecrackers2.witherstormmod.common.block.StrippableLogBlock;
 
 public final class WitherStormModEnvironmentalBlocks {
     public static final DeferredRegister<Block> BLOCKS =
@@ -27,8 +28,8 @@ public final class WitherStormModEnvironmentalBlocks {
             .strength(0.3F).sound(SoundType.GLASS).noOcclusion()));
 
     public static final Supplier<Block> TAINTED_LOG = BLOCKS.register("tainted_log",
-        () -> new RotatedPillarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
-            .strength(2.0F).sound(SoundType.WOOD)));
+        () -> new StrippableLogBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+            .strength(2.0F).sound(SoundType.WOOD), WitherStormModWoodBlocks.STRIPPED_TAINTED_LOG));
 
     public static final Supplier<Block> TAINTED_LEAVES = BLOCKS.register("tainted_leaves",
         () -> new TaintedLeavesBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT)
