@@ -1,13 +1,23 @@
 package nonamecrackers2.witherstormmod.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BeaconRenderer;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import nonamecrackers2.witherstormmod.common.blockentity.WitheredSupportBeaconBlockEntity;
+import org.joml.Matrix4f;
 
+/**
+ * Renders the support beacon's colored link to its main beacon.
+ * The link is intentionally directional; support beacons do not emit a
+ * second vertical beacon beam in the original visual design.
+ */
 public class WitheredSupportBeaconRenderer implements BlockEntityRenderer<WitheredSupportBeaconBlockEntity> {
     private static final ResourceLocation BEAM_TEXTURE = new ResourceLocation("textures/entity/beacon_beam.png");
     private static final float[][] COLORS = {
@@ -22,11 +32,67 @@ public class WitheredSupportBeaconRenderer implements BlockEntityRenderer<Wither
     @Override
     public void render(WitheredSupportBeaconBlockEntity beacon, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight, int packedOverlay) {
-        if (!beacon.isActive() || beacon.getLevel() == null || beacon.getColor() < 0 || beacon.getColor() >= COLORS.length)
+        if (!beacon.isActive() || beacon.getLevel() == null
+                || beacon.getColor() < 0 || beacon.getColor() >= COLORS.length
+                || beacon.getConnectedBeacon() == null)
             return;
 
-        int height = Math.max(1, beacon.getLevel().getMaxBuildHeight() - beacon.getBlockPos().getY());
-        BeaconRenderer.renderBeaconBeam(poseStack, buffers, BEAM_TEXTURE, partialTick,
-            1.0F, beacon.getLevel().getGameTime(), 0, height, COLORS[beacon.getColor()], 0.12F, 0.18F);
+        Vec3 start = Vec3.atCenterOf(beacon.getBlockPos()).add(0.0D, 0.1D, 0.0D);
+        Vec3 end = Vec3.atCenterOf(beacon.getConnectedBeacon()).add(0.0D, -0.1D, 0.0D);
+        Vec3 delta = end.subtract(start);
+        double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
+        if (delta.lengthSqr() < 1.0E-6D)
+            return;
+
+        float pulse = 0.035F + (float)Math.sin((beacon.getLevel().getGameTime() + partialTick) * 0.1D) * 0.006F;
+        float[] color = COLORS[beacon.getColor()];
+        poseStack.pushPose();
+        poseStack.translate(0.5D, 0.6D, 0.5D);
+        float yaw = (float)Math.atan2(delta.z, delta.x) - (float)Math.PI / 2.0F;
+        float pitch = (float)Math.atan2(horizontal, delta.y) + (float)Math.PI;
+        poseStack.mulPose(Axis.YP.rotation(yaw));
+        poseStack.mulPose(Axis.XP.rotation(pitch));
+
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(BEAM_TEXTURE));
+        renderLink(consumer, poseStack, (float)delta.length(), pulse, color, packedOverlay);
+        poseStack.popPose();
+    }
+
+    private static void renderLink(VertexConsumer consumer, PoseStack poseStack, float length,
+                                   float width, float[] color, int overlay) {
+        Matrix4f pose = poseStack.last().pose();
+        float r = color[0];
+        float g = color[1];
+        float b = color[2];
+        vertex(consumer, pose, -width, 0.0F, 0.0F, 0.0F, 0.0F, r, g, b, overlay);
+        vertex(consumer, pose, width, 0.0F, 0.0F, 1.0F, 0.0F, r, g, b, overlay);
+        vertex(consumer, pose, width, length, 0.0F, 1.0F, 1.0F, r, g, b, overlay);
+        vertex(consumer, pose, -width, length, 0.0F, 0.0F, 1.0F, r, g, b, overlay);
+
+        vertex(consumer, pose, 0.0F, 0.0F, -width, 0.0F, 0.0F, r, g, b, overlay);
+        vertex(consumer, pose, 0.0F, 0.0F, width, 1.0F, 0.0F, r, g, b, overlay);
+        vertex(consumer, pose, 0.0F, length, width, 1.0F, 1.0F, r, g, b, overlay);
+        vertex(consumer, pose, 0.0F, length, -width, 0.0F, 1.0F, r, g, b, overlay);
+    }
+
+    private static void vertex(VertexConsumer consumer, Matrix4f pose, float x, float y, float z,
+                               float u, float v, float r, float g, float b, int overlay) {
+        consumer.vertex(pose, x, y, z)
+            .color(r, g, b, 0.88F)
+            .uv(u, v)
+            .overlayCoords(overlay == 0 ? OverlayTexture.NO_OVERLAY : overlay)
+            .uv2(15728880)
+            .normal(0.0F, 1.0F, 0.0F)
+            .endVertex();
+    }
+
+    @Override
+    public int getViewDistance() {
+        return 256;
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen(WitheredSupportBeaconBlockEntity beacon) {
+        return true;
     }
 }
