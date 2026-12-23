@@ -115,6 +115,86 @@ tasks.register('validateModResources') {
             }
         }
 
+        // Validate first-party data references as well as model references. This catches
+        // stale item/block IDs in recipes and tags before they become silent datapack issues.
+        def assetsRoot = new File(resourceRoot, 'assets/witherstormmod')
+        def knownBlocks = fileTree(new File(assetsRoot, 'blockstates')).matching {
+            include '**/*.json'
+        }.files.collect { it.name.substring(0, it.name.length() - 5) } as Set
+        def knownItems = fileTree(new File(assetsRoot, 'models/item')).matching {
+            include '**/*.json'
+        }.files.collect { it.name.substring(0, it.name.length() - 5) } as Set
+
+        def checkFirstPartyId = { String id, Set knownIds, String kind, File sourceFile ->
+            if (id.startsWith('witherstormmod:')) {
+                def path = id.substring('witherstormmod:'.length())
+                if (!knownIds.contains(path)) {
+                    failures << "Unknown Wither Storm ${kind} '${id}' referenced by ${sourceFile}"
+                }
+            }
+        }
+
+        fileTree(new File(resourceRoot, 'data/witherstormmod/tags')).matching {
+            include '**/*.json'
+        }.files.each { tagFile ->
+            try {
+                def tagData = parser.parse(tagFile)
+                def isBlockTag = tagFile.path.replace('\\\\', '/').contains('/tags/blocks/')
+                def knownIds = isBlockTag ? knownBlocks : knownItems
+                def tagKind = isBlockTag ? 'block' : 'item'
+                (tagData.values ?: []).each { value ->
+                    if (value instanceof String) {
+                        if (value.startsWith('#witherstormmod:')) {
+                            def nested = value.substring(1).substring('witherstormmod:'.length())
+                            def nestedFile = new File(tagFile.parentFile, nested + '.json')
+                            // Nested tags may be in a subdirectory, so resolve from the tag root.
+                            def tagRoot = new File(resourceRoot, "data/witherstormmod/tags/${tagKind}s")
+                            nestedFile = new File(tagRoot, nested + '.json')
+                            if (!nestedFile.isFile()) {
+                                failures << "Missing nested Wither Storm ${tagKind} tag '${value}' in ${tagFile}"
+                            }
+                        } else {
+                            checkFirstPartyId(value, knownIds, tagKind, tagFile)
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // JSON syntax errors have already been reported above.
+            }
+        }
+
+        fileTree(new File(resourceRoot, 'data/witherstormmod/recipes')).matching {
+            include '**/*.json'
+        }.files.each { recipeFile ->
+            try {
+                def recipeData = parser.parse(recipeFile)
+                def inspectRecipe
+                inspectRecipe = { value ->
+                    if (value instanceof Map) {
+                        value.each { key, child ->
+                            if (key == 'item' && child instanceof String) {
+                                checkFirstPartyId(child, knownItems, 'item', recipeFile)
+                            } else if (key == 'tag' && child instanceof String) {
+                                if (child.startsWith('witherstormmod:')) {
+                                    def tagFile = new File(resourceRoot, 'data/witherstormmod/tags/items/' + child.substring('witherstormmod:'.length()) + '.json')
+                                    if (!tagFile.isFile()) {
+                                        failures << "Missing Wither Storm item tag '${child}' in ${recipeFile}"
+                                    }
+                                }
+                            } else {
+                                inspectRecipe(child)
+                            }
+                        }
+                    } else if (value instanceof List) {
+                        value.each { inspectRecipe(it) }
+                    }
+                }
+                inspectRecipe(recipeData)
+            } catch (Exception ignored) {
+                // JSON syntax errors have already been reported above.
+            }
+        }
+
         if (!failures.isEmpty()) {
             throw new GradleException("Resource validation failed:\\n - " + failures.join("\\n - "))
         }
