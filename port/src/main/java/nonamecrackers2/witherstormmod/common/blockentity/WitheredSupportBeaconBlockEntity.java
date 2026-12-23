@@ -227,7 +227,9 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
             && beacon.getLevel() == level && beacon.isConnected(worldPosition) ? beacon : null;
     }
 
-    public boolean isActive() { return color >= 0 && connectedBeacon != null && beaconLevel > 0; }
+    // Reference activation is based on a valid color base and reciprocal main-beacon
+    // connection. Main-beacon tier is tracked separately and may legitimately be zero.
+    public boolean isActive() { return color >= 0 && connectedBeacon != null; }
     public int getColor() { return color; }
     public int getBeaconLevel() { return beaconLevel; }
     public int getCooldown() { return cooldown; }
