@@ -1,13 +1,12 @@
 package nonamecrackers2.witherstormmod.client;
 
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import nonamecrackers2.witherstormmod.client.dimension.BowelsFogColorConfig;
@@ -31,9 +30,8 @@ public final class WitherStormModClient {
     private WitherStormModClient() {}
 
     @SubscribeEvent
-    public static void registerDimensionEffects(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> DimensionSpecialEffects.EFFECTS.put(
-            new ResourceLocation(WitherStormMod.MODID, "bowels"), new BowelsSpecialEffects()));
+    public static void registerDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {
+        event.register(new ResourceLocation(WitherStormMod.MODID, "bowels"), new BowelsSpecialEffects());
     }
 
     @SubscribeEvent

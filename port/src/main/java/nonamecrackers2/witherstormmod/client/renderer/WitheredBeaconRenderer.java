@@ -16,7 +16,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import nonamecrackers2.witherstormmod.common.blockentity.WitheredBeaconBlockEntity;
 import org.joml.Matrix4f;
 
@@ -140,12 +139,6 @@ public class WitheredBeaconRenderer implements BlockEntityRenderer<WitheredBeaco
             lines.vertex(pose, x1, 0.0F, z1).color(0.48F, 0.72F, 0.78F, 0.58F).normal(0.0F, 1.0F, 0.0F).endVertex();
         }
         poseStack.popPose();
-    }
-
-    @Override
-    public AABB getRenderBoundingBox(WitheredBeaconBlockEntity beacon) {
-        return new AABB(beacon.getBlockPos()).inflate(WitheredBeaconBlockEntity.EFFECT_RADIUS + 1.0D, 3.0D,
-            WitheredBeaconBlockEntity.EFFECT_RADIUS + 1.0D);
     }
 
     @Override
