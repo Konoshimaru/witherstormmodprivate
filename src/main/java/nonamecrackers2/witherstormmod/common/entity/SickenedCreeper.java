@@ -38,4 +38,9 @@ public class SickenedCreeper extends Creeper implements WitherSickened {
       }
       return hit;
    }
+   @Override
+   public net.minecraft.world.entity.MobType getMobType() {
+      return nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes.SICKENED;
+   }
+
 }

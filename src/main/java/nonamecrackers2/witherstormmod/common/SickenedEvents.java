@@ -19,6 +19,9 @@ import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import nonamecrackers2.witherstormmod.common.entity.WitherSickened;
+import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEffects;
 import nonamecrackers2.witherstormmod.common.util.AdvancementHelper;
 import nonamecrackers2.witherstormmod.common.world.tainting.MobConversionReloadListener;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
@@ -121,14 +124,19 @@ public class SickenedEvents {
 
    @SubscribeEvent
    public static void onTarget(LivingChangeTargetEvent event) {
-      if (event.getEntity() instanceof WitherSickened && event.getNewAboutToBeSetTarget() instanceof WitherSickened) {
+      if (event.getEntity() instanceof WitherSickened
+            && (event.getNewAboutToBeSetTarget() instanceof WitherSickened
+               || event.getNewAboutToBeSetTarget() instanceof WitherStormEntity
+               || event.getNewAboutToBeSetTarget() instanceof WitheredSymbiontEntity)) {
          event.setCanceled(true);
       }
    }
 
    @SubscribeEvent
    public static void onEffect(MobEffectEvent.Applicable event) {
-      if (event.getEntity() instanceof WitherSickened && event.getEffectInstance().is(MobEffects.WITHER)) {
+      if (event.getEntity() instanceof WitherSickened
+            && (event.getEffectInstance().is(MobEffects.WITHER)
+               || event.getEffectInstance().is(WitherStormModEffects.WITHER_SICKNESS.get()))) {
          event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
       }
    }

@@ -23,4 +23,9 @@ public class SickenedPhantom extends Phantom implements WitherSickened {
    }
 
 
+   @Override
+   public net.minecraft.world.entity.MobType getMobType() {
+      return nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes.SICKENED;
+   }
+
 }

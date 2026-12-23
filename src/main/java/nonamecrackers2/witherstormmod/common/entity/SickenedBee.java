@@ -40,4 +40,9 @@ public class SickenedBee extends Bee implements WitherSickened, Enemy {
       this.targetSelector.addGoal(3, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
    }
 
+   @Override
+   public net.minecraft.world.entity.MobType getMobType() {
+      return nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes.SICKENED;
+   }
+
 }
