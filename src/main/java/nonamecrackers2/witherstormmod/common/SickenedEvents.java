@@ -56,6 +56,7 @@ public final class SickenedEvents {
          return (EntityType<? extends Mob>)configured;
       }
       if (type == EntityType.ZOMBIE || type == EntityType.HUSK || type == EntityType.DROWNED) return WitherStormModEntityTypes.SICKENED_ZOMBIE.get();
+      if (type == EntityType.ZOMBIE_VILLAGER) return WitherStormModEntityTypes.SICKENED_VILLAGER.get();
       if (type == EntityType.SKELETON || type == EntityType.STRAY) return WitherStormModEntityTypes.SICKENED_SKELETON.get();
       if (type == EntityType.SPIDER) return WitherStormModEntityTypes.SICKENED_SPIDER.get();
       if (type == EntityType.CREEPER) return WitherStormModEntityTypes.SICKENED_CREEPER.get();

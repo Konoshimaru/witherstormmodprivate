@@ -26,10 +26,15 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.util.Mth;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
+import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 
 /** Non-combat Withered Symbiont body, sound, boss-bar and vulnerability presentation. */
 public class WitheredSymbiontEntity extends Monster {
    private static final EntityDataAccessor<Boolean> TEARS_VISIBLE =
+      SynchedEntityData.defineId(WitheredSymbiontEntity.class, EntityDataSerializers.BOOLEAN);
+   private static final EntityDataAccessor<Boolean> NON_BOSS_MODE =
+      SynchedEntityData.defineId(WitheredSymbiontEntity.class, EntityDataSerializers.BOOLEAN);
+   private static final EntityDataAccessor<Boolean> RUSH_MODE =
       SynchedEntityData.defineId(WitheredSymbiontEntity.class, EntityDataSerializers.BOOLEAN);
 
    private final ServerBossEvent bossInfo = new ServerBossEvent(
@@ -38,11 +43,13 @@ public class WitheredSymbiontEntity extends Monster {
    private float oldTearAlpha;
    private float vulnerableAnim;
    private float oldVulnerableAnim;
-   private boolean nonBossMode;
 
    public WitheredSymbiontEntity(EntityType<? extends WitheredSymbiontEntity> type, Level level) {
       super(type, level);
       this.setMaxUpStep(1.0F);
+      if (this.getAttribute(Attributes.FOLLOW_RANGE) != null) {
+         this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(150.0D);
+      }
    }
 
    public static AttributeSupplier.Builder createAttributes() {
@@ -58,6 +65,8 @@ public class WitheredSymbiontEntity extends Monster {
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
       super.defineSynchedData(builder);
       builder.define(TEARS_VISIBLE, false);
+      builder.define(NON_BOSS_MODE, false);
+      builder.define(RUSH_MODE, false);
    }
 
    @Override
@@ -105,13 +114,15 @@ public class WitheredSymbiontEntity extends Monster {
    @Override
    protected void addAdditionalSaveData(CompoundTag tag) {
       super.addAdditionalSaveData(tag);
-      tag.putBoolean("NonBossMode", this.nonBossMode);
+      tag.putBoolean("NonBossMode", this.isNonBossMode());
+      tag.putBoolean("RushMode", this.isRushMode());
    }
 
    @Override
    protected void readAdditionalSaveData(CompoundTag tag) {
       super.readAdditionalSaveData(tag);
-      this.nonBossMode = tag.getBoolean("NonBossMode");
+      this.setNonBossMode(tag.getBoolean("NonBossMode"));
+      this.setRushMode(tag.getBoolean("RushMode"));
    }
 
    public boolean isVulnerable() {
@@ -132,11 +143,52 @@ public class WitheredSymbiontEntity extends Monster {
    }
 
    public boolean isNonBossMode() {
-      return this.nonBossMode;
+      return this.entityData.get(NON_BOSS_MODE);
    }
 
    public void setNonBossMode(boolean nonBossMode) {
-      this.nonBossMode = nonBossMode;
+      this.entityData.set(NON_BOSS_MODE, nonBossMode);
+      if (this.getAttribute(Attributes.FOLLOW_RANGE) != null) {
+         this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(nonBossMode ? 25.0D : 150.0D);
+      }
+   }
+
+   public boolean isRushMode() {
+      return this.entityData.get(RUSH_MODE);
+   }
+
+   public void setRushMode(boolean rushMode) {
+      this.entityData.set(RUSH_MODE, rushMode);
+   }
+
+   public boolean shouldIncreaseDifficulty() {
+      return this.isRushMode() || this.getHealth() / Math.max(1.0F, this.getMaxHealth()) <= 0.5F;
+   }
+
+   public SoundEvent getBossTheme() {
+      return (this.shouldIncreaseDifficulty()
+         ? WitherStormModSoundEvents.WITHERED_SYMBIONT_INTENSE_THEME
+         : WitherStormModSoundEvents.WITHERED_SYMBIONT_THEME).get();
+   }
+
+   public boolean shouldPlayBossTheme() {
+      return this.isAlive() && WitherStormModConfig.PLAY_SYMBIONT_THEME.get();
+   }
+
+   public double getBossThemeDistance() {
+      return 45.0D;
+   }
+
+   public int getBossThemePriority() {
+      return 2;
+   }
+
+   public int getBossThemeFadeTime() {
+      return 120;
+   }
+
+   public net.minecraft.network.chat.Component getBossThemeWatermark() {
+      return net.minecraft.network.chat.Component.translatable("witherstormmod.watermark.withered_symbiont_theme");
    }
 
    @Override
@@ -151,7 +203,7 @@ public class WitheredSymbiontEntity extends Monster {
 
    @Override
    protected SoundEvent getDeathSound() {
-      return (this.nonBossMode
+      return (this.isNonBossMode()
          ? WitherStormModSoundEvents.WITHERED_SYMBIONT_NORMAL_DEATH
          : WitherStormModSoundEvents.WITHERED_SYMBIONT_DEATH).get();
    }

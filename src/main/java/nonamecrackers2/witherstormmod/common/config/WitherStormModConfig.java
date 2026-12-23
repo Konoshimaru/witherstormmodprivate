@@ -5,6 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /** Server-side settings for Wither Sickness and Wither Storm utility behaviour. */
 public final class WitherStormModConfig {
    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+   private static final ModConfigSpec.Builder CLIENT_BUILDER = new ModConfigSpec.Builder();
 
    public static final ModConfigSpec.BooleanValue WITHER_SICKNESS_ENABLED;
    public static final ModConfigSpec.BooleanValue INCREASE_AMPLIFIER;
@@ -24,6 +25,8 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue LOW_IMMUNE_APPLICATION_MODIFIER_MAX;
    public static final ModConfigSpec.IntValue LOW_IMMUNE_CURE_DELAY_MODIFIER_MAX;
    public static final ModConfigSpec SPEC;
+   public static final ModConfigSpec.BooleanValue PLAY_SYMBIONT_THEME;
+   public static final ModConfigSpec CLIENT_SPEC;
 
    static {
       BUILDER.push("wither_sickness");
@@ -84,6 +87,13 @@ public final class WitherStormModConfig {
       BUILDER.pop();
 
       SPEC = BUILDER.build();
+
+      CLIENT_BUILDER.push("audio");
+      PLAY_SYMBIONT_THEME = CLIENT_BUILDER
+         .comment("Whether the Withered Symbiont's boss theme plays when it is nearby.")
+         .define("playSymbiontTheme", true);
+      CLIENT_BUILDER.pop();
+      CLIENT_SPEC = CLIENT_BUILDER.build();
    }
 
    private WitherStormModConfig() {
