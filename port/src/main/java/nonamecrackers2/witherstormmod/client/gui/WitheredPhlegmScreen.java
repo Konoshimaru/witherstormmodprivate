@@ -11,8 +11,8 @@ import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredPhleg
 public class WitheredPhlegmScreen extends AbstractContainerScreen<WitheredPhlegmMenu> {
     public WitheredPhlegmScreen(WitheredPhlegmMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        this.imageWidth = 207;
-        this.imageHeight = 114;
+        this.imageWidth = 176;
+        this.imageHeight = 207;
         this.inventoryLabelY = 114;
     }
     @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
