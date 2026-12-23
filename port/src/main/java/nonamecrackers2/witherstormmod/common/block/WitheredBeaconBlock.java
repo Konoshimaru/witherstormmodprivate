@@ -26,6 +26,10 @@ public class WitheredBeaconBlock extends BaseEntityBlock {
   BlockEntity be=level.getBlockEntity(pos);
   if(!(be instanceof WitheredBeaconBlockEntity beacon)) return InteractionResult.PASS;
   ItemStack held=player.getItemInHand(hand);
+  if(held.isEmpty()&&player.isShiftKeyDown()){
+   if(!level.isClientSide)beacon.cycleEffect();
+   return InteractionResult.sidedSuccess(level.isClientSide);
+  }
   if(held.isEmpty()){
    if(!level.isClientSide){ItemStack removed=beacon.takeLastItem();if(!removed.isEmpty()&&!player.getInventory().add(removed))player.drop(removed,false);}
    return InteractionResult.sidedSuccess(level.isClientSide);
