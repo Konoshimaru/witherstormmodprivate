@@ -95,7 +95,9 @@ public final class BeaconItemCraftingReloadListener extends SimpleJsonResourceRe
       // Do not allow datapacks to turn the beacon into a Wither Storm/Symbiont summoner.
       boolean vanillaReuben = entityId.equals(ResourceLocation.withDefaultNamespace("pig"));
       boolean sickenedMob = entityId.getNamespace().equals("witherstormmod")
-         && entityId.getPath().startsWith("sickened_");
+         && entityId.getPath().startsWith("sickened_")
+         && !entityId.getPath().equals("sickened_vindicator")
+         && !entityId.getPath().equals("sickened_pillager");
       if (!vanillaReuben && !sickenedMob) {
          LOGGER.warn("Ignoring unsupported or restricted Withered Beacon resummoning recipe {} -> {}", id, entityId);
          return null;

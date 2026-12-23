@@ -6,46 +6,142 @@
     {
       "item": "witherstormmod:withered_flesh"
     },
-    {
-      "[object Object]": {
+    [
+      {
+        "item": "minecraft:beetroot_seeds"
+      },
+      {
         "item": "minecraft:melon_seeds"
+      },
+      {
+        "item": "minecraft:pumpkin_seeds"
+      },
+      {
+        "item": "minecraft:wheat_seeds"
+      },
+      {
+        "item": "minecraft:torchflower_seeds"
       }
-    },
-    {
-      "[object Object]": {
+    ],
+    [
+      {
+        "item": "minecraft:beetroot_seeds"
+      },
+      {
         "item": "minecraft:melon_seeds"
+      },
+      {
+        "item": "minecraft:pumpkin_seeds"
+      },
+      {
+        "item": "minecraft:wheat_seeds"
+      },
+      {
+        "item": "minecraft:torchflower_seeds"
       }
-    },
-    {
-      "[object Object]": {
+    ],
+    [
+      {
+        "item": "minecraft:beetroot_seeds"
+      },
+      {
         "item": "minecraft:melon_seeds"
+      },
+      {
+        "item": "minecraft:pumpkin_seeds"
+      },
+      {
+        "item": "minecraft:wheat_seeds"
+      },
+      {
+        "item": "minecraft:torchflower_seeds"
       }
-    },
-    {
-      "[object Object]": {
+    ],
+    [
+      {
+        "item": "minecraft:beetroot_seeds"
+      },
+      {
         "item": "minecraft:melon_seeds"
+      },
+      {
+        "item": "minecraft:pumpkin_seeds"
+      },
+      {
+        "item": "minecraft:wheat_seeds"
+      },
+      {
+        "item": "minecraft:torchflower_seeds"
       }
-    },
-    {
-      "[object Object]": {
+    ],
+    [
+      {
+        "item": "minecraft:beetroot_seeds"
+      },
+      {
         "item": "minecraft:melon_seeds"
+      },
+      {
+        "item": "minecraft:pumpkin_seeds"
+      },
+      {
+        "item": "minecraft:wheat_seeds"
+      },
+      {
+        "item": "minecraft:torchflower_seeds"
       }
-    },
-    {
-      "[object Object]": {
+    ],
+    [
+      {
+        "item": "minecraft:beetroot_seeds"
+      },
+      {
         "item": "minecraft:melon_seeds"
+      },
+      {
+        "item": "minecraft:pumpkin_seeds"
+      },
+      {
+        "item": "minecraft:wheat_seeds"
+      },
+      {
+        "item": "minecraft:torchflower_seeds"
       }
-    },
-    {
-      "[object Object]": {
+    ],
+    [
+      {
+        "item": "minecraft:beetroot_seeds"
+      },
+      {
         "item": "minecraft:melon_seeds"
+      },
+      {
+        "item": "minecraft:pumpkin_seeds"
+      },
+      {
+        "item": "minecraft:wheat_seeds"
+      },
+      {
+        "item": "minecraft:torchflower_seeds"
       }
-    },
-    {
-      "[object Object]": {
+    ],
+    [
+      {
+        "item": "minecraft:beetroot_seeds"
+      },
+      {
         "item": "minecraft:melon_seeds"
+      },
+      {
+        "item": "minecraft:pumpkin_seeds"
+      },
+      {
+        "item": "minecraft:wheat_seeds"
+      },
+      {
+        "item": "minecraft:torchflower_seeds"
       }
-    },
+    ],
     {
       "item": "minecraft:name_tag"
     }
