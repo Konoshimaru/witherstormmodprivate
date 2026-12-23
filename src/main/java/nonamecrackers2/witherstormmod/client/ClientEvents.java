@@ -38,6 +38,8 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import nonamecrackers2.witherstormmod.client.gui.menu.WitheredPhlegmScreen;
 import nonamecrackers2.witherstormmod.client.gui.menu.SuperBeaconScreen;
 import nonamecrackers2.witherstormmod.client.particle.PhlegmBlockParticle;
+import nonamecrackers2.witherstormmod.client.particle.CommandBlockParticle;
+import nonamecrackers2.witherstormmod.client.particle.TractorBeamParticle;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModMenuTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
@@ -87,6 +89,8 @@ public class ClientEvents {
    @SubscribeEvent
    public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
       event.registerSpriteSet(WitherStormModParticleTypes.PHLEGM.get(), PhlegmBlockParticle.Provider::new);
+      event.registerSpriteSet(WitherStormModParticleTypes.COMMAND_BLOCK.get(), CommandBlockParticle.Provider::new);
+      event.registerSpriteSet(WitherStormModParticleTypes.TRACTOR_BEAM.get(), TractorBeamParticle.Provider::new);
    }
 
    private static int taintedDustColor(BlockState state) {

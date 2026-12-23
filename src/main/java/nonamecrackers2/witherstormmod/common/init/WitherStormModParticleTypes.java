@@ -13,6 +13,12 @@ public final class WitherStormModParticleTypes {
    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PHLEGM =
       PARTICLE_TYPES.register("phlegm", () -> new SimpleParticleType(true));
 
+   public static final DeferredHolder<ParticleType<?>, SimpleParticleType> COMMAND_BLOCK =
+      PARTICLE_TYPES.register("command_block", () -> new SimpleParticleType(true));
+
+   public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRACTOR_BEAM =
+      PARTICLE_TYPES.register("tractor_beam", () -> new SimpleParticleType(true));
+
    private WitherStormModParticleTypes() {
    }
 }
