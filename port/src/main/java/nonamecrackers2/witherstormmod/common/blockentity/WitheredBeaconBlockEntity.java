@@ -47,11 +47,12 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  private final NonNullList<ItemStack> items=NonNullList.withSize(INVENTORY_SIZE,ItemStack.EMPTY);
  private int beaconLevel;
  private int ticks;
+ private boolean showWorkingArea;
  private MobEffect selectedEffect=MobEffects.MOVEMENT_SPEED;
  private final ContainerData menuData=new ContainerData(){
-  @Override public int get(int index){return index==0?beaconLevel:index==1?BuiltInRegistries.MOB_EFFECT.getId(selectedEffect):0;}
+  @Override public int get(int index){return index==0?beaconLevel:index==1?BuiltInRegistries.MOB_EFFECT.getId(selectedEffect):index==2?(showWorkingArea?1:0):0;}
   @Override public void set(int index,int value){if(index==0)beaconLevel=Math.max(0,Math.min(4,value));else if(index==1){MobEffect effect=BuiltInRegistries.MOB_EFFECT.byId(value);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}else if(index==2)showWorkingArea=value!=0;}
-  @Override public int getCount(){return 2;}
+  @Override public int getCount(){return 3;}
  };
  public WitheredBeaconBlockEntity(BlockPos pos,BlockState state){super(WitherStormModBlockEntityTypes.SUPER_BEACON.get(),pos,state);}
  public static void serverTick(Level level,BlockPos pos,BlockState state,WitheredBeaconBlockEntity beacon){
@@ -107,6 +108,8 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  public MobEffect getSelectedEffect(){return selectedEffect;}
  public ContainerData getMenuData(){return menuData;}
  public boolean isMainActivated(){return beaconLevel>0;}
+ public boolean showWorkingArea(){return showWorkingArea;}
+ public void toggleWorkingArea(){showWorkingArea=!showWorkingArea;setChanged();}
  public void cycleEffect(){int i=Arrays.asList(VALID_EFFECTS).indexOf(selectedEffect);selectedEffect=VALID_EFFECTS[(i+1)%VALID_EFFECTS.length];setChanged();}
  public boolean addItem(ItemStack stack){
   if(stack.isEmpty())return false;
@@ -128,6 +131,6 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  @Override public void setChanged(){super.setChanged();if(level!=null&&!level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),3);}
  @Override public Packet<ClientGamePacketListener> getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
  @Override public CompoundTag getUpdateTag(){CompoundTag tag=new CompoundTag();saveAdditional(tag);return tag;}
- @Override protected void saveAdditional(CompoundTag tag){super.saveAdditional(tag);ContainerHelper.saveAllItems(tag,items);tag.putInt("BeaconLevel",beaconLevel);tag.putInt("BeaconTicks",ticks);ResourceLocation id=BuiltInRegistries.MOB_EFFECT.getKey(selectedEffect);if(id!=null)tag.putString("SelectedEffect",id.toString());}
- @Override public void load(CompoundTag tag){super.load(tag);ContainerHelper.loadAllItems(tag,items);beaconLevel=Math.max(0,Math.min(4,tag.getInt("BeaconLevel")));ticks=Math.max(0,tag.getInt("BeaconTicks"));ResourceLocation id=ResourceLocation.tryParse(tag.getString("SelectedEffect"));if(id!=null){MobEffect effect=BuiltInRegistries.MOB_EFFECT.get(id);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}}
+ @Override protected void saveAdditional(CompoundTag tag){super.saveAdditional(tag);ContainerHelper.saveAllItems(tag,items);tag.putInt("BeaconLevel",beaconLevel);tag.putInt("BeaconTicks",ticks);tag.putBoolean("ShowWorkingArea",showWorkingArea);ResourceLocation id=BuiltInRegistries.MOB_EFFECT.getKey(selectedEffect);if(id!=null)tag.putString("SelectedEffect",id.toString());}
+ @Override public void load(CompoundTag tag){super.load(tag);ContainerHelper.loadAllItems(tag,items);beaconLevel=Math.max(0,Math.min(4,tag.getInt("BeaconLevel")));ticks=Math.max(0,tag.getInt("BeaconTicks"));showWorkingArea=tag.getBoolean("ShowWorkingArea");ResourceLocation id=ResourceLocation.tryParse(tag.getString("SelectedEffect"));if(id!=null){MobEffect effect=BuiltInRegistries.MOB_EFFECT.get(id);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}}
 }

@@ -25,6 +25,11 @@ public class WitheredBeaconScreen extends AbstractContainerScreen<WitheredBeacon
                 if (minecraft != null && minecraft.gameMode != null)
                     minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
             }).bounds(leftPos + 130, topPos + 66, 102, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.witherstormmod.beacon.working_area"),
+            button -> {
+                if (minecraft != null && minecraft.gameMode != null)
+                    minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 1);
+            }).bounds(leftPos + 130, topPos + 88, 102, 14).build());
     }
 
     @Override
@@ -35,8 +40,8 @@ public class WitheredBeaconScreen extends AbstractContainerScreen<WitheredBeacon
         g.fill(x, y, x + 1, y + imageHeight, 0xFF404040);
         g.fill(x + imageWidth - 1, y, x + imageWidth, y + imageHeight, 0xFFFFFFFF);
         g.fill(x, y + imageHeight - 1, x + imageWidth, y + imageHeight, 0xFFFFFFFF);
-        g.fill(x + 126, y + 16, x + 234, y + 91, 0xFF777777);
-        g.fill(x + 127, y + 17, x + 233, y + 90, 0xFFB0B0B0);
+        g.fill(x + 126, y + 16, x + 234, y + 106, 0xFF777777);
+        g.fill(x + 127, y + 17, x + 233, y + 105, 0xFFB0B0B0);
         for (int row = 0; row < 4; row++)
             for (int col = 0; col < 4; col++) slot(g, x + 44 + col * 18, y + 18 + row * 18);
         for (int row = 0; row < 3; row++)

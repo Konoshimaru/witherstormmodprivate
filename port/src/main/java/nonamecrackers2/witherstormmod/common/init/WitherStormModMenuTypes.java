@@ -22,7 +22,7 @@ public final class WitherStormModMenuTypes {
             if (blockEntity instanceof nonamecrackers2.witherstormmod.common.blockentity.WitheredBeaconBlockEntity beacon) {
                 return new WitheredBeaconMenu(id, inventory, beacon, beacon.getMenuData());
             }
-            return new WitheredBeaconMenu(id, inventory, new SimpleContainer(16), new net.minecraft.world.inventory.SimpleContainerData(2));
+            return new WitheredBeaconMenu(id, inventory, new SimpleContainer(16), new net.minecraft.world.inventory.SimpleContainerData(3));
         }));
     private WitherStormModMenuTypes() {}
 }

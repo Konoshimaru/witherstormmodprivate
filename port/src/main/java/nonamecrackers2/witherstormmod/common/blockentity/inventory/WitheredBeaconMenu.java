@@ -14,7 +14,7 @@ public class WitheredBeaconMenu extends AbstractContainerMenu {
  private final Container container;
  private final ContainerData data;
  public WitheredBeaconMenu(int id,Inventory inventory){this(id,inventory,new SimpleContainer(16),new SimpleContainerData(3));}
- public WitheredBeaconMenu(int id,Inventory inventory,Container container){this(id,inventory,container,container instanceof WitheredBeaconBlockEntity beacon?beacon.getMenuData():new SimpleContainerData(2));}
+ public WitheredBeaconMenu(int id,Inventory inventory,Container container){this(id,inventory,container,container instanceof WitheredBeaconBlockEntity beacon?beacon.getMenuData():new SimpleContainerData(3));}
  public WitheredBeaconMenu(int id,Inventory inventory,Container container,ContainerData data){
   super(WitherStormModMenuTypes.SUPER_BEACON.get(),id);checkContainerSize(container,16);this.container=container;this.data=data;container.startOpen(inventory.player);addDataSlots(data);
   for(int row=0;row<4;row++)for(int col=0;col<4;col++)addSlot(new Slot(container,col+row*4,44+col*18,18+row*18));
