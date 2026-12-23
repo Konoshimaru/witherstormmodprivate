@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,6 +59,8 @@ public class WitheredSupportBeaconBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         BlockEntity entity = level.getBlockEntity(pos);
         if (entity instanceof WitheredSupportBeaconBlockEntity beacon) {
+            if (!beacon.canPlayerUnlock(player))
+                return InteractionResult.CONSUME;
             NetworkHooks.openScreen((ServerPlayer) player, beacon, pos);
             return InteractionResult.CONSUME;
         }

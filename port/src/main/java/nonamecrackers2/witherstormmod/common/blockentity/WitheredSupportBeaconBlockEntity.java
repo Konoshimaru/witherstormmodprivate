@@ -20,6 +20,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.LockCode;
 import net.minecraft.world.level.block.state.BlockState;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredSupportBeaconMenu;
@@ -60,6 +62,7 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
     private boolean showWorkingArea;
     private MobEffect selectedEffect;
     private Component customName;
+    private LockCode lockKey = LockCode.NO_LOCK;
     private BlockPos connectedBeacon;
 
     private final ContainerData menuData = new ContainerData() {
@@ -279,8 +282,17 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
         setChanged();
     }
 
+    public boolean canPlayerUnlock(Player player) {
+        return BaseContainerBlockEntity.canUnlock(player, lockKey, getDisplayName());
+    }
+
+    public void setLockKey(LockCode key) {
+        lockKey = key == null ? LockCode.NO_LOCK : key;
+        setChanged();
+    }
+
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return new WitheredSupportBeaconMenu(id, inventory, this, menuData);
+        return canPlayerUnlock(player) ? new WitheredSupportBeaconMenu(id, inventory, this, menuData) : null;
     }
 
     @Override
@@ -312,6 +324,7 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
         tag.putInt("SupportCooldown", cooldown);
         tag.putBoolean("ShowWorkingArea", showWorkingArea);
         if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName));
+        lockKey.addToTag(tag);
         if (selectedEffect != null) {
             ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(selectedEffect);
             if (id != null) tag.putString("SelectedEffect", id.toString());
@@ -333,6 +346,7 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
         cooldown = Math.max(0, tag.getInt("SupportCooldown"));
         showWorkingArea = tag.getBoolean("ShowWorkingArea");
         customName = tag.contains("CustomName") ? Component.Serializer.fromJson(tag.getString("CustomName")) : null;
+        lockKey = LockCode.fromTag(tag);
         connectedBeacon = tag.contains("ConnectedBeacon") ? BlockPos.of(tag.getLong("ConnectedBeacon")) : null;
         ResourceLocation effectId = ResourceLocation.tryParse(tag.getString("SelectedEffect"));
         selectedEffect = effectId == null ? null : BuiltInRegistries.MOB_EFFECT.get(effectId);
