@@ -124,7 +124,7 @@ public class BlockClusterEntity extends Entity {
                // Standalone water/lava blocks are excluded because this cluster renderer
                // does not render free fluid volumes.
                if (state.isAir() || state.is(WITHER_STORM_BLOCK_BLACKLIST)
-                     || (radius <= 2.0F && state.is(WITHER_STORM_SMALL_CLUSTER_BLACKLIST))
+                     || (radius <= 1.0F && state.is(WITHER_STORM_SMALL_CLUSTER_BLACKLIST))
                      || state.hasBlockEntity() || state.getBlock() instanceof LiquidBlock
                      || state.getDestroySpeed(level(), pos) < 0.0F) continue;
                taken.put(new BlockPos(x, y, z), state);

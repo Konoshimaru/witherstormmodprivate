@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -59,7 +58,7 @@ public class TaintedVeinBlock extends MultifaceBlock implements BonemealableBloc
 
    @Override
    protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
-      return !context.getItemInHand().is(Items.GLOW_LICHEN) || super.canBeReplaced(state, context);
+      return !context.getItemInHand().is(this.asItem()) || super.canBeReplaced(state, context);
    }
 
    @Override

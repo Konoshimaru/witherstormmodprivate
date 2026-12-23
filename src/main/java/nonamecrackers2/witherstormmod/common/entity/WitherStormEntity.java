@@ -935,7 +935,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
       double range = Math.max(4.0, Math.min(absorptionRadius(), 40.0));
       AABB searchBox = absorptionSearchBox(range + 20.0);
-      int alive = level().getEntitiesOfClass(BlockClusterEntity.class, searchBox).size();
+      int alive = level().getEntitiesOfClass(
+         BlockClusterEntity.class, searchBox, cluster -> cluster.isOwnedBy(getUUID())).size();
       if (alive >= (getPhase() > 3 ? 40 : 14)) return;
 
       int interval;
@@ -949,7 +950,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             case 3 -> 18;
             default -> 1;
          };
-         clusterRadius = 1.0F;
+         clusterRadius = 1.5F;
       } else {
          interval = switch (getPhase()) {
             case 4 -> 30;
@@ -1045,7 +1046,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             continue;
          }
 
-         float radius = 1.0F;
+         float radius = getPhase() <= 3 ? 1.5F : 1.0F;
          if (getPhase() == 4) radius = (float) Mth.clamp(1.0 + 0.125 * random.nextGaussian(), 1.0, 1.5);
          else if (getPhase() == 5) radius = (float) Mth.clamp(1.0 + 0.5 * random.nextGaussian(), 1.0, 3.0);
          else if (getPhase() == 6) radius = (float) Mth.clamp(1.0 + 0.75 * random.nextGaussian(), 1.0, 4.5);
@@ -1133,8 +1134,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private void applyStormFlightMovement() {
       if (!isAlive() || isDeadOrPlayingDead() || getInvulnerableTicks() > 0) return;
 
-      Vec3 velocity = getDeltaMovement().multiply(1.0, 0.6, 1.0);
       boolean giant = getPhase() > 3;
+      Vec3 velocity = getDeltaMovement().multiply(giant ? 1.0 : 0.4, 0.6, giant ? 1.0 : 0.4);
       double flightHeight = giant ? 40.0 : 10.0;
       double ascendSpeed = giant ? 0.005 : 0.02;
 
@@ -1170,27 +1171,33 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
 
       LivingEntity mainTarget = getHeadTarget(0);
-      if (mainTarget != null && !giant) {
-         Vec3 toTarget = new Vec3(mainTarget.getX() - getX(), 0.0, mainTarget.getZ() - getZ());
-         if (toTarget.horizontalDistance() > 20.0) {
-            Vec3 direction = toTarget.normalize();
-            velocity = velocity.add(
-               direction.x * 0.3 - velocity.x * 0.6,
-               0.0,
-               direction.z * 0.3 - velocity.z * 0.6
-            );
+      if (!giant) {
+         Vec3 travelTarget = getUltimateTargetPos();
+         if (travelTarget == null && mainTarget != null) {
+            travelTarget = mainTarget.position();
+         }
+
+         if (travelTarget != null) {
+            Vec3 toTarget = new Vec3(travelTarget.x - getX(), 0.0, travelTarget.z - getZ());
+            double distance = toTarget.horizontalDistance();
+            if (distance > 6.0) {
+               Vec3 direction = toTarget.normalize();
+               double speed = switch (getPhase()) {
+                  case 0 -> 0.12;
+                  case 1 -> 0.16;
+                  default -> 0.18;
+               };
+               velocity = velocity.add(direction.x * speed, 0.0, direction.z * speed);
+            }
          }
       } else {
          Vec3 ultimateTarget = getUltimateTargetPos();
          if (ultimateTarget != null) {
             Vec3 toTarget = new Vec3(ultimateTarget.x - getX(), 0.0, ultimateTarget.z - getZ());
-            double minimumDistanceSqr = giant ? 6000.0 : 400.0;
-            if (toTarget.lengthSqr() > minimumDistanceSqr) {
+            if (toTarget.lengthSqr() > 6000.0) {
                Vec3 direction = toTarget.normalize();
                double targetDistance = position().distanceTo(ultimateTarget);
-               // Mirrors the original normal-speed branch. The faster stationary-target
-               // branch depends on UltimateTargetManager's runaway state and is ported later.
-               double speed = giant ? (targetDistance > 205.0 ? 0.08 : 0.05) : 0.05;
+               double speed = targetDistance > 205.0 ? 0.08 : 0.05;
                velocity = velocity.add(
                   direction.x * speed - velocity.x * 0.6,
                   0.0,

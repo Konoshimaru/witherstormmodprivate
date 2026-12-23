@@ -14,6 +14,10 @@ import nonamecrackers2.witherstormmod.client.SickenedSnowGolemRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedGoatRenderer;
 
 import net.minecraft.client.model.GoatModel;
+import java.util.Map;
+import net.minecraft.world.level.block.RedStoneWireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.blockentity.SignRenderer;
@@ -30,6 +34,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import nonamecrackers2.witherstormmod.client.gui.menu.WitheredPhlegmScreen;
 import nonamecrackers2.witherstormmod.client.particle.PhlegmBlockParticle;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModMenuTypes;
@@ -81,6 +86,23 @@ public class ClientEvents {
    @SubscribeEvent
    public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
       event.registerSpriteSet(WitherStormModParticleTypes.PHLEGM.get(), PhlegmBlockParticle.Provider::new);
+   }
+
+   private static int taintedDustColor(BlockState state) {
+      int power = 0;
+      for (Map.Entry<Property<?>, Comparable<?>> entry : state.getValues().entrySet()) {
+         if ("power".equals(entry.getKey().getName()) && entry.getValue() instanceof Integer value) {
+            power = value;
+            break;
+         }
+      }
+      return RedStoneWireBlock.getColorForPower(power);
+   }
+
+   @SubscribeEvent
+   public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
+      event.register((state, level, pos, tintIndex) -> taintedDustColor(state),
+         WitherStormModBlocks.TAINTED_DUST.get());
    }
 
    @SubscribeEvent

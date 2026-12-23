@@ -797,5 +797,7 @@
   "description.withered_support_beacon.cycle_effect": "Right-click to cycle this support's effect.",
   "block.witherstormmod.tainted_hanging_sign": "Tainted Hanging Sign",
   "block.witherstormmod.tainted_wall_hanging_sign": "Tainted Wall Hanging Sign",
-  "item.witherstormmod.tainted_hanging_sign": "Tainted Hanging Sign"
+  "item.witherstormmod.tainted_hanging_sign": "Tainted Hanging Sign",
+  "item.witherstormmod.sickened_goat_spawn_egg": "Sickened Goat Spawn Egg",
+  "item.witherstormmod.tainted_sign": "Tainted Sign"
 }

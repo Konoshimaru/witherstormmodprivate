@@ -5,6 +5,7 @@ import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import nonamecrackers2.witherstormmod.common.block.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -43,7 +44,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class WitherStormModBlocks {
    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks("witherstormmod");
    public static final BlockSetType TAINTED_SET = BlockSetType.register(new BlockSetType("tainted"));
-   public static final WoodType TAINTED = WoodType.register(new WoodType("tainted", TAINTED_SET));
+   public static final WoodType TAINTED = WoodType.register(new WoodType(
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "tainted").toString(), TAINTED_SET));
    public static final DeferredBlock<Block> TAINTED_FLESH_BLOCK = BLOCKS.register("tainted_flesh_block",
       () -> new Block(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.6F).sound(SoundType.SLIME_BLOCK)));
    public static final DeferredBlock<Block> INFECTED_FLESH_BLOCK = BLOCKS.register("infected_flesh_block",
@@ -169,7 +171,8 @@ public class WitherStormModBlocks {
       () -> new TaintedStatue(Properties.ofFullCopy(Blocks.BONE_BLOCK).strength(1.0F, 6.0F), TaintedStatue.SKULL_CEILING));
 
    public static final DeferredBlock<Block> TAINTED_FLESH_VEINS = BLOCKS.register("tainted_flesh_veins",
-      () -> new TaintedVeinBlock(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.4F).sound(SoundType.SLIME_BLOCK)));
+      () -> new TaintedVeinBlock(Properties.of().mapColor(MapColor.COLOR_PURPLE).noCollission()
+         .noOcclusion().strength(0.4F).sound(SoundType.SLIME_BLOCK)));
    public static final DeferredBlock<Block> WITHERED_PHLEGM_BLOCK = BLOCKS.register("withered_phlegm_block",
       () -> new WitheredPhlegmBlock(Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.5F)
          .sound(SoundType.SLIME_BLOCK).lightLevel(state -> 4).emissiveRendering((state, level, pos) -> true)));
