@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.72 (moved the safe Super Beacon activation achievement from button press to the original 80-tick animation climax at tick 40. The climax hook is shared with the base beacon animation and occurs once per completed power-up. Safe Sickened mob resummoning remains a 60-tick sequence; the 372-tick continuation is Storm-specific and excluded. Build and in-game tests pending).
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.73 (wired the original `convert_from_sickness` datapack flag into the Wither Sickness amplifier bonus; species only receive the +5 conversion modifier when their source conversion rule explicitly allows Wither Sickness conversion. Retained the original `contacts > requiredContacts` threshold (six configured contacts means infection begins on the seventh). Build and in-game tests pending).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry

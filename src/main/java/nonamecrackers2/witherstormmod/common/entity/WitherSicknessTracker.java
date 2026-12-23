@@ -214,7 +214,7 @@ public final class WitherSicknessTracker {
 
    private static int infectionAmplifier(LivingEntity entity, CompoundTag tag) {
       int base = tag.getInt(AMPLIFIER);
-      return Math.max(0, base + (SickenedEvents.canBecomeSickened(entity.getType()) ? 5 : 0));
+      return Math.max(0, base + (SickenedEvents.canBecomeSickenedFromWitherSickness(entity.getType()) ? 5 : 0));
    }
 
    private static void applyInfection(LivingEntity entity, CompoundTag tag) {
