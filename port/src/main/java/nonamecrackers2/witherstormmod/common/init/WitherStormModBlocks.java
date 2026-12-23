@@ -8,12 +8,12 @@ import net.minecraft.world.level.block.SandBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.neoforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.WitherStormMod;
 public final class WitherStormModBlocks {
  public static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(BuiltInRegistries.BLOCK,WitherStormMod.MODID);
  public static final DeferredRegister<Item> ITEMS=DeferredRegister.create(BuiltInRegistries.ITEM,WitherStormMod.MODID);
- public static final Supplier<Block> TAINTED_FLESH_BLOCK=registerCube("tainted_flesh_block",MapColor.COLOR_RED,1.5F,SoundType.SLIME);
+ public static final Supplier<Block> TAINTED_FLESH_BLOCK=registerCube("tainted_flesh_block",MapColor.COLOR_RED,1.5F,SoundType.SLIME_BLOCK);
  public static final Supplier<Block> TAINTED_STONE=registerCube("tainted_stone",MapColor.STONE,1.5F,SoundType.STONE);
  public static final Supplier<Block> TAINTED_DIRT=registerCube("tainted_dirt",MapColor.DIRT,0.5F,SoundType.GRAVEL);
  public static final Supplier<Block> TAINTED_SAND=BLOCKS.register("tainted_sand",()->new SandBlock(14406560,BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.5F).sound(SoundType.SAND)));
