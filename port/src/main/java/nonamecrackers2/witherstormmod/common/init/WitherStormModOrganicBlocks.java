@@ -14,6 +14,7 @@ import nonamecrackers2.witherstormmod.WitherStormMod;
 import nonamecrackers2.witherstormmod.common.block.WitheredPhlegmBlock;
 import nonamecrackers2.witherstormmod.common.block.TaintedVeinBlock;
 import nonamecrackers2.witherstormmod.common.block.NonGrowableMushroomBlock;
+import nonamecrackers2.witherstormmod.common.block.TaintedStatue;
 public final class WitherStormModOrganicBlocks {
  public static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(BuiltInRegistries.BLOCK,WitherStormMod.MODID);
  public static final DeferredRegister<Item> ITEMS=DeferredRegister.create(BuiltInRegistries.ITEM,WitherStormMod.MODID);
@@ -21,12 +22,12 @@ public final class WitherStormModOrganicBlocks {
  public static final Supplier<Block> HARDENED_FLESH_BLOCK = register("hardened_flesh_block", MapColor.COLOR_RED, 2F, SoundType.STONE);
  public static final Supplier<Block> WITHERED_PHLEGM_BLOCK = BLOCKS.register("withered_phlegm_block", () -> new WitheredPhlegmBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(0.5F, 6.0F).sound(SoundType.SLIME_BLOCK).randomTicks()));
  public static final Supplier<Block> TAINTED_FLESH_VEINS = BLOCKS.register("tainted_flesh_veins", () -> new TaintedVeinBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(0.2F).sound(SoundType.GRASS).noOcclusion().noCollission()));
- public static final Supplier<Block> TAINTED_BONE_PILE = register("tainted_bone_pile", MapColor.SAND, 0.5F, SoundType.BONE_BLOCK);
- public static final Supplier<Block> TAINTED_SKELETON_WALL = register("tainted_skeleton_wall", MapColor.SAND, 0.5F, SoundType.BONE_BLOCK);
- public static final Supplier<Block> TAINTED_SKULL_CEILING = register("tainted_skull_ceiling", MapColor.SAND, 0.5F, SoundType.BONE_BLOCK);
- public static final Supplier<Block> TAINTED_ZOMBIE_SITTING = register("tainted_zombie_sitting", MapColor.COLOR_RED, 0.5F, SoundType.SLIME_BLOCK);
- public static final Supplier<Block> TAINTED_ZOMBIE_WALL = register("tainted_zombie_wall", MapColor.COLOR_RED, 0.5F, SoundType.SLIME_BLOCK);
- public static final Supplier<Block> TAINTED_ZOMBIE_LYING = register("tainted_zombie_lying", MapColor.COLOR_RED, 0.5F, SoundType.SLIME_BLOCK);
+ public static final Supplier<Block> TAINTED_BONE_PILE = BLOCKS.register("tainted_bone_pile", () -> new TaintedStatue(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.5F).sound(SoundType.BONE_BLOCK)));
+ public static final Supplier<Block> TAINTED_SKELETON_WALL = BLOCKS.register("tainted_skeleton_wall", () -> new TaintedStatue(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.5F).sound(SoundType.BONE_BLOCK)));
+ public static final Supplier<Block> TAINTED_SKULL_CEILING = BLOCKS.register("tainted_skull_ceiling", () -> new TaintedStatue(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.5F).sound(SoundType.BONE_BLOCK)));
+ public static final Supplier<Block> TAINTED_ZOMBIE_SITTING = BLOCKS.register("tainted_zombie_sitting", () -> new TaintedStatue(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(0.5F).sound(SoundType.SLIME_BLOCK)));
+ public static final Supplier<Block> TAINTED_ZOMBIE_WALL = BLOCKS.register("tainted_zombie_wall", () -> new TaintedStatue(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(0.5F).sound(SoundType.SLIME_BLOCK)));
+ public static final Supplier<Block> TAINTED_ZOMBIE_LYING = BLOCKS.register("tainted_zombie_lying", () -> new TaintedStatue(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(0.5F).sound(SoundType.SLIME_BLOCK)));
  public static final Supplier<Block> TAINTED_MUSHROOM = BLOCKS.register("tainted_mushroom", () -> new NonGrowableMushroomBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().instabreak().noOcclusion().sound(SoundType.GRASS)));
  public static final Supplier<Block> POTTED_TAINTED_MUSHROOM = BLOCKS.register("potted_tainted_mushroom", () -> new FlowerPotBlock(() -> TAINTED_MUSHROOM.get(), BlockBehaviour.Properties.of().instabreak().noOcclusion()));
  public static final Supplier<Item> INFECTED_FLESH_BLOCK_ITEM = item("infected_flesh_block", INFECTED_FLESH_BLOCK);
