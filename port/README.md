@@ -2,15 +2,47 @@
 
 Private port workspace targeting Minecraft 1.20.1, NeoForge 47.1.106 and Java 17. The decompiled reference remains in the separate private `reference/` directory.
 
-## Implemented
+## Port progress
 
-- Mod entrypoint, registries and creative tab.
-- Tainted terrain, sandstone, stone and wood families, plus their supported building variants.
-- Tainted glass, panes, torches, signs, hanging signs, buttons, doors, fences and pressure plates.
-- Organic/decorative blocks, multiface waterlogged tainted flesh veins, correctly oriented bone/skull/zombie statues, non-growing tainted mushroom, potted mushroom and pumpkin family; tainted pumpkins can be carved with shears.
-- Withered Bone and Withered Flesh material items and their assets (their original Super Beacon crafting/food effects remain outstanding).
-- Tainted dust redstone wire/block with custom maroon tint and particle color, axe-strippable tainted logs/wood, models, loot tables, block tags, recipe advancements and vanilla crafting/stonecutting recipes for supported blocks.
-- Withered Phlegm 25-slot inventory block entity with saved contents, item attraction/suction, redstone disable, comparator output, menu data synchronization, opener tracking and sounds, custom naming, stored-XP display/drop hook, original animated particle texture/provider, and original GUI texture.
+This is a phase tracker, not a claim that the mod is release-ready.
+
+| Workstream | Status |
+|---|---:|
+| Project setup, mod entrypoint and core registries | Complete |
+| Current tainted block families, block entities and recipes | In progress |
+| Non-combat entities, effects and utility systems | Not started / partial |
+| Bowels dimension and world generation | Not started |
+| Withered Beacon and its menu/recipe system | Not started |
+| Client models, renderers, screens and particles | Partial |
+| Build, dedicated-server and in-game verification | Not verified |
+
+**Overall:** early port stage. The current implementation is a foundation, not a complete 1:1 port.
+
+## Checklist
+
+### Implemented in the current port
+- [x] Mod entrypoint, registries and creative tab.
+- [x] Tainted terrain, sandstone, stone and wood families, plus supported building variants.
+- [x] Tainted glass, panes, torches, signs, hanging signs, buttons, doors, fences and pressure plates.
+- [x] Organic/decorative blocks, multiface waterlogged tainted flesh veins, oriented bone/skull/zombie statues, non-growing mushroom, potted mushroom and pumpkin family.
+- [x] Shear-carving for tainted pumpkins and axe-stripping for tainted logs/wood.
+- [x] Withered Bone and Withered Flesh material items and their assets.
+- [x] Tainted dust redstone wire/block tint and custom particle color.
+- [x] Current block models, loot tables, tags, recipe advancements and supported vanilla crafting/stonecutting recipes.
+- [x] Withered Phlegm 25-slot inventory, saved contents, item attraction/suction, redstone disable, comparator output, menu synchronization, opener sounds, custom naming, stored-XP display/drop hook, particle and GUI assets.
+- [x] Phlegm redstone state initializes immediately when placed next to an already-powered source.
+- [x] English names for the current standing and wall sign/torch variants.
+
+### Remaining implementation
+- [ ] Finish Withered Phlegm XP accumulation/production and compare its full GUI behavior.
+- [ ] Complete exact tainted dust connections/particles and validate custom block behavior.
+- [ ] Add the carved-pumpkin sickened golem behavior after the supported entity foundation exists.
+- [ ] Implement remaining non-combat entities, attributes, spawn rules, effects and utility systems.
+- [ ] Implement Bowels dimension entry/exit, world generation, features and structures.
+- [ ] Implement the Withered Beacon block/entity, menu, screen, recipes and supporting serializers.
+- [ ] Add remaining non-combat block entities, recipe serializers, packets and client renderers/screens.
+- [ ] Compare every registered block's properties, states, drops, sounds, models and recipes against the reference.
+- [ ] Run a clean Java 17 build, dedicated-server launch and in-game smoke test; resolve all errors.
 
 ## Verification
 
@@ -19,16 +51,11 @@ Run from this directory with Java 17:
 ```powershell
 .\gradlew.bat clean build
 .\gradlew.bat runClient
+.\gradlew.bat runServer
 ```
 
-A successful build and client launch have not yet been verified. Treat this as work in progress, not a tested release.
+A successful build and client/server launch have **not** yet been verified. Do not treat this workspace as a tested release.
 
-## Remaining work
+## Scope note
 
-- Complete Withered Phlegm XP accumulation/production (the original reference only exposes persisted XP through menu data and block drops).
-- Add the original sickened golem spawning behavior to the carved tainted pumpkin once its entity types are ported.
-- Complete exact tainted dust connection/particle parity and validate the new custom block subclasses against a local NeoForge build.
-- Implement remaining non-combat block entities, recipe serializers, screens, status/utility systems, and supported entity variants.
-- Compare block properties, drops, states, sounds, models and recipes against the reference.
-- Run a clean build and in-game smoke test; fix all compile, registry and runtime errors.
-- Combat/weapon/projectile/bite/grab/boss-startup systems are outside this implementation scope.
+The port work tracked here covers the non-combat mod systems and content. Combat/weapon/projectile/bite/grab/boss-startup systems are not part of this implementation.

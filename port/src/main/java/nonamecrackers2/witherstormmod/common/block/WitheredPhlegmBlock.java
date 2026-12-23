@@ -47,7 +47,20 @@ public class WitheredPhlegmBlock extends BaseEntityBlock {
         builder.add(POWERED);
     }
 
+    @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
+        super.onPlace(state, level, pos, oldState, moving);
+        // Redstone can already be present when the block is placed; do not wait
+        // for a later neighbor update to initialize the collector's state.
+        if (!level.isClientSide && !oldState.is(state.getBlock()))
+            updatePoweredState(state, level, pos);
+    }
+
     @Override public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean moving) {
+        if (!level.isClientSide)
+            updatePoweredState(state, level, pos);
+    }
+
+    private static void updatePoweredState(BlockState state, Level level, BlockPos pos) {
         boolean powered = level.hasNeighborSignal(pos);
         if (powered != state.getValue(POWERED))
             level.setBlock(pos, state.setValue(POWERED, powered), 3);
