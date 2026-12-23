@@ -49,6 +49,7 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  private int ticks;
  private boolean showWorkingArea;
  private MobEffect selectedEffect=MobEffects.MOVEMENT_SPEED;
+ private Component customName;
  private final ContainerData menuData=new ContainerData(){
   @Override public int get(int index){return index==0?beaconLevel:index==1?BuiltInRegistries.MOB_EFFECT.getId(selectedEffect):index==2?(showWorkingArea?1:0):0;}
   @Override public void set(int index,int value){if(index==0)beaconLevel=Math.max(0,Math.min(4,value));else if(index==1){MobEffect effect=BuiltInRegistries.MOB_EFFECT.byId(value);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}else if(index==2)showWorkingArea=value!=0;}
@@ -100,7 +101,8 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
   }
   return result;
  }
- @Override public Component getDisplayName(){return Component.translatable("container.witherstormmod.withered_beacon");}
+ @Override public Component getDisplayName(){return customName!=null?customName:Component.translatable("container.witherstormmod.withered_beacon");}
+ public void setCustomName(Component name){customName=name;setChanged();}
  @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new WitheredBeaconMenu(id,inventory,this,menuData);}
  public int getTicks(){return ticks;}
  public int getBeaconLevel(){return beaconLevel;}
@@ -131,6 +133,6 @@ public class WitheredBeaconBlockEntity extends BlockEntity implements WorldlyCon
  @Override public void setChanged(){super.setChanged();if(level!=null&&!level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),3);}
  @Override public Packet<ClientGamePacketListener> getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
  @Override public CompoundTag getUpdateTag(){CompoundTag tag=new CompoundTag();saveAdditional(tag);return tag;}
- @Override protected void saveAdditional(CompoundTag tag){super.saveAdditional(tag);ContainerHelper.saveAllItems(tag,items);tag.putInt("BeaconLevel",beaconLevel);tag.putInt("BeaconTicks",ticks);tag.putBoolean("ShowWorkingArea",showWorkingArea);ResourceLocation id=BuiltInRegistries.MOB_EFFECT.getKey(selectedEffect);if(id!=null)tag.putString("SelectedEffect",id.toString());}
- @Override public void load(CompoundTag tag){super.load(tag);ContainerHelper.loadAllItems(tag,items);beaconLevel=Math.max(0,Math.min(4,tag.getInt("BeaconLevel")));ticks=Math.max(0,tag.getInt("BeaconTicks"));showWorkingArea=tag.getBoolean("ShowWorkingArea");ResourceLocation id=ResourceLocation.tryParse(tag.getString("SelectedEffect"));if(id!=null){MobEffect effect=BuiltInRegistries.MOB_EFFECT.get(id);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}}
+ @Override protected void saveAdditional(CompoundTag tag){super.saveAdditional(tag);ContainerHelper.saveAllItems(tag,items);tag.putInt("BeaconLevel",beaconLevel);tag.putInt("BeaconTicks",ticks);tag.putBoolean("ShowWorkingArea",showWorkingArea);if(customName!=null)tag.putString("CustomName",Component.Serializer.toJson(customName));ResourceLocation id=BuiltInRegistries.MOB_EFFECT.getKey(selectedEffect);if(id!=null)tag.putString("SelectedEffect",id.toString());}
+ @Override public void load(CompoundTag tag){super.load(tag);ContainerHelper.loadAllItems(tag,items);beaconLevel=Math.max(0,Math.min(4,tag.getInt("BeaconLevel")));ticks=Math.max(0,tag.getInt("BeaconTicks"));showWorkingArea=tag.getBoolean("ShowWorkingArea");customName=tag.contains("CustomName")?Component.Serializer.fromJson(tag.getString("CustomName")):null;ResourceLocation id=ResourceLocation.tryParse(tag.getString("SelectedEffect"));if(id!=null){MobEffect effect=BuiltInRegistries.MOB_EFFECT.get(id);if(effect!=null&&Arrays.asList(VALID_EFFECTS).contains(effect))selectedEffect=effect;}}
 }

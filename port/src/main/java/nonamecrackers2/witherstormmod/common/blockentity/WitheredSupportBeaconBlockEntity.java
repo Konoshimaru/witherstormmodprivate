@@ -56,6 +56,7 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
     private int cooldown;
     private boolean showWorkingArea;
     private MobEffect selectedEffect;
+    private Component customName;
     private BlockPos connectedBeacon;
 
     private final ContainerData menuData = new ContainerData() {
@@ -230,7 +231,12 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
     public ContainerData getMenuData() { return menuData; }
 
     @Override public Component getDisplayName() {
-        return Component.translatable("container.witherstormmod.withered_support_beacon");
+        return customName != null ? customName : Component.translatable("container.witherstormmod.withered_support_beacon");
+    }
+
+    public void setCustomName(Component name) {
+        customName = name;
+        setChanged();
     }
 
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
@@ -260,6 +266,7 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
         tag.putInt("BeaconLevel", beaconLevel);
         tag.putInt("SupportCooldown", cooldown);
         tag.putBoolean("ShowWorkingArea", showWorkingArea);
+        if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName));
         if (selectedEffect != null) {
             ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(selectedEffect);
             if (id != null) tag.putString("SelectedEffect", id.toString());
@@ -274,6 +281,7 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
         beaconLevel = Math.max(0, Math.min(4, tag.getInt("BeaconLevel")));
         cooldown = Math.max(0, tag.getInt("SupportCooldown"));
         showWorkingArea = tag.getBoolean("ShowWorkingArea");
+        customName = tag.contains("CustomName") ? Component.Serializer.fromJson(tag.getString("CustomName")) : null;
         connectedBeacon = tag.contains("ConnectedBeacon") ? BlockPos.of(tag.getLong("ConnectedBeacon")) : null;
         ResourceLocation effectId = ResourceLocation.tryParse(tag.getString("SelectedEffect"));
         selectedEffect = effectId == null ? null : BuiltInRegistries.MOB_EFFECT.get(effectId);

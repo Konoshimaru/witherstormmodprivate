@@ -4,6 +4,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraft.world.item.ItemStack;
@@ -28,16 +29,24 @@ public class WitheredBeaconBlock extends BaseEntityBlock {
   BlockEntity be=level.getBlockEntity(pos);
   if(!(be instanceof WitheredBeaconBlockEntity beacon)) return InteractionResult.PASS;
   ItemStack held=player.getItemInHand(hand);
-  if(held.isEmpty()&&player.isShiftKeyDown()){
-   if(!level.isClientSide)beacon.cycleEffect();
-   return InteractionResult.sidedSuccess(level.isClientSide);
-  }
   if(held.isEmpty()){
-   if(!level.isClientSide){if(beacon.isEmpty())NetworkHooks.openScreen((ServerPlayer)player,beacon,pos);else{ItemStack removed=beacon.takeLastItem();if(!removed.isEmpty()&&!player.getInventory().add(removed))player.drop(removed,false);}}
+   if(!level.isClientSide){
+    if(!player.isShiftKeyDown()&&!beacon.isEmpty()){
+     ItemStack removed=beacon.takeLastItem();
+     if(!removed.isEmpty()&&!player.getInventory().add(removed))player.drop(removed,false);
+    }else{
+     NetworkHooks.openScreen((ServerPlayer)player,beacon,pos);
+    }
+   }
    return InteractionResult.sidedSuccess(level.isClientSide);
   }
   if(!level.isClientSide){ItemStack one=held.copy();one.setCount(1);if(beacon.addItem(one)&&!player.getAbilities().instabuild)held.shrink(1);}
   return InteractionResult.sidedSuccess(level.isClientSide);
+ }
+ @Override public void setPlacedBy(Level level,BlockPos pos,BlockState state,LivingEntity placer,ItemStack stack){
+  super.setPlacedBy(level,pos,state,placer,stack);
+  if(stack.hasCustomHoverName()&&level.getBlockEntity(pos) instanceof WitheredBeaconBlockEntity beacon)
+   beacon.setCustomName(stack.getHoverName());
  }
  @Override public void onRemove(BlockState state,Level level,BlockPos pos,BlockState next,boolean moving){
   if(!state.is(next.getBlock())){BlockEntity be=level.getBlockEntity(pos);if(be instanceof WitheredBeaconBlockEntity beacon)Containers.dropContents(level,pos,beacon);level.updateNeighbourForOutputSignal(pos,this);}
