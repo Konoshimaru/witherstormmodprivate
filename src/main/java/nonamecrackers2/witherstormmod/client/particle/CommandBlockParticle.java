@@ -8,7 +8,7 @@ import net.minecraft.client.particle.SimpleAnimatedParticle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.particles.SimpleParticleType;
 
-/** Animated command-block debris/glow particle using the four original sprite variants. */
+/** Animated command-block mote using the original four-frame sprite families. */
 public final class CommandBlockParticle extends SimpleAnimatedParticle {
    public CommandBlockParticle(ClientLevel level, double x, double y, double z,
          double dx, double dy, double dz, SpriteSet sprites) {
@@ -16,15 +16,14 @@ public final class CommandBlockParticle extends SimpleAnimatedParticle {
       this.xd = dx;
       this.yd = dy;
       this.zd = dz;
-      this.lifetime = 18 + this.random.nextInt(13);
-      this.quadSize = 0.08F + this.random.nextFloat() * 0.12F;
+      this.lifetime = 10 + this.random.nextInt(12);
+      this.quadSize = 0.03F;
       this.hasPhysics = false;
-      this.friction = 0.96F;
    }
 
    @Override
    public ParticleRenderType getRenderType() {
-      return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+      return ParticleRenderType.PARTICLE_SHEET_LIT;
    }
 
    public static final class Provider implements ParticleProvider<SimpleParticleType> {
