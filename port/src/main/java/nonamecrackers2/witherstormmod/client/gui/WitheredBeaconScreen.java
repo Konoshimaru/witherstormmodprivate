@@ -12,12 +12,16 @@ import nonamecrackers2.witherstormmod.common.blockentity.inventory.WitheredBeaco
 
 public class WitheredBeaconScreen extends AbstractContainerScreen<WitheredBeaconMenu> {
     private final Button[] effectButtons = new Button[8];
+    private Button selectButton;
+    private Button clearButton;
+    private MobEffect candidate;
 
     public WitheredBeaconScreen(WitheredBeaconMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 230;
-        imageHeight = 178;
+        imageHeight = 157;
         inventoryLabelY = 500;
+        candidate = menu.getSelectedEffectId() < 0 ? null : BuiltInRegistries.MOB_EFFECT.byId(menu.getSelectedEffectId());
     }
 
     @Override protected void init() {
@@ -25,16 +29,23 @@ public class WitheredBeaconScreen extends AbstractContainerScreen<WitheredBeacon
         MobEffect[] effects = WitheredBeaconBlockEntity.getValidEffects();
         for (int i = 0; i < effects.length; i++) {
             final int effectIndex = i;
-            int column = i / 4;
-            int row = i % 4;
             effectButtons[i] = addRenderableWidget(Button.builder(effects[i].getDisplayName(),
-                button -> sendButton(effectIndex))
-                .bounds(leftPos + 10 + column * 106, topPos + 39 + row * 21, 102, 19).build());
+                button -> candidate = effects[effectIndex])
+                .bounds(leftPos + 120, topPos + 30 + i * 12, 100, 12).build());
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.witherstormmod.beacon.clear_effect"),
-            button -> sendButton(6)).bounds(leftPos + 10, topPos + 146, 102, 20).build());
+        selectButton = addRenderableWidget(Button.builder(Component.translatable("gui.witherstormmod.beacon.select"),
+            button -> { if (candidate != null) sendButton(8 + effectIndex(candidate)); })
+            .bounds(leftPos + 116, topPos + 128, 48, 20).build());
+        clearButton = addRenderableWidget(Button.builder(Component.translatable("gui.witherstormmod.beacon.clear_effect"),
+            button -> sendButton(16)).bounds(leftPos + 10, topPos + 128, 48, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.witherstormmod.beacon.working_area"),
-            button -> sendButton(7)).bounds(leftPos + 116, topPos + 146, 104, 20).build());
+            button -> sendButton(17)).bounds(leftPos + 168, topPos + 128, 52, 20).build());
+    }
+
+    private int effectIndex(MobEffect effect) {
+        MobEffect[] effects = WitheredBeaconBlockEntity.getValidEffects();
+        for (int i = 0; i < effects.length; i++) if (effects[i] == effect) return i;
+        return -1;
     }
 
     private void sendButton(int id) {
@@ -44,9 +55,12 @@ public class WitheredBeaconScreen extends AbstractContainerScreen<WitheredBeacon
 
     @Override protected void containerTick() {
         super.containerTick();
-        boolean canSelect = menu.getEffectCooldown() <= 0;
-        for (Button button : effectButtons)
-            if (button != null) button.active = canSelect;
+        int selected = menu.getSelectedEffectId();
+        int candidateId = candidate == null ? -1 : BuiltInRegistries.MOB_EFFECT.getId(candidate);
+        if (selectButton != null)
+            selectButton.active = candidate != null && candidateId != selected && menu.getEffectCooldown() <= 0;
+        if (clearButton != null)
+            clearButton.active = selected >= 0;
     }
 
     @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
@@ -56,20 +70,28 @@ public class WitheredBeaconScreen extends AbstractContainerScreen<WitheredBeacon
         graphics.fill(x, y, x + 1, y + imageHeight, 0xFF404040);
         graphics.fill(x + imageWidth - 1, y, x + imageWidth, y + imageHeight, 0xFFFFFFFF);
         graphics.fill(x, y + imageHeight - 1, x + imageWidth, y + imageHeight, 0xFFFFFFFF);
-        graphics.fill(x + 8, y + 31, x + 222, y + 143, 0xFF777777);
-        graphics.fill(x + 9, y + 32, x + 221, y + 142, 0xFFB0B0B0);
+        graphics.fill(x + 8, y + 27, x + 112, y + 123, 0xFF777777);
+        graphics.fill(x + 9, y + 28, x + 111, y + 122, 0xFFB0B0B0);
+        graphics.fill(x + 117, y + 27, x + 222, y + 123, 0xFF777777);
+        graphics.fill(x + 118, y + 28, x + 221, y + 122, 0xFFB0B0B0);
     }
 
     @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, 10, 8, 0x404040, false);
-        graphics.drawString(font, Component.translatable("gui.witherstormmod.beacon.tier", menu.getBeaconLevel()),
-            10, 22, 0x404040, false);
-        MobEffect effect = menu.getSelectedEffectId() < 0 ? null : BuiltInRegistries.MOB_EFFECT.byId(menu.getSelectedEffectId());
-        Component selected = effect == null ? Component.translatable("gui.witherstormmod.beacon.no_effect") : effect.getDisplayName();
-        graphics.drawString(font, Component.translatable("gui.witherstormmod.beacon.effect", selected),
-            116, 22, 0x202020, false);
+        graphics.drawString(font, title, 10, 7, 0x404040, false);
+        graphics.drawString(font, Component.translatable("container.witherstormmod.withered_beacon.selected"),
+            24, 20, 0x404040, false);
+        graphics.drawString(font, Component.translatable("container.witherstormmod.withered_beacon.available_effects"),
+            133, 20, 0x404040, false);
+        graphics.drawString(font, Component.translatable("container.witherstormmod.withered_beacon.level",
+            menu.getBeaconLevel()), 18, 110, 0x404040, false);
+        MobEffect selected = menu.getSelectedEffectId() < 0 ? null : BuiltInRegistries.MOB_EFFECT.byId(menu.getSelectedEffectId());
+        Component selectedName = selected == null ? Component.translatable("gui.witherstormmod.beacon.no_effect") : selected.getDisplayName();
+        graphics.drawWordWrap(font, selectedName, 18, 58, 84, 0x202020);
+        if (candidate != null)
+            graphics.drawString(font, Component.translatable("gui.witherstormmod.beacon.candidate", candidate.getDisplayName()),
+                120, 118, 0x404040, false);
         if (menu.getEffectCooldown() > 0)
             graphics.drawString(font, Component.translatable("gui.witherstormmod.support_beacon.cooldown",
-                menu.getEffectCooldown() / 20 + 1), 116, 165, 0x8A3030, false);
+                menu.getEffectCooldown() / 20 + 1), 120, 150, 0x8A3030, false);
     }
 }

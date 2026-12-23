@@ -30,16 +30,16 @@ public class WitheredBeaconMenu extends AbstractContainerMenu {
 
     @Override public boolean clickMenuButton(Player player, int id) {
         if (beacon == null) return false;
-        if (id >= 0 && id < WitheredBeaconBlockEntity.getValidEffects().length) {
+        if (id >= 8 && id < 8 + WitheredBeaconBlockEntity.getValidEffects().length) {
             if (!player.level().isClientSide)
-                beacon.setSelectedEffect(WitheredBeaconBlockEntity.getValidEffects()[id]);
+                beacon.setSelectedEffect(WitheredBeaconBlockEntity.getValidEffects()[id - 8]);
             return true;
         }
-        if (id == 6) {
+        if (id == 16) {
             if (!player.level().isClientSide) beacon.clearSelectedEffect();
             return true;
         }
-        if (id == 7) {
+        if (id == 17) {
             if (!player.level().isClientSide) beacon.toggleWorkingArea();
             return true;
         }
