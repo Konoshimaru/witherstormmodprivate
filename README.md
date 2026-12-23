@@ -23,7 +23,7 @@ Approximate implementation coverage, not a build-success percentage. A clean Gra
 - [x] Resource JSON/model/tag/recipe validation task
 
 ### Remaining work
-- [ ] Exact Beacon textures, geometry, resummon-threshold behavior, item stat parity and GUI texture/layout parity
+- [ ] Exact Beacon textures, geometry, resummon-threshold behavior, item-removal/statistic parity and GUI texture/layout parity
 - [ ] Full Bowels terrain/biome generation, ambience and safe structures/features
 - [ ] Remaining non-combat entities, effects, attributes, spawn rules and utility systems
 - [ ] Remaining block/entity parity audits and client renderers
