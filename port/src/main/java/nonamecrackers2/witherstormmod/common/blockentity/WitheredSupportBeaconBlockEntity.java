@@ -223,16 +223,25 @@ public class WitheredSupportBeaconBlockEntity extends BlockEntity implements Men
         return color >= 0 && color < COLOR_EFFECTS.length ? COLOR_EFFECTS[color] : List.of();
     }
 
-    public void cycleEffect() {
-        if (cooldown > 0)
+    public void setSelectedEffect(MobEffect effect) {
+        if (cooldown > 0 || !getValidEffects().contains(effect))
             return;
-        List<MobEffect> effects = getValidEffects();
-        if (effects.isEmpty())
-            return;
-        int current = effects.indexOf(selectedEffect);
-        selectedEffect = effects.get((current + 1) % effects.size());
+        selectedEffect = effect;
         cooldown = 200;
         setChanged();
+    }
+
+    public void clearSelectedEffect() {
+        selectedEffect = null;
+        setChanged();
+    }
+
+    public void cycleEffect() {
+        List<MobEffect> effects = getValidEffects();
+        if (effects.isEmpty() || cooldown > 0)
+            return;
+        int current = effects.indexOf(selectedEffect);
+        setSelectedEffect(effects.get((current + 1) % effects.size()));
     }
 
     public void toggleWorkingArea() {
