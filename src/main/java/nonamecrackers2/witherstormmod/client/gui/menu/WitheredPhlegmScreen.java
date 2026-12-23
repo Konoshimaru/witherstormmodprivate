@@ -27,7 +27,12 @@ public class WitheredPhlegmScreen extends AbstractContainerScreen<WitheredPhlegm
          int x = this.leftPos + this.titleLabelX;
          int y = this.topPos + this.inventoryLabelY - 20;
          graphics.drawString(this.font, Component.literal("XP:"), x, y - 11, 0x404040, false);
-         graphics.drawString(this.font, Integer.toString(xp), x, y, 0x80A0A0, false);
+         String amount = Integer.toString(xp);
+         graphics.drawString(this.font, amount, x + 1, y, 0, false);
+         graphics.drawString(this.font, amount, x - 1, y, 0, false);
+         graphics.drawString(this.font, amount, x, y + 1, 0, false);
+         graphics.drawString(this.font, amount, x, y - 1, 0, false);
+         graphics.drawString(this.font, amount, x, y, 8453920, false);
       }
 
       this.renderTooltip(graphics, mouseX, mouseY);

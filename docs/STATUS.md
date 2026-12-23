@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.91 (restored the original beacon activation interpolation, rising beam-height animation, blue main-beam colour, support-colour interpolation and periodic ambient sound; build and in-game validation pending).
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.92 (restored the original outlined stored-XP amount in the Withered Phlegm screen; build and in-game validation pending).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry
