@@ -20,10 +20,12 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -165,6 +167,23 @@ public final class SickenedEvents {
       return true;
    }
 
+   /** Converts a mob only when a Sickened creature actually kills it. */
+   @SubscribeEvent
+   public static void onDeath(LivingDeathEvent event) {
+      if (event.getEntity().level().isClientSide
+            || !(event.getSource().getEntity() instanceof Mob attacker)
+            || !(attacker instanceof WitherSickened sickenedAttacker)
+            || !(event.getEntity() instanceof Mob victim)
+            || !sickenedAttacker.sickenedCanAttack(victim)) {
+         return;
+      }
+
+      EntityType<? extends Mob> targetType = sickenedOf(victim.getType());
+      if (targetType != null && convertToSickened(victim, targetType, false, attacker)) {
+         event.setCanceled(true);
+      }
+   }
+
    /** Applies the original weaponless Wither touch and blocks allied projectiles from hurting Sickened mobs. */
    @SubscribeEvent
    public static void onDamage(LivingDamageEvent.Pre event) {
@@ -178,25 +197,14 @@ public final class SickenedEvents {
       }
 
       if (event.getSource().getEntity() instanceof Mob attacker
-            && attacker instanceof WitherSickened
+            && attacker instanceof WitherSickened sickenedAttacker
             && direct == attacker
-            && !(event.getEntity() instanceof WitherSickened)
-            && ((WitherSickened)attacker).sickenedCanAttack(event.getEntity())
-            && event.getEntity() != attacker) {
-         if (event.getEntity() instanceof Mob victim) {
-            EntityType<? extends Mob> targetType = sickenedOf(victim.getType());
-            if (targetType != null && convertToSickened(victim, targetType, false, attacker)) {
-               event.setNewDamage(0.0F);
-               return;
-            }
-         }
-
-         if (attacker.getMainHandItem().isEmpty()) {
-            int duration = 120 * (int)attacker.level()
-               .getCurrentDifficultyAt(attacker.blockPosition()).getEffectiveDifficulty();
-            if (duration > 0) {
-               event.getEntity().addEffect(new MobEffectInstance(MobEffects.WITHER, duration), attacker);
-            }
+            && sickenedAttacker.sickenedCanAttack(event.getEntity())
+            && attacker.getMainHandItem().isEmpty()) {
+         int duration = 120 * (int)attacker.level()
+            .getCurrentDifficultyAt(attacker.blockPosition()).getEffectiveDifficulty();
+         if (duration > 0) {
+            event.getEntity().addEffect(new MobEffectInstance(MobEffects.WITHER, duration), attacker);
          }
       }
    }
@@ -269,7 +277,8 @@ public final class SickenedEvents {
          for (int x = minX; x < maxX && bedsFound < 14; x++) {
             for (int y = minY; y < maxY && bedsFound < 14; y++) {
                for (int z = minZ; z < maxZ && bedsFound < 14; z++) {
-                  if (mob.level().getBlockState(pos.set(x, y, z)).getBlock() instanceof BedBlock) {
+                  if (mob.level().getBlockState(pos.set(x, y, z)).is(Blocks.HAY_BLOCK)
+                        || mob.level().getBlockState(pos).getBlock() instanceof BedBlock) {
                      if (mob.getRandom().nextFloat() < 0.3F) {
                         progress++;
                      }

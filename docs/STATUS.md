@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.96 (restored the shared Sickened infection/cure lifecycle and villager state, corrected the golem variants, and enabled the original Withered Symbiont beacon resummon recipe and loot; build and in-game validation pending).
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.97 (fixed lethal-only Sickened conversion, restored ranged-kill conversion via the death event, added hay-bale cure acceleration, and fixed two compile blockers; build and in-game validation pending).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry

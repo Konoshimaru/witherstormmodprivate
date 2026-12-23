@@ -405,7 +405,6 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
    }
 
    @Override
-   @Override
    public int[] getBeamColor() {
       return new int[]{14, 62, 232};
    }
