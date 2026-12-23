@@ -20,7 +20,6 @@ import nonamecrackers2.witherstormmod.WitherStormMod;
 public final class WitherStormModUtilityBlocks {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(BuiltInRegistries.BLOCK, WitherStormMod.MODID);
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, WitherStormMod.MODID);
-    private static final varProperties PROPERTIES = new varProperties();
 
     public static final Supplier<Block> TAINTED_GLASS_PANE = register("tainted_glass_pane", () -> new IronBarsBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(0.3F).sound(SoundType.GLASS).noOcclusion()));
     public static final Supplier<Block> TAINTED_TORCH = register("tainted_torch", () -> new TorchBlock(BlockBehaviour.Properties.of().noCollission().instabreak().lightLevel(state -> 14), ParticleTypes.FLAME));
@@ -39,6 +38,5 @@ public final class WitherStormModUtilityBlocks {
 
     private static Supplier<Block> register(String name, Supplier<Block> block) { return BLOCKS.register(name, block); }
     private static Supplier<Item> item(String name, Supplier<Block> block) { return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties())); }
-    private static final class varProperties {}
     private WitherStormModUtilityBlocks() {}
 }
