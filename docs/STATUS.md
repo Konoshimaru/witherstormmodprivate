@@ -1,7 +1,7 @@
 # Port status (update this in every change)
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
-Version in `gradle.properties` is the source of truth. Last updated for 0.0.84 (fixed the Bowels dimension type's `monster_spawn_light_level` integer-provider encoding after the 1.21.1 registry loader rejected its loot-table-style `minecraft:uniform` wrapper; build and in-game world-creation validation pending).
+Version in `gradle.properties` is the source of truth. Last updated for 0.0.85 (corrected the Bowels dimension type's `monster_spawn_light_level` IntProvider to the 1.21.1 codec shape: `type` and inclusive bounds are sibling fields; the previous patch had removed the required provider discriminator. Build and in-game world-creation validation pending).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry
