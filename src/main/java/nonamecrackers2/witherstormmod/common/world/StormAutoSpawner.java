@@ -47,13 +47,17 @@ public class StormAutoSpawner extends SavedData {
       data.setDirty();
       if (data.ticks <= Math.max(WitherStormModConfig.AUTO_SPAWN_TIME.get() * 1200, 100)) return;
 
-      data.spawned = true;
-      BlockPos pos = platformSpawn(level);
-      WitherStormEntity storm = WitherStormModEntityTypes.WITHER_STORM.get().create(level);
-      if (storm == null) return;
-      storm.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
-      storm.setInvulnerableTicks(220);
-      level.addFreshEntity(storm);
+       BlockPos pos = platformSpawn(level);
+       WitherStormEntity storm = WitherStormModEntityTypes.WITHER_STORM.get().create(level);
+       if (storm == null) return;
+
+       storm.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
+       storm.setInvulnerableTicks(220);
+
+       if (level.addFreshEntity(storm)) {
+           data.spawned = true;
+           data.setDirty();
+       }
    }
 
    private static BlockPos platformSpawn(ServerLevel level) {
