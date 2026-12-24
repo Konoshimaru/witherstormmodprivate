@@ -27,6 +27,7 @@ import nonamecrackers2.witherstormmod.common.entity.SickenedSpider;
 import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
 import nonamecrackers2.witherstormmod.common.entity.SickenedSkeleton;
 import nonamecrackers2.witherstormmod.common.entity.FlamingWitherSkullEntity;
+import nonamecrackers2.witherstormmod.common.entity.BlueFlamingWitherSkullEntity;
 import nonamecrackers2.witherstormmod.common.entity.FormidibombEntity;
 import nonamecrackers2.witherstormmod.common.entity.SuperTNTEntity;
 import nonamecrackers2.witherstormmod.common.entity.SickenedZombie;
@@ -84,6 +85,9 @@ public class WitherStormModEntityTypes {
    public static final DeferredHolder<EntityType<?>, EntityType<FlamingWitherSkullEntity>> FLAMING_WITHER_SKULL = ENTITIES.register("flaming_wither_skull",
       () -> EntityType.Builder.<FlamingWitherSkullEntity>of(FlamingWitherSkullEntity::new, MobCategory.MISC).sized(0.8F, 0.8F)
          .clientTrackingRange(4).updateInterval(10).build("flaming_wither_skull"));
+   public static final DeferredHolder<EntityType<?>, EntityType<BlueFlamingWitherSkullEntity>> BLUE_FLAMING_WITHER_SKULL = ENTITIES.register("blue_flaming_wither_skull",
+      () -> EntityType.Builder.<BlueFlamingWitherSkullEntity>of(BlueFlamingWitherSkullEntity::new, MobCategory.MISC).sized(0.8F, 0.8F)
+         .clientTrackingRange(4).updateInterval(10).build("blue_flaming_wither_skull"));
    public static final DeferredHolder<EntityType<?>, EntityType<FormidibombEntity>> FORMIDIBOMB = ENTITIES.register("formidibomb",
       () -> EntityType.Builder.<FormidibombEntity>of(FormidibombEntity::new, MobCategory.MISC).fireImmune().sized(0.98F, 0.98F)
          .clientTrackingRange(10).build("formidibomb"));

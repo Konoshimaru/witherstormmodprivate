@@ -32,6 +32,8 @@ public class WitherStormMod {
       WitherStormModEffects.EFFECTS.register(modBus);
       WitherStormModParticleTypes.PARTICLE_TYPES.register(modBus);
       WitherStormModEntityTypes.ENTITIES.register(modBus);
+      nonamecrackers2.witherstormmod.common.init.WitherStormModStructures.TYPES.register(modBus);
+      nonamecrackers2.witherstormmod.common.init.WitherStormModStructures.PIECES.register(modBus);
       WitherStormModBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
       WitherStormModMenuTypes.MENU_TYPES.register(modBus);
       modBus.addListener((EntityAttributeCreationEvent event) -> {

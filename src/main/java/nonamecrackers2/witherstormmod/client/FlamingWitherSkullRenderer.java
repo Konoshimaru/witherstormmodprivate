@@ -22,6 +22,8 @@ import nonamecrackers2.witherstormmod.common.entity.FlamingWitherSkullEntity;
 public class FlamingWitherSkullRenderer extends EntityRenderer<FlamingWitherSkullEntity> {
    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/entity/flaming_wither_skull/flaming_wither_skull.png");
    private static final ResourceLocation EMISSIVE = ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/entity/flaming_wither_skull/flaming_wither_skull_emissive.png");
+   private static final ResourceLocation BLUE_TEXTURE = ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/entity/flaming_wither_skull/blue_flaming_wither_skull.png");
+   private static final ResourceLocation BLUE_EMISSIVE = ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/entity/flaming_wither_skull/blue_flaming_wither_skull_emissive.png");
    private final ModelPart root;
    private final ModelPart head;
 
@@ -57,9 +59,9 @@ public class FlamingWitherSkullRenderer extends EntityRenderer<FlamingWitherSkul
       stack.scale(1.8F, 1.8F, 1.8F);
       head.yRot = Mth.rotLerp(partialTicks, entity.yRotO, entity.getYRot()) * (float) (Math.PI / 180.0);
       head.xRot = Mth.lerp(partialTicks, entity.xRotO, entity.getXRot()) * (float) (Math.PI / 180.0);
-      VertexConsumer body = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+      VertexConsumer body = buffer.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entity)));
       root.render(stack, body, packedLight, OverlayTexture.NO_OVERLAY);
-      VertexConsumer glow = buffer.getBuffer(RenderType.eyes(EMISSIVE));
+      VertexConsumer glow = buffer.getBuffer(RenderType.eyes(entity instanceof nonamecrackers2.witherstormmod.common.entity.BlueFlamingWitherSkullEntity ? BLUE_EMISSIVE : EMISSIVE));
       root.render(stack, glow, packedLight, OverlayTexture.NO_OVERLAY);
       stack.popPose();
       super.render(entity, yaw, partialTicks, stack, buffer, packedLight);
@@ -67,6 +69,6 @@ public class FlamingWitherSkullRenderer extends EntityRenderer<FlamingWitherSkul
 
    @Override
    public ResourceLocation getTextureLocation(FlamingWitherSkullEntity entity) {
-      return TEXTURE;
+      return entity instanceof nonamecrackers2.witherstormmod.common.entity.BlueFlamingWitherSkullEntity ? BLUE_TEXTURE : TEXTURE;
    }
 }

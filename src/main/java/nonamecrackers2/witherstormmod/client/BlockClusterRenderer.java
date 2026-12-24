@@ -34,16 +34,23 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       // The original renderer rotates the cluster around the centre of its sized bounds,
       // then offsets each stored block by half the entity height. Without this, larger
       // clusters pivot around their feet and their lower blocks remain visually embedded.
+      float shakeX = entity.getShakeX(partialTicks);
+      float shakeZ = entity.getShakeZ(partialTicks);
       stack.translate(0.0, 0.5, 0.0);
-      stack.mulPose(Axis.XP.rotationDegrees(time * (1.0F + seed % 5 * 0.6F)));
-      stack.mulPose(Axis.YP.rotationDegrees(time * (1.5F + seed % 7 * 0.4F)));
-      stack.mulPose(Axis.ZP.rotationDegrees(time * (0.8F + seed % 3 * 0.5F)));
+      if (entity.hasRotationDelta()) {
+         stack.mulPose(Axis.YP.rotationDegrees(-entity.getSpinY(partialTicks) - shakeX * 50.0F));
+         stack.mulPose(Axis.XP.rotationDegrees(entity.getSpinX(partialTicks) - shakeZ * 30.0F));
+      } else {
+         stack.mulPose(Axis.XP.rotationDegrees(time * (1.0F + seed % 5 * 0.6F)));
+         stack.mulPose(Axis.YP.rotationDegrees(time * (1.5F + seed % 7 * 0.4F)));
+         stack.mulPose(Axis.ZP.rotationDegrees(time * (0.8F + seed % 3 * 0.5F)));
+      }
       stack.translate(0.0, -0.5, 0.0);
 
       double xOffset = -0.5 + (Math.round(entity.getBoundingBox().getXsize()) % 2L == 0L ? -0.5 : 0.0);
       double yOffset = -0.5 + (Math.round(entity.getBoundingBox().getYsize()) % 2L == 0L ? -0.5 : 0.0);
       double zOffset = -0.5 + (Math.round(entity.getBoundingBox().getZsize()) % 2L == 0L ? -0.5 : 0.0);
-      stack.translate(xOffset, yOffset, zOffset);
+      stack.translate(xOffset + shakeX, yOffset, zOffset);
 
       for (Map.Entry<BlockPos, BlockState> entry : entity.getBlocks().entrySet()) {
          BlockPos pos = entry.getKey();

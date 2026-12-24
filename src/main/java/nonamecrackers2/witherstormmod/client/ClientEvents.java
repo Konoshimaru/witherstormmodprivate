@@ -193,6 +193,7 @@ public class ClientEvents {
       event.registerEntityRenderer(WitherStormModEntityTypes.BLOCK_CLUSTER.get(), BlockClusterRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.SUPER_TNT.get(), net.minecraft.client.renderer.entity.TntRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.FLAMING_WITHER_SKULL.get(), FlamingWitherSkullRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.BLUE_FLAMING_WITHER_SKULL.get(), FlamingWitherSkullRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.FORMIDIBOMB.get(), net.minecraft.client.renderer.entity.TntRenderer::new);
    }
 }

@@ -3,7 +3,6 @@ package nonamecrackers2.witherstormmod.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -126,49 +125,49 @@ public class WitherStormRenderer extends WitherBossRenderer {
       ResourceLocation texture = invulnerable <= 0 || invulnerable <= 80 && invulnerable / 5 % 2 == 1 ? MAIN : INVULNERABLE;
       model.render(entity, stack, buffer, RenderType.entityCutoutNoCull(texture), RenderType.entityCutout(EMISSIVE), RenderType.eyes(EMISSIVE),
          packedLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+      model.renderInjuredHeads(entity, stack, buffer.getBuffer(RenderType.entityDecal(tex("wither_storm_hurt_overlay.png"))),
+         overlay, packedLight, 1.0F, 1.0F, 1.0F, 1.0F);
       stack.popPose();
-      renderBeams(entity, stack, buffer, partialTicks);
+      renderBeams(model, entity, stack, buffer, partialTicks);
    }
 
-   private void renderBeams(WitherStormEntity entity, PoseStack stack, MultiBufferSource buffer, float partialTicks) {
+   /** The original draws each beam from the model's head, so models without beam heads (phases 0-1) draw none. */
+   private void renderBeams(AbstractWitherStormModel<WitherStormEntity> model, WitherStormEntity entity, PoseStack stack,
+                            MultiBufferSource buffer, float partialTicks) {
       if (entity.isDeadOrDying()) return;
-      VertexConsumer consumer = buffer.getBuffer(RenderType.lightning());
-      Vec3 origin = entity.position();
-      for (int head = 0; head < 3; head++) {
-         if (!entity.tractorBeamActive(head)) continue;
-         Vec3 start = entity.getHeadPos(head).subtract(origin);
-         Vec3 dir = entity.getHeadViewVector(head).normalize();
-         double length = entity.getTractorBeamLength(head, 160.0);
-         Vec3 up = Math.abs(dir.y) > 0.99 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
-         Vec3 right = dir.cross(up).normalize();
-         Vec3 vertical = right.cross(dir).normalize();
-         double startSize = 0.6;
-         double endSize = startSize + length * (5.0 / 90.0);
-         Vec3 end = start.add(dir.scale(length));
-         Vec3[] a = corners(start, right, vertical, startSize);
-         Vec3[] b = corners(end, right, vertical, endSize);
+      for (var entry : model.heads.int2ObjectEntrySet()) {
+         int index = entry.getIntKey();
+         if (!entity.tractorBeamActive(index)) continue;
+         var head = entry.getValue();
+         var part = head.root();
+         float s = head.scale;
+         stack.pushPose();
+         stack.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot)));
+         stack.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partialTicks, entity.getXBodyRotO(), entity.getXBodyRot())));
+         stack.translate((part.x + head.tractorBeamXOffset) / 8.0F * s, -((part.y - head.tractorBeamYOffset) / 8.0F) * s,
+            -((part.z - head.tractorBeamZOffset) / 8.0F) * s);
+         stack.scale(s, s, s);
+         stack.mulPose(Axis.ZP.rotation(-part.zRot));
+         stack.mulPose(Axis.YP.rotation(-part.yRot - (float) Math.toRadians(90.0)));
+         stack.mulPose(Axis.ZP.rotation(-part.xRot));
+         stack.translate(head.pivotOffsetX / 8.0F * s, head.pivotOffsetY / 8.0F * s, head.pivotOffsetZ / 8.0F * s);
+
+         double blocked = entity.getTractorBeamLength(index, 160.0);
+         float length = blocked >= 160.0 ? head.tractorBeamDistance : (float) (blocked / model.headScale + 10.0);
+         float start = head.tractorBeamStartSize;
+         float end = head.tractorBeamEndSize / head.tractorBeamDistance * length;
+         VertexConsumer consumer = buffer.getBuffer(RenderType.lightning());
          Matrix4f matrix = stack.last().pose();
+         float[][] near = {{0, start, start}, {0, -start, start}, {0, -start, -start}, {0, start, -start}};
+         float[][] far = {{-length, end, end}, {-length, -end, end}, {-length, -end, -end}, {-length, end, -end}};
          for (int i = 0; i < 4; i++) {
             int j = (i + 1) % 4;
-            quad(consumer, matrix, a[i], a[j], b[j], b[i], 0.5F);
+            float[][] face = {near[i], near[j], far[j], far[i], far[i], far[j], near[j], near[i]};
+            for (float[] v : face) {
+               consumer.addVertex(matrix, v[0], v[1], v[2]).setColor(0.55F, 0.3F, 0.75F, v[0] == 0.0F ? 0.5F : 0.0F);
+            }
          }
-      }
-   }
-
-   private static Vec3[] corners(Vec3 center, Vec3 right, Vec3 vertical, double size) {
-      return new Vec3[]{
-         center.add(right.scale(size)).add(vertical.scale(size)), center.add(right.scale(-size)).add(vertical.scale(size)),
-         center.add(right.scale(-size)).add(vertical.scale(-size)), center.add(right.scale(size)).add(vertical.scale(-size))
-      };
-   }
-
-   /** Draws both faces, since the beam has no culling guarantees. Near end is purple, far end fades out. */
-   private static void quad(VertexConsumer consumer, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d, float alpha) {
-      Vec3[] points = {a, b, c, d, d, c, b, a};
-      for (int i = 0; i < 8; i++) {
-         boolean near = (i % 4) < 2;
-         Vec3 p = points[i];
-         consumer.addVertex(matrix, (float) p.x, (float) p.y, (float) p.z).setColor(0.55F, 0.3F, 0.75F, near ? alpha : 0.0F);
+         stack.popPose();
       }
    }
 

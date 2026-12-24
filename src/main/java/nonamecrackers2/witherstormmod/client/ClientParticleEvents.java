@@ -12,6 +12,10 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import nonamecrackers2.witherstormmod.api.common.entity.WitherStormBase;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
+import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.Mth;
 import nonamecrackers2.witherstormmod.common.particle.TractorBeamParticleOptions;
 import nonamecrackers2.witherstormmod.common.util.TractorBeamHelper;
 
@@ -19,6 +23,41 @@ import nonamecrackers2.witherstormmod.common.util.TractorBeamHelper;
 @EventBusSubscriber(modid = "witherstormmod", bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class ClientParticleEvents {
    private ClientParticleEvents() {
+   }
+
+   /** Ambient particles of the original: smoke, powered sparks, command block debris and spawn effect. */
+   private static void phaseParticles(ClientLevel level, WitherStormEntity storm) {
+      var random = storm.getRandom();
+      int phase = storm.getPhase();
+      if (phase < 4) {
+         for (int head = 0; head < 3; head++) {
+            Vec3 pos = head == 0 ? new Vec3(storm.getX(), storm.getEyeY(), storm.getZ()) : storm.getHeadPos(head);
+            level.addParticle(ParticleTypes.SMOKE, pos.x + random.nextGaussian() * 0.3,
+               pos.y + random.nextGaussian() * 0.3, pos.z + random.nextGaussian() * 0.3, 0.0, 0.0, 0.0);
+            if (storm.isPowered() && level.random.nextInt(4) == 0) {
+               level.addParticle(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0.7F, 0.7F, 0.5F),
+                  pos.x + random.nextGaussian() * 0.3, pos.y + random.nextGaussian() * 0.3,
+                  pos.z + random.nextGaussian() * 0.3, 0.0, 0.0, 0.0);
+            }
+         }
+      }
+      if (phase < 3) {
+         float angle = (storm.yBodyRot + 90.0F) * Mth.DEG_TO_RAD;
+         Vec3 core = new Vec3(storm.getX() + Mth.cos(angle) * 0.3, storm.getY() + 1.4, storm.getZ() + Mth.sin(angle) * 0.3);
+         for (int i = 0; i < 5; i++) {
+            Vec3 start = core.add(random.nextGaussian(), random.nextGaussian(), random.nextGaussian());
+            Vec3 delta = core.subtract(start).normalize().scale(0.1);
+            level.addParticle(WitherStormModParticleTypes.COMMAND_BLOCK.get(),
+               start.x, start.y, start.z, delta.x, delta.y, delta.z);
+         }
+      }
+      if (phase < 4 && storm.getInvulnerableTicks() > 0) {
+         for (int i = 0; i < 3; i++) {
+            level.addParticle(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0.7F, 0.7F, 0.9F),
+               storm.getX() + random.nextGaussian(), storm.getY() + random.nextFloat() * 3.3F,
+               storm.getZ() + random.nextGaussian(), 0.0, 0.0, 0.0);
+         }
+      }
    }
 
    @SubscribeEvent
@@ -42,6 +81,10 @@ public final class ClientParticleEvents {
                level.addParticle(WitherStormModParticleTypes.COMMAND_BLOCK.get(),
                   x, y, z, delta.x, delta.y, delta.z);
             }
+         }
+
+         if (entity instanceof WitherStormEntity storm && storm.isAlive()) {
+            phaseParticles(level, storm);
          }
 
          if (entity instanceof WitherStormBase storm) {

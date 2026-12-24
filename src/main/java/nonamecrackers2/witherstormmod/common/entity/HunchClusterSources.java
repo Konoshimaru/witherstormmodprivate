@@ -101,6 +101,8 @@ final class HunchClusterSources {
          cluster.setStormOwner(storm.getUUID());
          cluster.setShakeTime(shakeTime(storm, source));
          cluster.setCountsAsConsumption(source != Source.NATURE);
+         float speed = storm.getConsumedEntities() < 10000 ? 0.125F : 0.75F;
+         cluster.setRotationDelta((random.nextInt(20) - 10) * speed, (random.nextInt(20) - 10) * speed);
          if (!level.addFreshEntity(cluster)) {
             cluster.restoreToOrigin();
             return;

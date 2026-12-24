@@ -56,6 +56,14 @@ public class BlockClusterEntity extends Entity {
    private boolean hasOrigin;
    private UUID stormOwner;
    private int shakeTime;
+   private float xSpin, ySpin, xSpinO, ySpinO;
+   private float shakeX, shakeZ, shakeXO, shakeZO;
+   private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> SHAKE_TIME =
+      net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+   private static final net.minecraft.network.syncher.EntityDataAccessor<Float> ROTATION_X =
+      net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
+   private static final net.minecraft.network.syncher.EntityDataAccessor<Float> ROTATION_Y =
+      net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
    private boolean countsAsConsumption = true;
 
    public BlockClusterEntity(EntityType<? extends BlockClusterEntity> type, Level level) {
@@ -68,6 +76,9 @@ public class BlockClusterEntity extends Entity {
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
       builder.define(BLOCKS, new CompoundTag());
       builder.define(DIAMETER, 1);
+      builder.define(SHAKE_TIME, 0);
+      builder.define(ROTATION_X, 0.0F);
+      builder.define(ROTATION_Y, 0.0F);
    }
 
    @Override
@@ -129,7 +140,40 @@ public class BlockClusterEntity extends Entity {
 
    public void setShakeTime(int ticks) {
       this.shakeTime = ticks;
+      entityData.set(SHAKE_TIME, ticks);
    }
+
+   public void setRotationDelta(float x, float y) {
+      entityData.set(ROTATION_X, x);
+      entityData.set(ROTATION_Y, y);
+   }
+
+   /** Runs on both sides: shake while waiting, then tumble, as in the original. */
+   private void tickShakeAndSpin() {
+      shakeXO = shakeX;
+      shakeZO = shakeZ;
+      xSpinO = xSpin;
+      ySpinO = ySpin;
+      if (shakeTime > 0) {
+         shakeX = net.minecraft.util.Mth.cos(shakeTime * 4.5F) * 0.05F + (random.nextFloat() - 0.5F) * 0.05F;
+         shakeZ = net.minecraft.util.Mth.sin(shakeTime * 3.5F) * 0.15F + (random.nextFloat() - 0.5F) * 0.2F;
+         shakeTime--;
+      } else {
+         shakeX = 0.0F;
+         shakeZ = 0.0F;
+         xSpin += entityData.get(ROTATION_X);
+         ySpin += entityData.get(ROTATION_Y);
+      }
+   }
+
+   public boolean hasRotationDelta() {
+      return entityData.get(ROTATION_X) != 0.0F || entityData.get(ROTATION_Y) != 0.0F;
+   }
+
+   public float getSpinX(float pt) { return net.minecraft.util.Mth.lerp(pt, xSpinO, xSpin); }
+   public float getSpinY(float pt) { return net.minecraft.util.Mth.lerp(pt, ySpinO, ySpin); }
+   public float getShakeX(float pt) { return net.minecraft.util.Mth.lerp(pt, shakeXO, shakeX); }
+   public float getShakeZ(float pt) { return net.minecraft.util.Mth.lerp(pt, shakeZO, shakeZ); }
 
    public boolean isShaking() {
       return this.shakeTime > 0;
@@ -246,6 +290,9 @@ public class BlockClusterEntity extends Entity {
    @Override
    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
       super.onSyncedDataUpdated(accessor);
+      if (level().isClientSide && SHAKE_TIME.equals(accessor)) {
+         this.shakeTime = entityData.get(SHAKE_TIME);
+      }
       if (BLOCKS.equals(accessor)) {
          blocks = decode(entityData.get(BLOCKS));
       }
@@ -354,7 +401,7 @@ public class BlockClusterEntity extends Entity {
          return;
       }
 
-      if (!level().isClientSide && this.shakeTime > 0) this.shakeTime--;
+      tickShakeAndSpin();
       move(MoverType.SELF, getDeltaMovement());
       if (!level().isClientSide) {
          if (blocks.isEmpty()) {
@@ -399,7 +446,8 @@ public class BlockClusterEntity extends Entity {
          setBlocks(new HashMap<>());
       }
       this.phlegmPayload = tag.getBoolean("PhlegmPayload");
-      this.shakeTime = tag.getInt("ShakeTime");
+      setShakeTime(tag.getInt("ShakeTime"));
+      setRotationDelta(tag.getFloat("RotationX"), tag.getFloat("RotationY"));
       this.countsAsConsumption = !tag.contains("CountsAsConsumption") || tag.getBoolean("CountsAsConsumption");
       this.blockEntityData = new HashMap<>();
       if (tag.contains("PhlegmTileData", Tag.TAG_LIST)) {
@@ -427,6 +475,8 @@ public class BlockClusterEntity extends Entity {
       tag.putInt("ClusterDiameter", entityData.get(DIAMETER));
       tag.putBoolean("PhlegmPayload", this.phlegmPayload);
       tag.putInt("ShakeTime", this.shakeTime);
+      tag.putFloat("RotationX", entityData.get(ROTATION_X));
+      tag.putFloat("RotationY", entityData.get(ROTATION_Y));
       tag.putBoolean("CountsAsConsumption", this.countsAsConsumption);
       if (!this.blockEntityData.isEmpty()) {
          ListTag tileList = new ListTag();

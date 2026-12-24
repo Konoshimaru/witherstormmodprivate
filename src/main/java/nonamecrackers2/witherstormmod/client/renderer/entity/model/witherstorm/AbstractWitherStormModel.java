@@ -73,6 +73,19 @@ public abstract class AbstractWitherStormModel<T extends WitherStormEntity> {
       }
    }
 
+   /** The original draws the hurt overlay over broken heads. */
+   public void renderInjuredHeads(T entity, PoseStack stack, VertexConsumer consumer, int overlay, int light, float r, float g, float b, float a) {
+      for (Int2ObjectMap.Entry<HeadModel<T>> entry : this.heads.int2ObjectEntrySet()) {
+         if (entity.areOtherHeadsDisabled() && entry.getIntKey() != 0) continue;
+         if (!entity.isHeadInjured(entry.getIntKey())) continue;
+         HeadModel<T> head = entry.getValue();
+         stack.pushPose();
+         head.scale(stack);
+         head.root().render(stack, consumer, light, overlay, argb(r, g, b, a));
+         stack.popPose();
+      }
+   }
+
    protected void renderExtra(PoseStack stack, VertexConsumer consumer, int packedLight, int overlayTexture, float r, float g, float b, float a) {
    }
 

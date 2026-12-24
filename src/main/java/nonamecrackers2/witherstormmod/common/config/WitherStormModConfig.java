@@ -23,6 +23,10 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue LOW_IMMUNE_PROXIMITY_MODIFIER_MAX;
    public static final ModConfigSpec.IntValue LOW_IMMUNE_APPLICATION_MODIFIER_MAX;
    public static final ModConfigSpec.IntValue LOW_IMMUNE_CURE_DELAY_MODIFIER_MAX;
+   public static final ModConfigSpec.BooleanValue AUTO_SPAWN_WITHER_STORM;
+   public static final ModConfigSpec.IntValue AUTO_SPAWN_TIME;
+   public static final ModConfigSpec.DoubleValue EVOLUTION_MODIFIER;
+   public static final ModConfigSpec.DoubleValue ROTATION_SPEED;
    public static final ModConfigSpec SPEC;
 
    static {
@@ -81,6 +85,19 @@ public final class WitherStormModConfig {
       PRESERVE_DROPS_FOR_ALL_MOBS = BUILDER
          .comment("Whether item drops from any mob killed by the Wither Storm are preserved in Phlegm clusters. Players are always eligible.")
          .define("preserveDropsForAllMobs", false);
+      BUILDER.pop();
+
+      BUILDER.push("auto_spawn");
+      AUTO_SPAWN_WITHER_STORM = BUILDER.comment("Spawn a Wither Storm at the spawn platform once per world.")
+         .define("autoSpawnWitherStorm", false);
+      AUTO_SPAWN_TIME = BUILDER.comment("Minutes before it spawns.").defineInRange("autoSpawnTime", 1, 0, 120);
+      BUILDER.pop();
+
+      BUILDER.push("storm_behaviour");
+      EVOLUTION_MODIFIER = BUILDER.comment("Higher values make evolving take longer. 0.01 is 100 times faster, 0.001 is 1000 times faster.")
+         .defineInRange("evolutionAttributeModifier", 1.0, 0.0001, 32.0);
+      ROTATION_SPEED = BUILDER.comment("Body turn speed from phase 4, in degrees per tick.")
+         .defineInRange("rotationSpeed", 0.1, 0.1, 1.0);
       BUILDER.pop();
 
       SPEC = BUILDER.build();
