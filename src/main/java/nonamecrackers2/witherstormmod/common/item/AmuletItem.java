@@ -22,6 +22,7 @@ public final class AmuletItem extends Item {
    private static final String TARGET_UUID = "TargetUUID";
    private static final String TARGET_TYPE = "TargetType";
    private static final String TARGET_NAME = "TargetName";
+   private static final String LOCKED = "Locked";
 
    public AmuletItem(Properties properties) {
       super(properties);
@@ -30,6 +31,12 @@ public final class AmuletItem extends Item {
    @Override
    public InteractionResult interactLivingEntity(ItemStack stack, Player player,
          LivingEntity target, InteractionHand hand) {
+
+      // A locked Amulet cannot be rebound.
+      if (isLocked(stack)) {
+         return InteractionResult.PASS;
+      }
+
       if (target == player || !target.isAlive()) {
          return InteractionResult.PASS;
       }
@@ -58,7 +65,9 @@ public final class AmuletItem extends Item {
    @Override
    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
       ItemStack stack = player.getItemInHand(hand);
-      if (!level.isClientSide) {
+
+      // A locked Amulet cannot have its binding cleared.
+      if (!level.isClientSide && !isLocked(stack)) {
          CompoundTag data = getData(stack);
          boolean trackTypes = data.getBoolean(TRACK_TYPES);
          data.remove(TARGET_UUID);
@@ -79,7 +88,10 @@ public final class AmuletItem extends Item {
    public void appendHoverText(ItemStack stack, TooltipContext context,
          List<Component> tooltip, TooltipFlag flag) {
       CompoundTag data = getData(stack);
-      if (data.getBoolean(TRACK_TYPES)) {
+
+      if (isLocked(stack)) {
+         tooltip.add(Component.translatable("description.amulet.locked"));
+      } else if (data.getBoolean(TRACK_TYPES)) {
          String targetType = data.getString(TARGET_TYPE);
          tooltip.add(Component.translatable("description.witherstormmod.amulet.type_tracking",
             targetType.isEmpty() ? "—" : targetType));
@@ -96,6 +108,23 @@ public final class AmuletItem extends Item {
    private static CompoundTag getData(ItemStack stack) {
       CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
       return customData == null ? new CompoundTag() : customData.copyTag();
+   }
+
+   /**
+    * Checks whether this Amulet is locked.
+    */
+   public static boolean isLocked(ItemStack stack) {
+      return stack.getItem() instanceof AmuletItem
+         && getData(stack).getBoolean(LOCKED);
+   }
+
+   /**
+    * Locks an Amulet while preserving its existing target binding.
+    */
+   public static void setLocked(ItemStack stack) {
+      CompoundTag data = getData(stack);
+      data.putBoolean(LOCKED, true);
+      stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
    }
 
    public static boolean isBound(ItemStack stack) {

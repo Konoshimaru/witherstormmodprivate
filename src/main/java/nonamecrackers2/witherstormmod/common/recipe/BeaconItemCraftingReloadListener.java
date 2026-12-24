@@ -96,7 +96,6 @@ public final class BeaconItemCraftingReloadListener extends SimpleJsonResourceRe
       boolean vanillaReuben = entityId.equals(ResourceLocation.withDefaultNamespace("pig"));
       boolean sickenedMob = entityId.getNamespace().equals("witherstormmod")
          && entityId.getPath().startsWith("sickened_")
-         && !entityId.getPath().equals("sickened_vindicator")
          && !entityId.getPath().equals("sickened_pillager");
       if (!vanillaReuben && !sickenedMob) {
          LOGGER.warn("Ignoring unsupported or restricted Withered Beacon resummoning recipe {} -> {}", id, entityId);

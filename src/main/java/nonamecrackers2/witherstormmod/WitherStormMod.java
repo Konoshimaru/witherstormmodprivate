@@ -63,5 +63,6 @@ public class WitherStormMod {
       WitherStormModBlocks.BLOCKS.register(modBus);
       WitherStormModItems.ITEMS.register(modBus);
       WitherStormModItems.TABS.register(modBus);
+      WitherStormModRecipeSerializers.SERIALIZERS.register(modBus);
    }
 }
