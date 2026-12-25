@@ -38,6 +38,47 @@ public final class WitherStormUltimateTargetManager {
    private int ignoringTargetFor;
    private int cannotReachTargetFor;
    private int timeTillIgnoreTarget = 1500;
+   // Original defaults: 8 chunk radius, 30 minutes to start chasing, 25 minute distraction.
+   private static final int STATIONARY_CHUNKS = 8;
+   private static final int STATIONARY_TICKS = 30 * 1200;
+   private static final int DISTRACTION_TICKS = 25 * 1200;
+   @Nullable
+   private BlockPos stationaryCenter;
+   private int stationaryTicks;
+   private int distractedTicks;
+
+   public boolean isTargetStationary() {
+      return this.stationaryTicks >= STATIONARY_TICKS;
+   }
+
+   public boolean isDistracted() {
+      return this.distractedTicks > 0;
+   }
+
+   public void makeDistracted() {
+      this.distractedTicks = DISTRACTION_TICKS;
+      this.stationaryTicks = 0;
+      double angle = this.storm.getRandom().nextDouble() * Math.PI * 2.0;
+      double reach = 300.0 + this.storm.getRandom().nextInt(500);
+      this.alternativeTarget = this.storm.blockPosition().offset((int) (Math.cos(angle) * reach), 0, (int) (Math.sin(angle) * reach));
+      this.setUltimateTarget(null);
+   }
+
+   /** A target that stays in one area gets chased; if it then leaves, the Storm may lose interest. */
+   private void trackStationary(LivingEntity target) {
+      if (this.stationaryCenter != null
+            && Math.abs((target.getBlockX() >> 4) - (this.stationaryCenter.getX() >> 4)) <= STATIONARY_CHUNKS
+            && Math.abs((target.getBlockZ() >> 4) - (this.stationaryCenter.getZ() >> 4)) <= STATIONARY_CHUNKS) {
+         if (this.stationaryTicks < STATIONARY_TICKS) this.stationaryTicks++;
+         return;
+      }
+      boolean wasChasing = this.isTargetStationary();
+      this.stationaryCenter = target.blockPosition();
+      this.stationaryTicks = 0;
+      if (wasChasing && this.storm.getPhase() > 3 && this.storm.getRandom().nextInt(30) != 1) {
+         this.makeDistracted();
+      }
+   }
 
    public WitherStormUltimateTargetManager(WitherStormEntity storm) {
       this.storm = storm;
@@ -54,6 +95,12 @@ public final class WitherStormUltimateTargetManager {
          if (this.ignoringTargetFor == 0) {
             this.ignoredTarget = null;
          }
+      }
+
+      if (this.distractedTicks > 0) {
+         this.distractedTicks--;
+         this.setUltimateTarget(null);
+         return;
       }
 
       LivingEntity selected = this.resolveOverride(level);
@@ -95,6 +142,11 @@ public final class WitherStormUltimateTargetManager {
          }
       } else if (this.cannotReachTargetFor > 0) {
          this.cannotReachTargetFor--;
+      }
+
+      if (selected != null) {
+         this.trackStationary(selected);
+         if (this.distractedTicks > 0) return;
       }
 
       this.setUltimateTarget(selected);
@@ -211,6 +263,9 @@ public final class WitherStormUltimateTargetManager {
       tag.putInt("IgnoringTargetFor", this.ignoringTargetFor);
       tag.putInt("CannotReachTargetFor", this.cannotReachTargetFor);
       tag.putInt("TimeTillIgnoreTarget", this.timeTillIgnoreTarget);
+      tag.putInt("StationaryTicks", this.stationaryTicks);
+      tag.putInt("DistractedTicks", this.distractedTicks);
+      if (this.stationaryCenter != null) tag.putLong("StationaryCenter", this.stationaryCenter.asLong());
    }
 
    public void read(CompoundTag tag) {
@@ -227,6 +282,9 @@ public final class WitherStormUltimateTargetManager {
       this.ignoredTarget = tag.hasUUID("IgnoredTarget") ? tag.getUUID("IgnoredTarget") : null;
       this.ignoringTargetFor = Math.max(0, tag.getInt("IgnoringTargetFor"));
       this.cannotReachTargetFor = Math.max(0, tag.getInt("CannotReachTargetFor"));
+      this.stationaryTicks = tag.getInt("StationaryTicks");
+      this.distractedTicks = tag.getInt("DistractedTicks");
+      this.stationaryCenter = tag.contains("StationaryCenter") ? BlockPos.of(tag.getLong("StationaryCenter")) : null;
       int savedIgnoreDelay = tag.getInt("TimeTillIgnoreTarget");
       this.timeTillIgnoreTarget = savedIgnoreDelay > 0 ? Math.max(1200, savedIgnoreDelay) : 1500;
    }

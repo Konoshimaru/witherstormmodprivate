@@ -14,6 +14,11 @@ public final class WitherStormModBlockEntityTypes {
    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
       DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, "witherstormmod");
 
+   public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<nonamecrackers2.witherstormmod.common.blockentity.FormidibombBlockEntity>> FORMIDIBOMB =
+      BLOCK_ENTITIES.register("formidibomb",
+         () -> BlockEntityType.Builder.of(nonamecrackers2.witherstormmod.common.blockentity.FormidibombBlockEntity::new,
+            WitherStormModBlocks.FORMIDIBOMB.get()).build(null));
+
    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WitheredPhlegmBlockEntity>> WITHERED_PHLEGM =
       BLOCK_ENTITIES.register("withered_phlegm",
          () -> BlockEntityType.Builder.of(WitheredPhlegmBlockEntity::new,

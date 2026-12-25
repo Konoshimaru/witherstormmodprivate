@@ -23,7 +23,7 @@ import nonamecrackers2.witherstormmod.common.entity.FormidibombEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
 
 /** Ported without the block entity: the carried fuse and the particle type are not ported yet. */
-public class FormidibombBlock extends TntBlock {
+public class FormidibombBlock extends TntBlock implements net.minecraft.world.level.block.EntityBlock {
    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
    public FormidibombBlock(Properties properties) {
@@ -44,6 +44,12 @@ public class FormidibombBlock extends TntBlock {
    public void onCaughtFire(BlockState state, Level level, BlockPos pos, Direction face, LivingEntity igniter) {
       if (!level.isClientSide) {
          FormidibombEntity entity = new FormidibombEntity(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, igniter, state);
+         if (level.getBlockEntity(pos) instanceof nonamecrackers2.witherstormmod.common.blockentity.FormidibombBlockEntity bomb
+               && bomb.getStartFuse() > 0) {
+            entity.copyFuse(bomb.getFuseLife(), bomb.getStartFuse());
+         }
+         int lit = nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.CATCH_FIRE_FUSE_TICKS.get();
+         if (entity.getFuse() > lit) entity.initiateFuse(lit);
          level.addFreshEntity(entity);
          level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.0F, 1.0F);
       }
@@ -55,7 +61,7 @@ public class FormidibombBlock extends TntBlock {
          double x = pos.getX() + 0.5 + (random.nextFloat() * 2.0 - 1.0) * 3.0;
          double y = pos.getY() + 0.5 + (random.nextFloat() * 2.0 - 1.0) * 3.0;
          double z = pos.getZ() + 0.5 + (random.nextFloat() * 2.0 - 1.0) * 3.0;
-         level.addParticle(ParticleTypes.PORTAL, x, y, z, (pos.getX() + 0.5 - x) * 0.3, (pos.getY() + 0.5 - y) * 0.3, (pos.getZ() + 0.5 - z) * 0.3);
+         level.addParticle(nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes.COMMAND_BLOCK.get(), x, y, z, (pos.getX() + 0.5 - x) * 0.3, (pos.getY() + 0.5 - y) * 0.3, (pos.getZ() + 0.5 - z) * 0.3);
       }
    }
 
@@ -78,6 +84,36 @@ public class FormidibombBlock extends TntBlock {
    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
       super.createBlockStateDefinition(builder);
       builder.add(FACING);
+   }
+
+   @Override
+   public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+      return new nonamecrackers2.witherstormmod.common.blockentity.FormidibombBlockEntity(pos, state);
+   }
+
+   @Override
+   @SuppressWarnings("unchecked")
+   public <T extends net.minecraft.world.level.block.entity.BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
+         Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+      if (type != nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes.FORMIDIBOMB.get()) return null;
+      return (net.minecraft.world.level.block.entity.BlockEntityTicker<T>) (net.minecraft.world.level.block.entity.BlockEntityTicker<nonamecrackers2.witherstormmod.common.blockentity.FormidibombBlockEntity>)
+         nonamecrackers2.witherstormmod.common.blockentity.FormidibombBlockEntity::tick;
+   }
+
+   /** A mined bomb keeps its fuse. */
+   @Override
+   protected java.util.List<net.minecraft.world.item.ItemStack> getDrops(BlockState state,
+         net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+      java.util.List<net.minecraft.world.item.ItemStack> drops = super.getDrops(state, params);
+      if (params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
+            instanceof nonamecrackers2.witherstormmod.common.blockentity.FormidibombBlockEntity bomb && bomb.getStartFuse() > 0) {
+         for (net.minecraft.world.item.ItemStack stack : drops) {
+            if (stack.getItem() instanceof nonamecrackers2.witherstormmod.common.item.FormidibombItem) {
+               nonamecrackers2.witherstormmod.common.item.FormidibombItem.setFuse(stack, bomb.getFuseLife(), bomb.getStartFuse());
+            }
+         }
+      }
+      return drops;
    }
 
    @Override

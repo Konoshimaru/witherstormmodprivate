@@ -27,6 +27,17 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue AUTO_SPAWN_TIME;
    public static final ModConfigSpec.DoubleValue EVOLUTION_MODIFIER;
    public static final ModConfigSpec.DoubleValue ROTATION_SPEED;
+   public static final ModConfigSpec.BooleanValue AMULET_OVERRIDE;
+   public static final ModConfigSpec.BooleanValue FORMIDIBOMB_FUSE_ENABLED;
+   public static final ModConfigSpec.BooleanValue FORMIDIBOMB_DROPS;
+   public static final ModConfigSpec.IntValue FORMIDIBOMB_DROP_INTERVAL;
+   public static final ModConfigSpec.IntValue CRAFT_FUSE_TICKS;
+   public static final ModConfigSpec.IntValue CATCH_FIRE_FUSE_TICKS;
+   public static final ModConfigSpec.BooleanValue PHASE_FIVE_END_ONLY;
+   public static final ModConfigSpec.BooleanValue LOWER_BLOCK_RESISTANCE;
+   public static final ModConfigSpec.BooleanValue EAR_RINGING;
+   public static final ModConfigSpec.BooleanValue CAMERA_SHAKE;
+   public static final ModConfigSpec.BooleanValue BLINDING;
    public static final ModConfigSpec SPEC;
 
    static {
@@ -98,6 +109,21 @@ public final class WitherStormModConfig {
          .defineInRange("evolutionAttributeModifier", 1.0, 0.0001, 32.0);
       ROTATION_SPEED = BUILDER.comment("Body turn speed from phase 4, in degrees per tick.")
          .defineInRange("rotationSpeed", 0.1, 0.1, 1.0);
+      AMULET_OVERRIDE = BUILDER.comment("Allow bound Amulets to override the Wither Storm's target.")
+         .define("amuletOverride", true);
+      BUILDER.pop();
+
+      BUILDER.push("formidibomb");
+      LOWER_BLOCK_RESISTANCE = BUILDER.define("lowerBlockResistance", true);
+      EAR_RINGING = BUILDER.define("earRingingEffects", true);
+      CAMERA_SHAKE = BUILDER.define("cameraShakeEffects", true);
+      BLINDING = BUILDER.define("blindingEffects", true);
+      FORMIDIBOMB_FUSE_ENABLED = BUILDER.define("formidibombFuseEnabled", true);
+      FORMIDIBOMB_DROPS = BUILDER.define("shouldDropFromInventory", true);
+      FORMIDIBOMB_DROP_INTERVAL = BUILDER.defineInRange("dropInterval", 4, 1, 8);
+      CRAFT_FUSE_TICKS = BUILDER.defineInRange("craftFuseTicks", 12000, 1, 12000);
+      CATCH_FIRE_FUSE_TICKS = BUILDER.defineInRange("catchFireFuseTicks", 1200, 1, 12000);
+      PHASE_FIVE_END_ONLY = BUILDER.define("endOfPhaseFiveBombableExclusively", false);
       BUILDER.pop();
 
       SPEC = BUILDER.build();

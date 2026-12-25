@@ -18,6 +18,8 @@ import net.minecraft.world.level.Level;
 
 /** Binds a creature for the Wither Storm's long-range target manager. */
 public final class AmuletItem extends Item {
+   public static final String SELECTED_INDEX = "SelectedIndex";
+   public static final String[] TRACKING = {"Blue", "Cyan", "Green", "White", "Red"};
    private static final String TRACK_TYPES = "TrackEntityTypes";
    private static final String TARGET_UUID = "TargetUUID";
    private static final String TARGET_TYPE = "TargetType";

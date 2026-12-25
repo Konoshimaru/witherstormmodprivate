@@ -27,6 +27,7 @@ import nonamecrackers2.witherstormmod.common.entity.SickenedSpider;
 import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
 import nonamecrackers2.witherstormmod.common.entity.SickenedSkeleton;
 import nonamecrackers2.witherstormmod.common.entity.FlamingWitherSkullEntity;
+import nonamecrackers2.witherstormmod.common.entity.WitherStormSegmentEntity;
 import nonamecrackers2.witherstormmod.common.entity.BlueFlamingWitherSkullEntity;
 import nonamecrackers2.witherstormmod.common.entity.FormidibombEntity;
 import nonamecrackers2.witherstormmod.common.entity.SuperTNTEntity;
@@ -76,6 +77,8 @@ public class WitherStormModEntityTypes {
       () -> EntityType.Builder.<WitheredSymbiontEntity>of(WitheredSymbiontEntity::new, MobCategory.MONSTER).fireImmune().sized(1.2F, 3.8F).clientTrackingRange(10).build("withered_symbiont"));
    public static final DeferredHolder<EntityType<?>, EntityType<WitherStormEntity>> WITHER_STORM = ENTITIES.register("wither_storm",
       () -> EntityType.Builder.<WitherStormEntity>of(WitherStormEntity::new, MobCategory.MONSTER).sized(0.9F, 3.5F).fireImmune().clientTrackingRange(10).build("wither_storm"));
+   public static final DeferredHolder<EntityType<?>, EntityType<WitherStormSegmentEntity>> WITHER_STORM_SEGMENT = ENTITIES.register("wither_storm_segment",
+      () -> EntityType.Builder.<WitherStormSegmentEntity>of(WitherStormSegmentEntity::new, MobCategory.MONSTER).sized(0.9F, 3.5F).fireImmune().clientTrackingRange(10).build("wither_storm_segment"));
    public static final DeferredHolder<EntityType<?>, EntityType<BlockClusterEntity>> BLOCK_CLUSTER = ENTITIES.register("block_cluster",
       () -> EntityType.Builder.<BlockClusterEntity>of(BlockClusterEntity::new, MobCategory.MISC).sized(1.0F, 1.0F).fireImmune().noSummon()
          .clientTrackingRange(12).updateInterval(2).build("block_cluster"));

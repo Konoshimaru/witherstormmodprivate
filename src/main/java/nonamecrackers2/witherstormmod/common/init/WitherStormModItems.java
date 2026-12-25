@@ -102,7 +102,9 @@ public class WitherStormModItems {
       () -> new net.minecraft.world.item.BlockItem(WitherStormModBlocks.SUPER_TNT.get(), new Item.Properties().rarity(Rarity.RARE)));
 
    // Remaining non-Storm block items.
-   static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.FORMIDIBOMB); }
+   public static final DeferredItem<net.minecraft.world.item.BlockItem> FORMIDIBOMB = ITEMS.register("formidibomb",
+      () -> new nonamecrackers2.witherstormmod.common.item.FormidibombItem(WitherStormModBlocks.FORMIDIBOMB.get(),
+         new Item.Properties().stacksTo(1)));
    static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.SUPER_BEACON); }
    static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.SUPER_SUPPORT_BEACON); }
    static { ITEMS.registerSimpleBlockItem(WitherStormModBlocks.FIREWORK_BUNDLE); }
@@ -154,7 +156,7 @@ public class WitherStormModItems {
          new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
    public static final DeferredItem<Item> EYE_OF_THE_STORM = ITEMS.registerSimpleItem("eye_of_the_storm", new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
    public static final DeferredItem<Item> FORMIDI_BLADE = ITEMS.registerSimpleItem("formidi_blade", new Item.Properties().rarity(Rarity.EPIC));
-   public static final DeferredItem<SpyglassItem> PHASOMETER = ITEMS.register("phasometer", () -> new SpyglassItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+   public static final DeferredItem<SpyglassItem> PHASOMETER = ITEMS.register("phasometer", () -> new nonamecrackers2.witherstormmod.common.item.PhasometerItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
    public static final DeferredItem<Item> COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
    public static final DeferredItem<Item> COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
    public static final DeferredItem<Item> COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));

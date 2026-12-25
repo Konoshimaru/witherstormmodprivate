@@ -190,10 +190,11 @@ public class ClientEvents {
       registerVanillaRenderer(event, WitherStormModEntityTypes.SICKENED_GOAT.get(), SickenedGoatRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.WITHERED_SYMBIONT.get(), WitheredSymbiontRenderer::new);
        event.registerEntityRenderer(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.WITHER_STORM_SEGMENT.get(), WitherStormRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.BLOCK_CLUSTER.get(), BlockClusterRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.SUPER_TNT.get(), net.minecraft.client.renderer.entity.TntRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.FLAMING_WITHER_SKULL.get(), FlamingWitherSkullRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.BLUE_FLAMING_WITHER_SKULL.get(), FlamingWitherSkullRenderer::new);
-      event.registerEntityRenderer(WitherStormModEntityTypes.FORMIDIBOMB.get(), net.minecraft.client.renderer.entity.TntRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.FORMIDIBOMB.get(), nonamecrackers2.witherstormmod.client.FormidibombRenderer::new);
    }
 }

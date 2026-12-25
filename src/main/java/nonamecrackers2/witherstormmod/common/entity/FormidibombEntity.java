@@ -34,7 +34,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
  * A primed Formidibomb. The crater logic follows the original, with these differences: no item drops from the
  * destroyed blocks, no screen shake packets, and particles/sounds are sent from the server.
  */
-public class FormidibombEntity extends PrimedTnt {
+public class FormidibombEntity extends PrimedTnt implements nonamecrackers2.witherstormmod.common.util.IFormidibomb {
    private static final EntityDataAccessor<Integer> START_FUSE = SynchedEntityData.defineId(FormidibombEntity.class, EntityDataSerializers.INT);
    @Nullable
    private LivingEntity bombOwner;
@@ -66,6 +66,17 @@ public class FormidibombEntity extends PrimedTnt {
       entityData.set(START_FUSE, fuse);
    }
 
+   public void copyFuse(int fuse, int startFuse) {
+      setFuse(fuse);
+      entityData.set(START_FUSE, startFuse);
+   }
+
+   @Override
+   public int getFuseLife() {
+      return getFuse();
+   }
+
+   @Override
    public int getStartFuse() {
       return entityData.get(START_FUSE);
    }
@@ -122,7 +133,7 @@ public class FormidibombEntity extends PrimedTnt {
             if (progress > 0.5F) {
                delta = delta.reverse();
             }
-            level().addParticle(ParticleTypes.PORTAL, getX() + x, getY() + 0.5 + y, getZ() + z, -delta.x, -delta.y, -delta.z);
+            level().addParticle(nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes.COMMAND_BLOCK.get(), getX() + x, getY() + 0.5 + y, getZ() + z, -delta.x, -delta.y, -delta.z);
          }
       }
    }
@@ -133,17 +144,33 @@ public class FormidibombEntity extends PrimedTnt {
          : WitherStormModDamageTypes.source(level.registryAccess(), WitherStormModDamageTypes.FORMIDIBOMB);
    }
 
+   /** Merges drops into stacks of up to 16, as the original does. */
+   private static void addDrop(java.util.List<com.mojang.datafixers.util.Pair<net.minecraft.world.item.ItemStack, BlockPos>> drops,
+                               net.minecraft.world.item.ItemStack stack, BlockPos pos) {
+      for (int i = 0; i < drops.size() && !stack.isEmpty(); i++) {
+         net.minecraft.world.item.ItemStack held = drops.get(i).getFirst();
+         if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(held, stack)) {
+            int moved = Math.min(stack.getCount(), Math.max(0, Math.min(16, held.getMaxStackSize()) - held.getCount()));
+            held.grow(moved);
+            stack.shrink(moved);
+         }
+      }
+      if (!stack.isEmpty()) drops.add(com.mojang.datafixers.util.Pair.of(stack, pos));
+   }
+
    public static void explode(Level level, @Nullable Entity source, int radius, int squish, double x, double y, double z) {
       if (!(level instanceof ServerLevel server)) return;
-      server.playSound(null, x, y, z, WitherStormModSoundEvents.FORMIDIBOMB_EXPLOSION.get(), SoundSource.BLOCKS, 16.0F, 1.0F);
+      server.playSound(null, x, y, z, nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.EAR_RINGING.get()
+         ? WitherStormModSoundEvents.FORMIDIBOMB_EXPLOSION.get() : WitherStormModSoundEvents.FORMIDIBOMB_EXPLOSION_QUIET.get(), SoundSource.BLOCKS, 16.0F, 1.0F);
       server.playSound(null, x, y, z, WitherStormModSoundEvents.TREMBLE.get(), SoundSource.BLOCKS, 32.0F, 1.0F);
       server.sendParticles(ParticleTypes.POOF, x, y, z, 700, 4.0, 4.0, 4.0, 0.5);
       server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, x, y, z, 50, 12.0, 12.0, 12.0, 0.0);
       float diameter = radius * 2.0F;
       AABB area = new AABB(x - diameter - 1.0, y - diameter - 1.0, z - diameter - 1.0, x + diameter + 1.0, y + diameter + 1.0, z + diameter + 1.0);
       for (WitherStormEntity storm : level.getEntitiesOfClass(WitherStormEntity.class, area.inflate(200.0))) {
-         storm.onFormidibombed();
+         if (storm.canBeFormidibombed(true)) storm.onFormidibombed();
       }
+      java.util.List<com.mojang.datafixers.util.Pair<net.minecraft.world.item.ItemStack, BlockPos>> drops = new java.util.ArrayList<>();
       for (int i = -radius; i < radius; i++) {
          for (int j = -radius; j < radius; j++) {
             for (int k = -radius; k < radius; k++) {
@@ -156,14 +183,23 @@ public class FormidibombEntity extends PrimedTnt {
                   FluidState fluid = level.getFluidState(pos);
                   float resistance = radius * (0.7F + level.random.nextFloat() * 0.6F);
                   float blockResistance = Math.max(state.getBlock().getExplosionResistance(), fluid.getExplosionResistance());
-                  resistance -= (blockResistance + 0.3F) * 0.01F;
+                  resistance -= (blockResistance + 0.3F)
+                     * (nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.LOWER_BLOCK_RESISTANCE.get() ? 0.01F : 0.3F);
                   if (resistance <= 0.0F) continue;
                   if (state.getBlock() instanceof TntBlock tnt) {
                      level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                      tnt.onCaughtFire(state, level, pos, null, null);
                      continue;
                   }
-                  level.setBlock(pos, fluid.createLegacyBlock(), 2);
+                  net.minecraft.world.level.block.entity.BlockEntity tile = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
+                  net.minecraft.world.level.storage.loot.LootParams.Builder loot =
+                     new net.minecraft.world.level.storage.loot.LootParams.Builder(server)
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, net.minecraft.world.item.ItemStack.EMPTY)
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS, (float) radius)
+                        .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, tile);
+                  for (net.minecraft.world.item.ItemStack drop : state.getDrops(loot)) addDrop(drops, drop, pos.immutable());
+                  level.setBlock(pos, fluid.createLegacyBlock(), 3);
                   if (level.random.nextInt(3) == 0 && level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isSolidRender(level, pos.below())) {
                      level.setBlockAndUpdate(pos, BaseFireBlock.getState(level, pos));
                   }
@@ -171,6 +207,7 @@ public class FormidibombEntity extends PrimedTnt {
             }
          }
       }
+      for (var drop : drops) net.minecraft.world.level.block.Block.popResource(level, drop.getSecond(), drop.getFirst());
       Vec3 center = new Vec3(x, y, z);
       List<Entity> entities = level.getEntities(null, area);
       for (Entity target : entities) {
@@ -186,6 +223,9 @@ public class FormidibombEntity extends PrimedTnt {
          dz /= length;
          double power = (1.0 - distance) * Explosion.getSeenPercent(center, target);
          target.hurt(formidibomb(level, source), (float) ((int) ((power * power + power) / 2.0 * 7.0 * diameter + 1.0)));
+         if (target instanceof LivingEntity living) {
+            power *= 1.0 - living.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.EXPLOSION_KNOCKBACK_RESISTANCE);
+         }
          target.setDeltaMovement(target.getDeltaMovement().add(dx * (power + radius), dy * (power + radius), dz * (power + radius)));
          target.hurtMarked = true;
       }

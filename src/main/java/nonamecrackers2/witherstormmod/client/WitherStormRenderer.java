@@ -85,6 +85,8 @@ public class WitherStormRenderer extends WitherBossRenderer {
 
    private AbstractWitherStormModel<WitherStormEntity> fetchModel(WitherStormEntity entity) {
       int consumed = entity.getConsumedEntities();
+      // Placeholder: the original segment body model is not ported yet, so segments use the phase 4 model.
+      if (entity instanceof nonamecrackers2.witherstormmod.common.entity.WitherStormSegmentEntity) return p4;
       return switch (entity.getPhase()) {
          case 1 -> consumed >= 250 ? p1_2 : consumed >= 150 ? p1_1 : p1;
          case 2 -> consumed >= 800 ? p2_1 : p2;

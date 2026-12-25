@@ -58,6 +58,7 @@ public class WitherStormMod {
          event.put(WitherStormModEntityTypes.SICKENED_GOAT.get(), nonamecrackers2.witherstormmod.common.entity.SickenedGoat.createSickenedAttributes().build());
          event.put(WitherStormModEntityTypes.WITHERED_SYMBIONT.get(), WitheredSymbiontEntity.createAttributes().build());
          event.put(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormEntity.createStormAttributes().build());
+         event.put(WitherStormModEntityTypes.WITHER_STORM_SEGMENT.get(), WitherStormEntity.createStormAttributes().build());
       });
       WitherStormModSoundEvents.SOUND_EVENTS.register(modBus);
       WitherStormModBlocks.BLOCKS.register(modBus);

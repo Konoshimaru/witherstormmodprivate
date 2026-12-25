@@ -402,6 +402,7 @@ public class BlockClusterEntity extends Entity {
       }
 
       tickShakeAndSpin();
+      if (!level().isClientSide && tickCount % 10 == 0 && tickStranded()) return;
       move(MoverType.SELF, getDeltaMovement());
       if (!level().isClientSide) {
          if (blocks.isEmpty()) {
@@ -410,6 +411,46 @@ public class BlockClusterEntity extends Entity {
             discard();
          }
       }
+   }
+
+   private int strandedTicks;
+
+   /** Clusters whose Storm has moved on are drawn back to it, or fall if it is gone or too far. */
+   private boolean tickStranded() {
+      if (stormOwner == null || isShaking() || !(level() instanceof net.minecraft.server.level.ServerLevel server)) return false;
+      Entity owner = server.getEntity(stormOwner);
+      double distance = owner == null ? Double.MAX_VALUE : distanceTo(owner);
+      boolean stalled = getDeltaMovement().lengthSqr() < 0.0025;
+      strandedTicks = stalled || distance > 200.0 || tickCount > 600 ? strandedTicks + 10 : 0;
+      if (strandedTicks < 60) return false;
+      if (distance <= 200.0 && tickCount <= 600) {
+         setDeltaMovement(owner.getBoundingBox().getCenter().subtract(position()).normalize().scale(0.6));
+         hasImpulse = true;
+         return false;
+      }
+      makeFall(server);
+      return true;
+   }
+
+   public java.util.UUID getStormOwner() {
+      return stormOwner;
+   }
+
+   public void dropAll() {
+      if (level() instanceof net.minecraft.server.level.ServerLevel server) makeFall(server);
+   }
+
+   /** Original "make all fall": turn the blocks into falling blocks wherever there is room. */
+   private void makeFall(net.minecraft.server.level.ServerLevel server) {
+      for (Map.Entry<BlockPos, net.minecraft.world.level.block.state.BlockState> entry : blocks.entrySet()) {
+         BlockPos pos = blockPosition().offset(entry.getKey());
+         net.minecraft.world.level.block.state.BlockState there = server.getBlockState(pos);
+         if (there.isAir() || !there.getFluidState().isEmpty() && there.canBeReplaced()) {
+            net.minecraft.world.entity.item.FallingBlockEntity.fall(server, pos, entry.getValue());
+         }
+      }
+      setBlocks(new HashMap<>());
+      discard();
    }
 
    @Override
