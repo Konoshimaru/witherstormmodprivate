@@ -1,5 +1,8 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
+import net.minecraft.world.entity.MobType;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
+
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -20,6 +23,11 @@ import net.minecraft.world.entity.animal.IronGolem;
 public class SickenedIronGolem extends IronGolem implements WitherSickened, Enemy {
    public SickenedIronGolem(EntityType<? extends SickenedIronGolem> type, Level level) {
       super(type, level);
+   }
+
+   @Override
+   public MobType getMobType() {
+      return WitherStormModMobTypes.SICKENED;
    }
 
    public static AttributeSupplier.Builder createSickenedAttributes() {

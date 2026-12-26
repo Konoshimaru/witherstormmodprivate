@@ -1,5 +1,8 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
+import net.minecraft.world.entity.MobType;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
+
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -19,6 +22,11 @@ import net.minecraft.world.entity.monster.Vindicator;
 public class SickenedVindicator extends Vindicator implements WitherSickened {
    public SickenedVindicator(EntityType<? extends SickenedVindicator> type, Level level) {
       super(type, level);
+   }
+
+   @Override
+   public MobType getMobType() {
+      return WitherStormModMobTypes.SICKENED;
    }
 
    public static AttributeSupplier.Builder createSickenedAttributes() {
