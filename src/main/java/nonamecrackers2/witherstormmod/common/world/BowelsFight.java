@@ -13,6 +13,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -34,6 +35,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 
 /** Entry to and exit from the bowels, using the original bowels structure and its positions. */
 @EventBusSubscriber(modid = "witherstormmod")
@@ -143,6 +145,12 @@ public final class BowelsFight {
       data.remove(RETURN_Z_KEY);
    }
 
+   /** The original teleporter plays this transport cue only for the travelling player. */
+   private static void playTransportSound(ServerPlayer player) {
+      player.playNotifySound(WitherStormModSoundEvents.BOWELS_TRANSPORT.get(),
+         SoundSource.AMBIENT, 1.0F, 1.0F);
+   }
+
    public static void enter(ServerPlayer player, UUID storm) {
       ServerLevel bowels = player.server.getLevel(BOWELS);
       if (bowels == null || player.level() == bowels || player.isPassenger()) return;
@@ -167,6 +175,7 @@ public final class BowelsFight {
       while (bowels.getBlockState(pos).isAir() && pos.getY() > 0) pos = pos.below();
       pos = pos.above();
       player.teleportTo(bowels, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0.0F);
+      playTransportSound(player);
    }
 
    private static void prepare(ServerLevel bowels, UUID storm, BlockPos center, Rotation rotation) {
@@ -231,6 +240,7 @@ public final class BowelsFight {
          }
       }
 
+      playTransportSound(player);
       player.fallDistance = 0.0F;
       player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 255, false, false, false));
       player.getPersistentData().putLong("WitherStormEscapeUntil", target.getGameTime() + 2400L);
