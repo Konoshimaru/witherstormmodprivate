@@ -79,6 +79,9 @@ public class WitherStormModEntityTypes {
       () -> EntityType.Builder.<WitherStormEntity>of(WitherStormEntity::new, MobCategory.MONSTER).sized(0.9F, 3.5F).fireImmune().clientTrackingRange(10).build("wither_storm"));
    public static final DeferredHolder<EntityType<?>, EntityType<WitherStormSegmentEntity>> WITHER_STORM_SEGMENT = ENTITIES.register("wither_storm_segment",
       () -> EntityType.Builder.<WitherStormSegmentEntity>of(WitherStormSegmentEntity::new, MobCategory.MONSTER).sized(0.9F, 3.5F).fireImmune().clientTrackingRange(10).build("wither_storm_segment"));
+   public static final DeferredHolder<EntityType<?>, EntityType<nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity>> COMMAND_BLOCK = ENTITIES.register("command_block",
+      () -> EntityType.Builder.<nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity>of(nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity::new, MobCategory.MISC)
+         .sized(1.0F, 1.0F).fireImmune().clientTrackingRange(10).build("command_block"));
    public static final DeferredHolder<EntityType<?>, EntityType<BlockClusterEntity>> BLOCK_CLUSTER = ENTITIES.register("block_cluster",
       () -> EntityType.Builder.<BlockClusterEntity>of(BlockClusterEntity::new, MobCategory.MISC).sized(1.0F, 1.0F).fireImmune().noSummon()
          .clientTrackingRange(12).updateInterval(2).build("block_cluster"));

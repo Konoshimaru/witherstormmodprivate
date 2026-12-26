@@ -116,6 +116,11 @@ public class FormidibombEntity extends PrimedTnt implements nonamecrackers2.with
          discard();
          if (!level().isClientSide) {
             explode(level(), bombOwner, 48 + level().random.nextInt(9), 3, getX(), getY(), getZ());
+            // Original: players within 100 blocks of a live bomb get a longer, stronger shake.
+            if (level() instanceof ServerLevel blastLevel) {
+               net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(blastLevel, null, getX(), getY(), getZ(), 100.0,
+                  new nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload(480.0F, 24.0F));
+            }
          }
          return;
       }
@@ -160,8 +165,8 @@ public class FormidibombEntity extends PrimedTnt implements nonamecrackers2.with
 
    public static void explode(Level level, @Nullable Entity source, int radius, int squish, double x, double y, double z) {
       if (!(level instanceof ServerLevel server)) return;
-      server.playSound(null, x, y, z, nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.EAR_RINGING.get()
-         ? WitherStormModSoundEvents.FORMIDIBOMB_EXPLOSION.get() : WitherStormModSoundEvents.FORMIDIBOMB_EXPLOSION_QUIET.get(), SoundSource.BLOCKS, 16.0F, 1.0F);
+      net.neoforged.neoforge.network.PacketDistributor.sendToPlayersInDimension(server,
+         new nonamecrackers2.witherstormmod.common.network.FormidibombBlastPayload(x, y, z));
       server.playSound(null, x, y, z, WitherStormModSoundEvents.TREMBLE.get(), SoundSource.BLOCKS, 32.0F, 1.0F);
       server.sendParticles(ParticleTypes.POOF, x, y, z, 700, 4.0, 4.0, 4.0, 0.5);
       server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, x, y, z, 50, 12.0, 12.0, 12.0, 0.0);

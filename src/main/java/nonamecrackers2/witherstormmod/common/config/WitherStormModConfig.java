@@ -35,9 +35,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue CATCH_FIRE_FUSE_TICKS;
    public static final ModConfigSpec.BooleanValue PHASE_FIVE_END_ONLY;
    public static final ModConfigSpec.BooleanValue LOWER_BLOCK_RESISTANCE;
-   public static final ModConfigSpec.BooleanValue EAR_RINGING;
-   public static final ModConfigSpec.BooleanValue CAMERA_SHAKE;
-   public static final ModConfigSpec.BooleanValue BLINDING;
+   public static final ModConfigSpec.BooleanValue SHOULD_SHOW_HOLE;
    public static final ModConfigSpec SPEC;
 
    static {
@@ -115,15 +113,16 @@ public final class WitherStormModConfig {
 
       BUILDER.push("formidibomb");
       LOWER_BLOCK_RESISTANCE = BUILDER.define("lowerBlockResistance", true);
-      EAR_RINGING = BUILDER.define("earRingingEffects", true);
-      CAMERA_SHAKE = BUILDER.define("cameraShakeEffects", true);
-      BLINDING = BUILDER.define("blindingEffects", true);
       FORMIDIBOMB_FUSE_ENABLED = BUILDER.define("formidibombFuseEnabled", true);
       FORMIDIBOMB_DROPS = BUILDER.define("shouldDropFromInventory", true);
       FORMIDIBOMB_DROP_INTERVAL = BUILDER.defineInRange("dropInterval", 4, 1, 8);
       CRAFT_FUSE_TICKS = BUILDER.defineInRange("craftFuseTicks", 12000, 1, 12000);
       CATCH_FIRE_FUSE_TICKS = BUILDER.defineInRange("catchFireFuseTicks", 1200, 1, 12000);
       PHASE_FIVE_END_ONLY = BUILDER.define("endOfPhaseFiveBombableExclusively", false);
+      BUILDER.pop();
+
+      BUILDER.push("bowels");
+      SHOULD_SHOW_HOLE = BUILDER.comment("The bowels entrance hole at the end of phase 7.").define("shouldShowHole", true);
       BUILDER.pop();
 
       SPEC = BUILDER.build();

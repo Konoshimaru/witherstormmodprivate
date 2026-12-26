@@ -26,6 +26,7 @@ public class WitherStormMod {
 
    public WitherStormMod(IEventBus modBus, ModContainer modContainer) {
       modContainer.registerConfig(ModConfig.Type.SERVER, WitherStormModConfig.SPEC);
+      modContainer.registerConfig(ModConfig.Type.CLIENT, nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig.SPEC);
       modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
          ((FlowerPotBlock) Blocks.FLOWER_POT).addPlant(WitherStormModBlocks.TAINTED_MUSHROOM.getId(), WitherStormModBlocks.POTTED_TAINTED_MUSHROOM)));
       WitherStormModAttachments.ATTACHMENTS.register(modBus);

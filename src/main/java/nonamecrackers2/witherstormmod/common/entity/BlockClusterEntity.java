@@ -56,6 +56,7 @@ public class BlockClusterEntity extends Entity {
    private boolean hasOrigin;
    private UUID stormOwner;
    private int shakeTime;
+   private boolean debris;
    private float xSpin, ySpin, xSpinO, ySpinO;
    private float shakeX, shakeZ, shakeXO, shakeZO;
    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> SHAKE_TIME =
@@ -402,6 +403,14 @@ public class BlockClusterEntity extends Entity {
       }
 
       tickShakeAndSpin();
+      if (debris && !level().isClientSide) {
+         setDeltaMovement(getDeltaMovement().add(0.0, -0.04, 0.0));
+         if (tickCount > 200 || onGround() || getY() < level().getMinBuildHeight()) {
+            setBlocks(new HashMap<>());
+            discard();
+            return;
+         }
+      }
       if (!level().isClientSide && tickCount % 10 == 0 && tickStranded()) return;
       move(MoverType.SELF, getDeltaMovement());
       if (!level().isClientSide) {
@@ -434,6 +443,20 @@ public class BlockClusterEntity extends Entity {
 
    public java.util.UUID getStormOwner() {
       return stormOwner;
+   }
+
+   /** Junk shed by a falling Storm; it tumbles down and vanishes. */
+   public void makeDebris(net.minecraft.util.RandomSource random) {
+      net.minecraft.world.level.block.Block[] junk = {net.minecraft.world.level.block.Blocks.DIRT,
+         net.minecraft.world.level.block.Blocks.COBBLESTONE, net.minecraft.world.level.block.Blocks.STONE,
+         net.minecraft.world.level.block.Blocks.OAK_PLANKS, net.minecraft.world.level.block.Blocks.OBSIDIAN};
+      Map<BlockPos, BlockState> states = new HashMap<>();
+      for (BlockPos pos : BlockPos.betweenClosed(-1, -1, -1, 0, 0, 0)) {
+         states.put(pos.immutable(), junk[random.nextInt(junk.length)].defaultBlockState());
+      }
+      setBlocks(states);
+      debris = true;
+      setRotationDelta(random.nextInt(90) * 0.15F, random.nextInt(90) * 0.15F);
    }
 
    public void dropAll() {
