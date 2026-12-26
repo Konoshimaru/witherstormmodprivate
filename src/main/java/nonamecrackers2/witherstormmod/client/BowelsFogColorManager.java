@@ -24,7 +24,16 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
 
    public static final BowelsFogColorManager INSTANCE = new BowelsFogColorManager();
 
+   public record StormFogColors(Vec3 day, Vec3 night) {
+   }
+
+   private static final Vec3 DEFAULT_STORM_FOG =
+      new Vec3(133.0D / 255.0D, 69.0D / 255.0D, 62.0D / 255.0D);
+   private static final StormFogColors DEFAULT_STORM_FOG_COLORS =
+      new StormFogColors(DEFAULT_STORM_FOG, null);
+
    private volatile Optional<Vec3> bowelsFogColor = Optional.empty();
+   private volatile Map<Integer, StormFogColors> stormFogColors = defaultStormFogColors();
 
    private BowelsFogColorManager() {
       super(GSON, "config");
@@ -33,7 +42,8 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
    @Override
    protected void apply(Map<ResourceLocation, JsonElement> resources,
          ResourceManager resourceManager, ProfilerFiller profiler) {
-      Optional<Vec3> loadedColor = Optional.empty();
+      Optional<Vec3> loadedBowelsColor = Optional.empty();
+      Map<Integer, StormFogColors> loadedStormColors = defaultStormFogColors();
 
       for (Map.Entry<ResourceLocation, JsonElement> entry : resources.entrySet()) {
          if (!"colors".equals(entry.getKey().getPath())) {
@@ -42,26 +52,95 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
 
          try {
             JsonObject root = entry.getValue().getAsJsonObject();
-            if (!root.has("bowels_fog")) {
-               continue;
+            if (root.has("bowels_fog")) {
+               JsonObject color = root.getAsJsonObject("bowels_fog");
+               loadedBowelsColor = Optional.of(readRgb(color));
             }
 
-            JsonObject color = root.getAsJsonObject("bowels_fog");
-            int red = channel(color, "red");
-            int green = channel(color, "green");
-            int blue = channel(color, "blue");
-            loadedColor = Optional.of(new Vec3(
-               red / 255.0D,
-               green / 255.0D,
-               blue / 255.0D));
-            LOGGER.info("Loaded custom Bowels fog color from {}", entry.getKey());
+            StormFogColors defaultPhaseColors = readStormFogColors(root, DEFAULT_STORM_FOG_COLORS);
+            for (int phase = 0; phase <= 7; phase++) {
+               loadedStormColors.put(phase, defaultPhaseColors);
+            }
+
+            int formatVersion = root.has("format_version")
+               ? root.get("format_version").getAsInt() : 1;
+
+            // Legacy colors.json files used sky_colors for phases 5–7.
+            if (root.has("sky_colors") && formatVersion < 2) {
+               JsonObject legacy = root.getAsJsonObject("sky_colors");
+               for (int phase = 5; phase <= 7; phase++) {
+                  String key = Integer.toString(phase);
+                  if (legacy.has(key)) {
+                     loadedStormColors.put(phase,
+                        readStormFogColors(legacy.getAsJsonObject(key), defaultPhaseColors));
+                  }
+               }
+            } else if (root.has("by_phase")) {
+               JsonObject byPhase = root.getAsJsonObject("by_phase");
+               for (Map.Entry<String, JsonElement> phaseEntry : byPhase.entrySet()) {
+                  try {
+                     int phase = Integer.parseInt(phaseEntry.getKey());
+                     if (phase < 0 || phase > 7 || !phaseEntry.getValue().isJsonObject()) {
+                        continue;
+                     }
+                     loadedStormColors.put(phase,
+                        readStormFogColors(phaseEntry.getValue().getAsJsonObject(), defaultPhaseColors));
+                  } catch (NumberFormatException exception) {
+                     LOGGER.warn("Ignoring invalid Storm color phase key '{}' in {}", phaseEntry.getKey(), entry.getKey());
+                  }
+               }
+            }
+
+            LOGGER.info("Loaded Storm fog colors from {}", entry.getKey());
             break;
          } catch (RuntimeException exception) {
-            LOGGER.warn("Invalid bowels_fog color in resource config {}", entry.getKey(), exception);
+            LOGGER.warn("Invalid color configuration {}", entry.getKey(), exception);
          }
       }
 
-      this.bowelsFogColor = loadedColor;
+      this.bowelsFogColor = loadedBowelsColor;
+      this.stormFogColors = Map.copyOf(loadedStormColors);
+   }
+
+   private static Map<Integer, StormFogColors> defaultStormFogColors() {
+      Map<Integer, StormFogColors> defaults = new java.util.HashMap<>();
+      for (int phase = 0; phase <= 7; phase++) {
+         defaults.put(phase, DEFAULT_STORM_FOG_COLORS);
+      }
+      return Map.copyOf(defaults);
+   }
+
+   private static StormFogColors readStormFogColors(JsonObject object, StormFogColors fallback) {
+      if (object.has("day") || object.has("night")) {
+         Vec3 day = fallback.day();
+         Vec3 night = null;
+
+         if (object.has("day")) {
+            JsonObject dayObject = object.getAsJsonObject("day");
+            if (dayObject.has("sky_darken_fog")) {
+               day = readRgb(dayObject.getAsJsonObject("sky_darken_fog"));
+            }
+         }
+         if (object.has("night")) {
+            JsonObject nightObject = object.getAsJsonObject("night");
+            if (nightObject.has("sky_darken_fog")) {
+               night = readRgb(nightObject.getAsJsonObject("sky_darken_fog"));
+            }
+         }
+         return new StormFogColors(day, night);
+      }
+
+      if (object.has("sky_darken_fog")) {
+         return new StormFogColors(readRgb(object.getAsJsonObject("sky_darken_fog")), null);
+      }
+      return fallback;
+   }
+
+   private static Vec3 readRgb(JsonObject color) {
+      return new Vec3(
+         channel(color, "red") / 255.0D,
+         channel(color, "green") / 255.0D,
+         channel(color, "blue") / 255.0D);
    }
 
    private static int channel(JsonObject color, String name) {
@@ -74,5 +153,10 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
 
    public static Optional<Vec3> getBowelsFogColor() {
       return INSTANCE.bowelsFogColor;
+   }
+
+   public static StormFogColors getStormFogColors(int phase) {
+      return INSTANCE.stormFogColors.getOrDefault(
+         net.minecraft.util.Mth.clamp(phase, 0, 7), DEFAULT_STORM_FOG_COLORS);
    }
 }
