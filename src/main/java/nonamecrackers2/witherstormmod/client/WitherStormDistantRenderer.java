@@ -93,7 +93,6 @@ public final class WitherStormDistantRenderer {
       if (currentLevel != level) {
          REPLICAS.clear();
          REMOTE_BEACONS.clear();
-         REMOTE_BEACONS.clear();
          currentLevel = level;
       }
 
