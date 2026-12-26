@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -183,7 +184,7 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
       Vec3 direction = getViewVector(1.0F).scale(-1.0D).normalize();
       double distance = 0.0D;
       for (TentaclePartEntity part : parts) {
-         double length = part.getDimensions(Pose.STANDING).height;
+         double length = part.getBbHeight();
          Vec3 center = position().add(direction.scale(distance + length * 0.5D));
          part.setPos(center.x, center.y - length * 0.5D, center.z);
          part.setXRot(getXRot());
@@ -321,7 +322,7 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
       private final TentacleEntity tentacle;
       DormantGoal(TentacleEntity tentacle) {
          this.tentacle = tentacle;
-         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+         setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP, Goal.Flag.TARGET));
       }
       @Override public boolean canUse() { return tentacle.isDormant(); }
    }
