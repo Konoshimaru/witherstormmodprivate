@@ -11,7 +11,6 @@ import nonamecrackers2.witherstormmod.client.SickenedPillagerRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedVindicatorRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedIronGolemRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedSnowGolemRenderer;
-import nonamecrackers2.witherstormmod.client.SickenedGoatRenderer;
 import nonamecrackers2.witherstormmod.client.WitheredSymbiontRenderer;
 
 import java.util.Map;
