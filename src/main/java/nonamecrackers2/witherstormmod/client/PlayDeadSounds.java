@@ -30,10 +30,43 @@ public final class PlayDeadSounds {
          return;
       }
       for (var entity : mc.level.entitiesForRendering()) {
+         if (entity instanceof nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity symbiont
+               && isPulling(symbiont) && PLAYING.add(symbiont.getId())) {
+            mc.getSoundManager().play(new PullLoop(symbiont));
+         }
          if (entity instanceof WitherStormEntity storm && storm.getPlayDeadState() == WitherStormEntity.PlayDead.FALLING
                && PLAYING.add(storm.getId())) {
             mc.getSoundManager().play(new Tremble(storm));
          }
+      }
+   }
+
+   private static boolean isPulling(nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity symbiont) {
+      return symbiont.getSyncedCastingTicks() > 0
+         && symbiont.getSpell() == nonamecrackers2.witherstormmod.common.init.WitherStormModSymbiontSpellTypes.PULL;
+   }
+
+   private static class PullLoop extends AbstractTickableSoundInstance {
+      private final nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity symbiont;
+
+      private PullLoop(nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity symbiont) {
+         super(WitherStormModSoundEvents.WITHERED_SYMBIONT_PULL.get(), SoundSource.HOSTILE, SoundInstance.createUnseededRandom());
+         this.symbiont = symbiont;
+         this.looping = true;
+         this.volume = 4.0F;
+         tick();
+      }
+
+      @Override
+      public void tick() {
+         if (symbiont.isRemoved() || !isPulling(symbiont)) {
+            PLAYING.remove(symbiont.getId());
+            stop();
+            return;
+         }
+         x = symbiont.getX();
+         y = symbiont.getY();
+         z = symbiont.getZ();
       }
    }
 

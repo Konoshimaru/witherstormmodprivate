@@ -130,6 +130,7 @@ public class WitherStormRenderer extends WitherBossRenderer {
       model.renderInjuredHeads(entity, stack, buffer.getBuffer(RenderType.entityDecal(tex("wither_storm_hurt_overlay.png"))),
          overlay, packedLight, 1.0F, 1.0F, 1.0F, 1.0F);
       stack.popPose();
+      DebrisCloudRenderer.render(entity, partialTicks, stack, buffer, packedLight);
       StormAuraRenderer.render(entity, partialTicks, stack, buffer, packedLight);
       renderBeams(model, entity, stack, buffer, partialTicks);
    }

@@ -192,6 +192,8 @@ public class WitheredSymbiontEntity extends Monster {
    public boolean isVulnerable() { return getStage() == BossfightStage.VULNERABLE; }
    public int getSpellsUsed() { return spellsUsed; }
    public int getSpellCastingTime() { return spellCastingTime; }
+   /** Valid on both sides, unlike the server's countdown. */
+   public int getSyncedCastingTicks() { return entityData.get(SPELL_CASTING_TICKS); }
    public UseSpellGoal getUseSpellGoal() { return useSpellGoal; }
    public int getNextSpellPickCount() { return nextSpellPickCount; }
    public void setNextSpellPickCount(int count) { nextSpellPickCount = count; }

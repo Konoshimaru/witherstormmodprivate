@@ -152,7 +152,7 @@ public class WitherStormModItems {
    public static final DeferredItem<nonamecrackers2.witherstormmod.common.item.AmuletItem> AMULET =
       ITEMS.register("amulet", () -> new nonamecrackers2.witherstormmod.common.item.AmuletItem(
          new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
-   public static final DeferredItem<Item> EYE_OF_THE_STORM = ITEMS.registerSimpleItem("eye_of_the_storm", new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+   public static final DeferredItem<Item> EYE_OF_THE_STORM = ITEMS.register("eye_of_the_storm", () -> new nonamecrackers2.witherstormmod.common.item.EyeOfTheStormItem(new Item.Properties().rarity(Rarity.EPIC)));
    public static final DeferredItem<Item> FORMIDI_BLADE = ITEMS.registerSimpleItem("formidi_blade", new Item.Properties().rarity(Rarity.EPIC));
    public static final DeferredItem<SpyglassItem> PHASOMETER = ITEMS.register("phasometer", () -> new nonamecrackers2.witherstormmod.common.item.PhasometerItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
    public static final DeferredItem<Item> COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));

@@ -108,6 +108,8 @@ class BowelsBossFight {
             specialDeathTicks = 0;
             winHandled = false;
             block.shake(240.0F, 14.0F);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(block,
+               new nonamecrackers2.witherstormmod.common.network.BlindScreenPayload(240, 120, 80));
             block.sound(WitherStormModSoundEvents.LOUD_TREMBLE.get(), 5.0F);
             block.sound(WitherStormModSoundEvents.BOWELS_LOUD_HURT.get(), 5.0F);
             block.sound(WitherStormModSoundEvents.COMMAND_BLOCK_DESTRUCT.get(), 64.0F);
