@@ -1,5 +1,8 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.MobType;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
 
@@ -25,5 +28,32 @@ public class SickenedVillager extends Villager implements WitherSickened {
 
    public static AttributeSupplier.Builder createSickenedAttributes() {
       return Villager.createAttributes();
+   }
+
+   @Override
+   protected SoundEvent getAmbientSound() {
+      return SoundEvents.ZOMBIE_VILLAGER_AMBIENT;
+   }
+
+   @Override
+   protected SoundEvent getHurtSound(DamageSource source) {
+      return SoundEvents.ZOMBIE_VILLAGER_HURT;
+   }
+
+   @Override
+   protected SoundEvent getDeathSound() {
+      return SoundEvents.ZOMBIE_VILLAGER_DEATH;
+   }
+
+   @Override
+   protected SoundEvent getStepSound() {
+      return SoundEvents.ZOMBIE_VILLAGER_STEP;
+   }
+
+   /** Matches the original Sickened zombie-family baby/adult vocal pitch range. */
+   @Override
+   public float getVoicePitch() {
+      float basePitch = this.isBaby() ? 1.15F : 0.65F;
+      return (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F + basePitch;
    }
 }
