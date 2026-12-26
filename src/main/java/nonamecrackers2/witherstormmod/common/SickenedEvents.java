@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.village.ReputationEventType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Wolf;
@@ -220,6 +221,9 @@ public class SickenedEvents {
          if (cureOwner != null && mob.level() instanceof ServerLevel serverLevel) {
             ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(cureOwner);
             if (player != null) {
+               if (cured instanceof Villager villager) {
+                  serverLevel.onReputationEvent(ReputationEventType.ZOMBIE_VILLAGER_CURED, player, villager);
+               }
                AdvancementHelper.award(player, "main/cured_sickened_mob", "cured_sickened_mob");
             }
          }
