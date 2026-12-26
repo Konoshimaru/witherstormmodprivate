@@ -1,6 +1,9 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -45,12 +48,16 @@ public class CommandBlockEntity extends Entity {
    private int stateTicks, glareTicks, seenHits;
    private float protectionY, protectionYO;
    private UUID killer;
+   private UUID podiumClusterUUID;
+   private BlockClusterEntity podiumCluster;
+   private final ServerBossEvent bossInfo;
    private final BowelsBossFight fight = new BowelsBossFight(this);
 
    public CommandBlockEntity(EntityType<? extends CommandBlockEntity> type, Level level) {
       super(type, level);
       this.noPhysics = true;
       this.setNoGravity(true);
+      this.bossInfo = new ServerBossEvent(Component.literal("Command Block"), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
       for (float angle : new float[] {0, 180, 145, 35, -35, 215}) ribs.add(new StructureAnimationHelper(angle));
    }
 
@@ -74,6 +81,50 @@ public class CommandBlockEntity extends Entity {
    public void setDeathTicks(int ticks) { entityData.set(DEATH_TICKS, ticks); }
    public int getGlareTicks() { return glareTicks; }
    public UUID getKiller() { return killer; }
+   public void updateBossBar(boolean visible) {
+      this.bossInfo.setProgress(Mth.clamp((4.0F - getHits()) / 4.0F, 0.0F, 1.0F));
+      this.bossInfo.setVisible(visible);
+   }
+   @Override
+   public void startSeenByPlayer(ServerPlayer player) {
+      super.startSeenByPlayer(player);
+      this.bossInfo.addPlayer(player);
+   }
+   @Override
+   public void stopSeenByPlayer(ServerPlayer player) {
+      super.stopSeenByPlayer(player);
+      this.bossInfo.removePlayer(player);
+   }
+   public void createPodiumCluster() {
+      if (!(level() instanceof ServerLevel server)) return;
+      findPodiumCluster();
+      if (podiumCluster != null && podiumCluster.isAlive()) return;
+      BlockClusterEntity cluster = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(server);
+      if (cluster == null) return;
+      BlockPos min = blockPosition().offset(-5, -13, -5);
+      BlockPos max = min.offset(10, 19, 10);
+      cluster.populateBox(min, max);
+      if (server.addFreshEntity(cluster)) {
+         podiumCluster = cluster;
+         podiumClusterUUID = cluster.getUUID();
+      }
+   }
+   public void movePodiumCluster(Vec3 delta) {
+      if (level() instanceof ServerLevel) findPodiumCluster();
+      if (podiumCluster != null && podiumCluster.isAlive()) {
+         podiumCluster.setDeltaMovement(delta);
+         podiumCluster.hasImpulse = true;
+         setPos(getX() + delta.x, getY() + delta.y, getZ() + delta.z);
+      }
+   }
+   public void stopPodiumCluster() {
+      if (level() instanceof ServerLevel) findPodiumCluster();
+      if (podiumCluster != null) podiumCluster.setDeltaMovement(Vec3.ZERO);
+   }
+   private void findPodiumCluster() {
+      if (podiumCluster == null && podiumClusterUUID != null && level() instanceof ServerLevel server
+            && server.getEntity(podiumClusterUUID) instanceof BlockClusterEntity found) podiumCluster = found;
+   }
    public float getProtectionYOffset(float pt) { return Mth.lerp(pt, protectionYO, protectionY); }
 
    @Override
@@ -168,6 +219,7 @@ public class CommandBlockEntity extends Entity {
          }
       }
       if (state == State.BOSSFIGHT) {
+         findPodiumCluster();
          fight.tick(server);
          return;
       }
@@ -272,6 +324,8 @@ public class CommandBlockEntity extends Entity {
       stateTicks = tag.getInt("StateTicks");
       lured = tag.hasUUID("Lured") ? tag.getUUID("Lured") : null;
       killer = tag.hasUUID("Killer") ? tag.getUUID("Killer") : null;
+      podiumClusterUUID = tag.hasUUID("PodiumCluster") ? tag.getUUID("PodiumCluster") : null;
+      podiumCluster = null;
       setHits(tag.getInt("Hits"));
       fight.load(tag);
    }
@@ -283,6 +337,7 @@ public class CommandBlockEntity extends Entity {
       tag.putInt("StateTicks", stateTicks);
       if (lured != null) tag.putUUID("Lured", lured);
       if (killer != null) tag.putUUID("Killer", killer);
+      if (podiumClusterUUID != null) tag.putUUID("PodiumCluster", podiumClusterUUID);
       tag.putInt("Hits", getHits());
       fight.save(tag);
    }

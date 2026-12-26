@@ -38,15 +38,18 @@ import nonamecrackers2.witherstormmod.common.world.BowelsFight;
 class BowelsBossFight {
    private static final int IDLE = 0, HIT = 1, MOVE = 2, WAIT = 3, WAVE_1 = 4, WAVE_2 = 5, WAVE_3 = 6, PROTECT = 7, DEATH = 8;
    private static final int[] ORDER = {IDLE, HIT, MOVE, WAIT, WAVE_1, IDLE, HIT, MOVE, WAIT, WAVE_2, PROTECT,
-      IDLE, HIT, MOVE, WAVE_3, PROTECT, IDLE, DEATH};
-   private static final int DEATH_INDEX = ORDER.length - 1;
-   private static final double[][] TENTACLES = {{2, -2, 3, -110}, {0, -2, 4, -90}, {-2, -2, 3, -70},
-      {2, -2, -3, 110}, {0, -2, -4, 90}, {-2, -2, -3, 70}};
+      IDLE, HIT, MOVE, WAVE_3, PROTECT, IDLE, DEATH, IDLE};
+   private static final int DEATH_INDEX = ORDER.length - 2;
+   private static final double[][] TENTACLES = {{2, -2, 3, -70}, {0, -2, 4, -90}, {-2, -2, 3, -110},
+      {2, -2, -3, 70}, {0, -2, -4, 90}, {-2, -2, -3, 110}};
 
    private final CommandBlockEntity block;
    private final List<UUID> tentacles = new ArrayList<>();
    private int index;
    private int ticks;
+   private int specialDeathTicks;
+   private boolean deathStarted;
+   private boolean winHandled;
 
    BowelsBossFight(CommandBlockEntity block) {
       this.block = block;
@@ -54,7 +57,7 @@ class BowelsBossFight {
 
    private int stage() { return ORDER[index]; }
 
-   boolean isVulnerable() { return stage() == IDLE || stage() == PROTECT; }
+   boolean isVulnerable() { return stage() == IDLE && !deathStarted; }
 
    void hit() {
       int hits = block.getHits() + 1;
@@ -85,6 +88,7 @@ class BowelsBossFight {
             liveTentacles(level).forEach(TentacleEntity::awaken);
          }
          case MOVE -> {
+            block.createPodiumCluster();
             block.shake(120.0F, 12.0F);
             block.sound(WitherStormModSoundEvents.LOUD_TREMBLE.get(), 1.0F);
          }
@@ -99,6 +103,9 @@ class BowelsBossFight {
          }
          case PROTECT -> liveTentacles(level).forEach(t -> t.curlAround(block.position()));
          case DEATH -> {
+            deathStarted = true;
+            specialDeathTicks = 0;
+            winHandled = false;
             block.shake(240.0F, 14.0F);
             block.sound(WitherStormModSoundEvents.LOUD_TREMBLE.get(), 5.0F);
             block.sound(WitherStormModSoundEvents.BOWELS_LOUD_HURT.get(), 5.0F);
@@ -112,6 +119,7 @@ class BowelsBossFight {
    }
 
    private void finish(ServerLevel level) {
+      if (stage() == MOVE) block.stopPodiumCluster();
       if (stage() == PROTECT) liveTentacles(level).forEach(TentacleEntity::stopCurling);
       if (stage() == WAVE_1 || stage() == WAVE_2 || stage() == WAVE_3)
          block.sound(WitherStormModSoundEvents.COMMAND_BLOCK_POWER_DOWN.get(), stage() == WAVE_3 ? 6.0F : 5.0F);
@@ -119,36 +127,55 @@ class BowelsBossFight {
    }
 
    void tick(ServerLevel level) {
-      if (!level.hasChunksAt(block.blockPosition().offset(-32, 0, -32), block.blockPosition().offset(32, 0, 32))) return;
+      if (!level.hasChunksAt(block.blockPosition().offset(-8, 0, -8), block.blockPosition().offset(8, 0, 8))) return;
       maintainTentacles(level);
+      if (deathStarted) {
+         specialDeathTicks++;
+         block.setDeathTicks(specialDeathTicks);
+         if (specialDeathTicks <= 160) dropPrimaryCeilingCluster(level);
+         if (specialDeathTicks == 161 && !winHandled) {
+            winHandled = true;
+            win(level);
+            set(level, DEATH_INDEX + 1);
+         }
+         if (specialDeathTicks > 240) {
+            removeTentacles();
+            block.updateBossBar(false);
+            block.discard();
+         }
+         return;
+      }
       ticks++;
       int stage = stage();
       boolean playersNear = !level.getEntitiesOfClass(ServerPlayer.class, block.getBoundingBox().inflate(128.0)).isEmpty();
       int hits = block.getHits();
+      block.updateBossBar(stage != IDLE || hits > 0);
       if (playersNear && hits > 0) {
-         int health = 4 - hits;
-         if (health > 0 && block.tickCount % (health * 20) == 0) dropCeiling(level, 8.0F, 24.0F);
-         if (health > 0 && block.tickCount % (health * 4) == 0) dropCeiling(level, 32.0F, 80.0F);
+         float healthPercent = Math.max(0.0F, (4.0F - hits) / 4.0F);
+         int interval = (int)(healthPercent * 80.0F);
+         int secondaryInterval = (int)(healthPercent * 16.0F);
+         if (interval > 0 && block.tickCount % interval == 0) dropPrimaryCeilingCluster(level);
+         if (secondaryInterval > 0 && block.tickCount % secondaryInterval == 0) dropSecondaryCeilingCluster(level);
       }
-      if (playersNear && stage != DEATH && block.tickCount % 100 == 0 && block.getRandom().nextDouble() <= 0.25)
-         summon(level, wave1(), 32, -1.0);
+      if (playersNear && level.dimension() == BowelsFight.BOWELS && block.tickCount % 100 == 0
+            && block.getRandom().nextDouble() <= 0.25) summon(level, idleMobs(), 8, 16);
       switch (stage) {
          case HIT -> { if (ticks > 60) set(level, index + 1); }
          case MOVE -> {
-            if (ticks % 20 == 0) raisePodium(level);
+            block.movePodiumCluster(new Vec3(0.0D, 0.05D, 0.0D));
             if (ticks > 100) set(level, index + 1);
          }
          case WAIT -> { if (ticks > 20) set(level, index + 1); }
          case WAVE_1 -> {
-            if (ticks % 8 == 0) summon(level, wave1(), 50, 2.0);
+            if (ticks % 8 == 0) summon(level, wave1(), 8, 50);
             if (ticks > 100) set(level, index + 1);
          }
          case WAVE_2 -> {
-            if (ticks % 10 == 0) summon(level, wave2(), 50, 4.0);
+            if (ticks % 10 == 0) summon(level, wave2(), 8, 50);
             if (ticks > 100) set(level, index + 1);
          }
          case WAVE_3 -> {
-            if (ticks % 5 == 0) summon(level, wave3(), 50, 8.0);
+            if (ticks % 5 == 0) summon(level, wave3(), 8, 50);
             if (ticks > 120) set(level, index + 1);
          }
          case PROTECT -> {
@@ -156,12 +183,7 @@ class BowelsBossFight {
             if (ticks % 20 == 0 && level.getEntitiesOfClass(WitheredSymbiontEntity.class, block.getBoundingBox().inflate(50.0), Mob::isAlive).isEmpty())
                set(level, index + 1);
          }
-         case DEATH -> {
-            block.setDeathTicks(ticks);
-            if (ticks <= 160) dropCeiling(level, 8.0F, 24.0F);
-            if (ticks == 161) win(level);
-            if (ticks > 240) { removeTentacles(); block.discard(); }
-         }
+         case DEATH -> { block.setDeathTicks(specialDeathTicks); }
          default -> { }
       }
    }
@@ -231,43 +253,87 @@ class BowelsBossFight {
          .build();
    }
 
-   private Mob summon(ServerLevel level, SimpleWeightedRandomList<EntityType<? extends Mob>> types, int diameter, double extraHealth) {
-      var random = block.getRandom();
-      EntityType<? extends Mob> type = types.getRandomValue(random).orElse(null);
-      if (type == null) return null;
-      Mob mob = type.create(level);
-      BlockPos pos = nearbyPos(level, type, diameter);
-      if (mob == null || pos == null) return null;
-      mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
-      if (!level.noCollision(mob)) return null;
-      EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
-      AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
-      if (health != null) {
-         health.addOrUpdateTransientModifier(new AttributeModifier(
-            ResourceLocation.fromNamespaceAndPath("witherstormmod", "bossfight_health"), extraHealth, AttributeModifier.Operation.ADD_VALUE));
-         mob.setHealth(mob.getMaxHealth());
-      }
-      if (mob instanceof Monster && extraHealth > 0 && (extraHealth > 2.0 || random.nextBoolean())) {
-         if (random.nextBoolean()) mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-         if (random.nextBoolean()) mob.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-      }
-      mob.setPersistenceRequired();
-      mob.spawnAnim();
-      mob.playAmbientSound();
-      level.sendParticles(WitherStormModParticleTypes.COMMAND_BLOCK.get(), mob.getX(), mob.getEyeY(), mob.getZ(), 20, 0.5, 0.5, 0.5, 0.2);
-      level.sendParticles(ParticleTypes.LARGE_SMOKE, mob.getX(), mob.getEyeY(), mob.getZ(), 20, 0.5, 0.5, 0.5, 0.01);
-      level.addFreshEntityWithPassengers(mob);
-      return mob;
+   private static SimpleWeightedRandomList<EntityType<? extends Mob>> idleMobs() {
+      return SimpleWeightedRandomList.<EntityType<? extends Mob>>builder()
+         .add(WitherStormModEntityTypes.SICKENED_ZOMBIE.get(), 10)
+         .add(WitherStormModEntityTypes.SICKENED_SKELETON.get(), 10)
+         .add(WitherStormModEntityTypes.SICKENED_SPIDER.get(), 6)
+         .add(WitherStormModEntityTypes.SICKENED_CREEPER.get(), 1)
+         .add(WitherStormModEntityTypes.SICKENED_CHICKEN.get(), 4)
+         .add(WitherStormModEntityTypes.SICKENED_COW.get(), 4)
+         .add(WitherStormModEntityTypes.SICKENED_PIG.get(), 4)
+         .add(WitherStormModEntityTypes.SICKENED_PARROT.get(), 2)
+         .add(WitherStormModEntityTypes.SICKENED_WOLF.get(), 1)
+         .add(WitherStormModEntityTypes.SICKENED_CAT.get(), 1)
+         .add(WitherStormModEntityTypes.SICKENED_BEE.get(), 1)
+         .add(WitherStormModEntityTypes.SICKENED_PILLAGER.get(), 3)
+         .add(WitherStormModEntityTypes.SICKENED_VINDICATOR.get(), 1)
+         .add(WitherStormModEntityTypes.SICKENED_VILLAGER.get(), 3)
+         .build();
    }
 
-   private BlockPos nearbyPos(ServerLevel level, EntityType<?> type, int diameter) {
-      var random = block.getRandom();
-      for (int i = 0; i < 5; i++) {
-         BlockPos pos = block.blockPosition().offset(random.nextInt(diameter) - diameter / 2, 0, random.nextInt(diameter) - diameter / 2);
-         for (int j = 0; j < 30 && level.getBlockState(pos.below()).isAir(); j++) pos = pos.below();
-         if (SpawnPlacements.isSpawnPositionOk(type, level, pos) && pos.distSqr(block.blockPosition()) > 36.0) return pos;
+   private Mob summon(ServerLevel level, SimpleWeightedRandomList<EntityType<? extends Mob>> types, int minRadius, int maxRadius) {
+      for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, block.getBoundingBox().inflate(128.0D))) {
+         EntityType<? extends Mob> type = types.getRandomValue(block.getRandom()).orElse(null);
+         if (type == null) continue;
+         Mob mob = type.create(level);
+         if (mob == null) continue;
+         BlockPos pos = randomPosAroundPlayer(level, type, player.blockPosition(), minRadius, maxRadius, 10);
+         if (pos == null) { mob.discard(); continue; }
+         mob.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D,
+            block.getRandom().nextFloat() * 360.0F, 0.0F);
+         if (!level.noCollision(mob)) { mob.discard(); continue; }
+         EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+         if (mob instanceof Monster || mob instanceof net.minecraft.world.entity.animal.AbstractGolem) addSpeedAttribute(mob);
+         addHealthAttribute(mob);
+         mob.setPersistenceRequired();
+         mob.spawnAnim();
+         mob.playAmbientSound();
+         level.sendParticles(WitherStormModParticleTypes.COMMAND_BLOCK.get(), mob.getX(), mob.getEyeY(), mob.getZ(),
+            20, block.getRandom().nextGaussian(), block.getRandom().nextGaussian(), block.getRandom().nextGaussian(), 0.2D);
+         level.sendParticles(ParticleTypes.LARGE_SMOKE, mob.getX(), mob.getEyeY(), mob.getZ(),
+            20, block.getRandom().nextGaussian(), block.getRandom().nextGaussian(), block.getRandom().nextGaussian(), 0.01D);
+         level.addFreshEntityWithPassengers(mob);
+         return mob;
       }
       return null;
+   }
+
+   private BlockPos randomPosAroundPlayer(ServerLevel level, EntityType<?> type, BlockPos playerPos,
+         int minDistance, int maxDistance, int attempts) {
+      for (int attempt = 0; attempt < attempts; attempt++) {
+         BlockPos pos = playerPos.offset(
+            block.getRandom().nextInt(maxDistance * 2 + 1) - maxDistance,
+            block.getRandom().nextInt(maxDistance + 1),
+            block.getRandom().nextInt(maxDistance * 2 + 1) - maxDistance);
+         double distanceSqr = playerPos.distSqr(pos);
+         if (distanceSqr < (double)(minDistance * minDistance) || distanceSqr > (double)(maxDistance * maxDistance)) continue;
+         for (int i = 0; i < 30 && level.getBlockState(pos.below()).isAir(); i++) pos = pos.below();
+         if (!SpawnPlacements.isSpawnPositionOk(type, level, pos)) continue;
+         if (Math.sqrt(playerPos.distSqr(pos)) <= 6.0D) continue;
+         return pos;
+      }
+      return null;
+   }
+
+   private void addHealthAttribute(Mob mob) {
+      AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
+      if (health == null) return;
+      double reduction = (block.getRandom().nextDouble() + 0.5D) * 2.0D;
+      health.addOrUpdateTransientModifier(new AttributeModifier(
+         ResourceLocation.fromNamespaceAndPath("witherstormmod", "bossfight_health"),
+         -reduction, AttributeModifier.Operation.ADD_VALUE));
+      mob.setHealth(mob.getMaxHealth());
+   }
+
+   private void addSpeedAttribute(Mob mob) {
+      AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
+      if (speed == null) return;
+      double reduction = mob instanceof nonamecrackers2.witherstormmod.common.entity.SickenedVindicator
+            || mob instanceof nonamecrackers2.witherstormmod.common.entity.SickenedIronGolem ? 0.08D : 0.06D;
+      speed.addOrUpdateTransientModifier(new AttributeModifier(
+         ResourceLocation.fromNamespaceAndPath("witherstormmod", "bossfight_speed"),
+         -reduction, AttributeModifier.Operation.ADD_VALUE));
    }
 
    private void summonSymbiont(ServerLevel level) {
@@ -287,36 +353,51 @@ class BowelsBossFight {
       symbiont.playSound(WitherStormModSoundEvents.WITHERED_SYMBIONT_SPAWN.get(), 4.0F, 1.0F);
    }
 
-   private void dropCeiling(ServerLevel level, float near, float far) {
-      var random = block.getRandom();
-      float angle = random.nextFloat() * net.minecraft.util.Mth.TWO_PI;
-      float distance = near + random.nextFloat() * (far - near);
-      BlockPos pos = block.blockPosition().offset((int) (Math.cos(angle) * distance), 10, (int) (Math.sin(angle) * distance));
-      if (!level.isLoaded(pos)) return;
-      for (int i = 0; i < 64 && level.getBlockState(pos).isAir(); i++) pos = pos.above();
-      if (level.getBlockState(pos).isAir() || !level.getBlockState(pos.below()).isAir()) return;
+   private void dropPrimaryCeilingCluster(ServerLevel level) {
+      BlockPos center = block.blockPosition();
+      if (!level.hasChunksAt(center.offset(-2, 0, -2), center.offset(2, 0, 2))) return;
+      float angle = block.getRandom().nextFloat() * net.minecraft.util.Mth.TWO_PI;
+      float distance = 8.0F + block.getRandom().nextFloat() * 24.0F;
+      int x = center.getX() + net.minecraft.util.Mth.floor(net.minecraft.util.Mth.cos(angle) * distance);
+      int z = center.getZ() + net.minecraft.util.Mth.floor(net.minecraft.util.Mth.sin(angle) * distance);
+      BlockPos pos = findCeiling(level, x, z, center.getY() + 10);
+      if (pos == null || !level.getBlockState(pos.below()).isAir()) return;
       BlockClusterEntity cluster = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level);
       if (cluster == null) return;
-      cluster.populateWithRadius(pos, 2.0F);
-      cluster.setRotationDelta(10.0F * (random.nextFloat() - 0.5F), 10.0F * (random.nextFloat() - 0.5F));
+      cluster.populateWithRadius(pos, 1.0F, true);
+      cluster.setRotationDelta(10.0F * (block.getRandom().nextFloat() - 0.5F),
+         10.0F * (block.getRandom().nextFloat() - 0.5F));
       level.addFreshEntity(cluster);
    }
 
-   private void raisePodium(ServerLevel level) {
-      BlockPos base = block.blockPosition();
-      AABB area = new AABB(base.getX() - 5, base.getY() - 13, base.getZ() - 5, base.getX() + 6, base.getY() + 7, base.getZ() + 6);
-      for (int y = 6; y >= -13; y--) {
-         for (int x = -5; x <= 5; x++) {
-            for (int z = -5; z <= 5; z++) {
-               BlockPos from = base.offset(x, y, z);
-               BlockState state = level.getBlockState(from);
-               if (!state.isAir() && level.getBlockEntity(from) == null) level.setBlock(from.above(), state, 2);
-            }
-         }
+   private void dropSecondaryCeilingCluster(ServerLevel level) {
+      BlockPos center = block.blockPosition();
+      if (!level.hasChunksAt(center.offset(-8, 0, -8), center.offset(8, 0, 8))) return;
+      for (int attempt = 0; attempt < 128; attempt++) {
+         float angle = block.getRandom().nextFloat() * net.minecraft.util.Mth.TWO_PI;
+         float distance = 32.0F + block.getRandom().nextFloat() * 80.0F;
+         int x = center.getX() + net.minecraft.util.Mth.floor(net.minecraft.util.Mth.cos(angle) * distance);
+         int z = center.getZ() + net.minecraft.util.Mth.floor(net.minecraft.util.Mth.sin(angle) * distance);
+         int startY = center.getY() + block.getRandom().nextInt(49) - 24;
+         if (!level.hasChunkAt(new BlockPos(x, startY, z))) continue;
+         BlockPos pos = findCeiling(level, x, z, startY);
+         if (pos == null || !level.getBlockState(pos.below()).isAir()) continue;
+         BlockClusterEntity cluster = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level);
+         if (cluster == null) return;
+         cluster.populateWithRadius(pos, 1.0F, true);
+         cluster.setRotationDelta(10.0F * (block.getRandom().nextFloat() - 0.5F),
+            10.0F * (block.getRandom().nextFloat() - 0.5F));
+         level.addFreshEntity(cluster);
+         return;
       }
-      for (var entity : level.getEntities(block, area, e -> !(e instanceof TentacleEntity)))
-         entity.teleportTo(entity.getX(), entity.getY() + 1.0, entity.getZ());
-      block.setPos(block.getX(), block.getY() + 1.0, block.getZ());
+   }
+
+   private BlockPos findCeiling(ServerLevel level, int x, int z, int startY) {
+      int y = Math.max(level.getMinBuildHeight(), startY);
+      int maxY = level.getMaxBuildHeight() - 1;
+      while (y <= maxY && level.getBlockState(new BlockPos(x, y, z)).isAir()) y++;
+      if (y > maxY) return null;
+      return new BlockPos(x, y, z);
    }
 
    private void win(ServerLevel level) {
@@ -348,7 +429,7 @@ class BowelsBossFight {
    }
 
    private void maintainTentacles(ServerLevel level) {
-      if (!tentacles.isEmpty() || block.tickCount < 20) return;
+      if (!tentacles.isEmpty()) return;
       for (double[] offset : TENTACLES) {
          TentacleEntity tentacle = WitherStormModEntityTypes.TENTACLE.get().create(level);
          if (tentacle == null) continue;
@@ -367,6 +448,9 @@ class BowelsBossFight {
    void save(CompoundTag tag) {
       tag.putInt("FightIndex", index);
       tag.putInt("FightTicks", ticks);
+      tag.putInt("SpecialDeathTicks", specialDeathTicks);
+      tag.putBoolean("DeathStarted", deathStarted);
+      tag.putBoolean("WinHandled", winHandled);
       net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
       tentacles.forEach(id -> list.add(NbtUtils.createUUID(id)));
       tag.put("Tentacles", list);
@@ -375,6 +459,9 @@ class BowelsBossFight {
    void load(CompoundTag tag) {
       index = Math.floorMod(tag.getInt("FightIndex"), ORDER.length);
       ticks = tag.getInt("FightTicks");
+      specialDeathTicks = tag.getInt("SpecialDeathTicks");
+      deathStarted = tag.getBoolean("DeathStarted") || index == DEATH_INDEX;
+      winHandled = tag.getBoolean("WinHandled");
       block.setFightPhase(index);
       tentacles.clear();
       for (var id : tag.getList("Tentacles", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) tentacles.add(NbtUtils.loadUUID(id));

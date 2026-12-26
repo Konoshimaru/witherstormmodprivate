@@ -259,6 +259,46 @@ public class BlockClusterEntity extends Entity {
       setBlocks(removed);
    }
 
+   /**
+    * Extracts the original podium volume into one persistent movable cluster.
+    * Positions are stored relative to the centre so the block renderer rotates
+    * and translates the complete platform as a single object.
+    */
+   public void populateBox(BlockPos min, BlockPos max) {
+      if (level().isClientSide) return;
+      int width = max.getX() - min.getX() + 1;
+      int height = max.getY() - min.getY() + 1;
+      int depth = max.getZ() - min.getZ() + 1;
+      BlockPos center = new BlockPos(
+         min.getX() + (width - 1) / 2,
+         min.getY() + (height - 1) / 2,
+         min.getZ() + (depth - 1) / 2);
+      int diameter = Math.max(width, Math.max(height, depth));
+      if ((diameter & 1) == 0) diameter++;
+      origin = center.immutable();
+      hasOrigin = true;
+      setClusterDiameter(diameter);
+      setPos(center.getX() + 0.5D, center.getY() - getBbHeight() / 2.0D + 0.5D, center.getZ() + 0.5D);
+      Map<BlockPos, BlockState> removed = new HashMap<>();
+      for (int x = min.getX(); x <= max.getX(); x++) {
+         for (int y = min.getY(); y <= max.getY(); y++) {
+            for (int z = min.getZ(); z <= max.getZ(); z++) {
+               BlockPos worldPos = new BlockPos(x, y, z);
+               if (!level().isLoaded(worldPos)) continue;
+               BlockState state = level().getBlockState(worldPos);
+               if (state.isAir() || state.is(WITHER_STORM_BLOCK_BLACKLIST) || state.hasBlockEntity()
+                     || state.getBlock() instanceof LiquidBlock || state.getDestroySpeed(level(), worldPos) < 0.0F) continue;
+               if (level().setBlock(worldPos, Blocks.AIR.defaultBlockState(), 3)) {
+                  removed.put(worldPos.subtract(center), state);
+               }
+            }
+         }
+      }
+      this.noPhysics = true;
+      this.setNoGravity(true);
+      setBlocks(removed);
+   }
+
    private void setBlocks(Map<BlockPos, BlockState> map) {
       blocks = map;
       long[] positions = new long[map.size()];
