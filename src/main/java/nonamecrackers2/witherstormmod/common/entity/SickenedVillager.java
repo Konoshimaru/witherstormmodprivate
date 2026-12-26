@@ -69,10 +69,14 @@ public class SickenedVillager extends Villager implements WitherSickened {
       return InteractionResult.FAIL;
    }
 
+   /** The cure timer is stored server-side by SickenedEvents. */
+   public boolean isConverting() {
+      return this.getPersistentData().contains("witherstormmod_cure_time");
+   }
+
    /** XP-bearing Sickened Villagers persist; active cures cannot despawn. */
    @Override
    public boolean removeWhenFarAway(double distance) {
-      return !this.getPersistentData().contains("witherstormmod_cure_time")
-         && this.getVillagerXp() == 0;
+      return !this.isConverting() && this.getVillagerXp() == 0;
    }
 }

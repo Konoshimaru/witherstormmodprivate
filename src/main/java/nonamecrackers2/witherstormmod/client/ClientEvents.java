@@ -1,6 +1,7 @@
 package nonamecrackers2.witherstormmod.client;
 
 import nonamecrackers2.witherstormmod.client.SickenedVillagerRenderer;
+import nonamecrackers2.witherstormmod.client.model.SickenedVillagerModel;
 import nonamecrackers2.witherstormmod.client.SickenedPhantomRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedParrotRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedWolfRenderer;
@@ -65,6 +66,9 @@ import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.i
 
 @EventBusSubscriber(modid = "witherstormmod", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientEvents {
+   public static final ModelLayerLocation SICKENED_VILLAGER = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "sickened_villager"), "main");
+   public static final ModelLayerLocation SICKENED_VILLAGER_INNER_ARMOR = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "sickened_villager_inner_armor"), "main");
+   public static final ModelLayerLocation SICKENED_VILLAGER_OUTER_ARMOR = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "sickened_villager_outer_armor"), "main");
    public static final ModelLayerLocation SICKENED_IRON_GOLEM = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "sickened_iron_golem"), "main");
    public static final ModelLayerLocation WITHERED_SYMBIONT = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "withered_symbiont"), "main");
    public static final ModelLayerLocation FLAMING_SKULL = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "flaming_wither_skull"), "main");
@@ -136,6 +140,9 @@ public class ClientEvents {
 
    @SubscribeEvent
    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+      event.registerLayerDefinition(SICKENED_VILLAGER, SickenedVillagerModel::createBodyLayer);
+      event.registerLayerDefinition(SICKENED_VILLAGER_INNER_ARMOR, () -> SickenedVillagerModel.createArmorLayer(new CubeDeformation(0.5F)));
+      event.registerLayerDefinition(SICKENED_VILLAGER_OUTER_ARMOR, () -> SickenedVillagerModel.createArmorLayer(new CubeDeformation(1.0F)));
       event.registerLayerDefinition(SICKENED_IRON_GOLEM, nonamecrackers2.witherstormmod.client.model.SickenedIronGolemModel::createBodyLayer);
        event.registerLayerDefinition(WITHERED_SYMBIONT, nonamecrackers2.witherstormmod.client.model.WitheredSymbiontModel::createLayerDefinition);
       event.registerLayerDefinition(P0, () -> WitherStormCommandBlockModel.createLayerDefinition(CubeDeformation.NONE));
