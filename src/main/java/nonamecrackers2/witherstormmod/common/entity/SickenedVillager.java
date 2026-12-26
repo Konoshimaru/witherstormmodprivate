@@ -3,6 +3,9 @@ package nonamecrackers2.witherstormmod.common.entity;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.MobType;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
 
@@ -55,5 +58,21 @@ public class SickenedVillager extends Villager implements WitherSickened {
    public float getVoicePitch() {
       float basePitch = this.isBaby() ? 1.15F : 0.65F;
       return (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F + basePitch;
+   }
+
+   /**
+    * The original Sickened Villager is not a trader. Golden Apple Stew is
+    * handled by SickenedEvents before this normal mob interaction is reached.
+    */
+   @Override
+   public InteractionResult mobInteract(Player player, InteractionHand hand) {
+      return InteractionResult.FAIL;
+   }
+
+   /** XP-bearing Sickened Villagers persist; active cures cannot despawn. */
+   @Override
+   public boolean removeWhenFarAway(double distance) {
+      return !this.getPersistentData().contains("witherstormmod_cure_time")
+         && this.getVillagerXp() == 0;
    }
 }
