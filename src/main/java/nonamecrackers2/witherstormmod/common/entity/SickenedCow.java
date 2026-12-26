@@ -101,4 +101,10 @@ public class SickenedCow extends Cow implements WitherSickened, Enemy {
    protected SoundEvent getDeathSound() {
       return SoundEvents.COW_DEATH;
    }
+   /** Original animal/humanoid Sickened pitch: 1.15 for babies and 0.65 for adults. */
+   @Override
+   public float getVoicePitch() {
+      float basePitch = this.isBaby() ? 1.15F : 0.65F;
+      return (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F + basePitch;
+   }
 }

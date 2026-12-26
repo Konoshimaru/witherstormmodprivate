@@ -47,4 +47,10 @@ public class SickenedCat extends Cat implements WitherSickened, Enemy {
       this.targetSelector.addGoal(3, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
    }
 
+   /** Original animal/humanoid Sickened pitch: 1.15 for babies and 0.65 for adults. */
+   @Override
+   public float getVoicePitch() {
+      float basePitch = this.isBaby() ? 1.15F : 0.65F;
+      return (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F + basePitch;
+   }
 }
