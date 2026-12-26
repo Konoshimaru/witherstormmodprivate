@@ -25,6 +25,7 @@ import net.minecraft.world.entity.animal.Bee;
  * special goals, infection modifiers and species-specific AI remain to be ported.
  */
 public class SickenedBee extends Bee implements WitherSickened, Enemy {
+   private int underWaterTicks;
    public SickenedBee(EntityType<? extends SickenedBee> type, Level level) {
       super(type, level);
    }
@@ -68,18 +69,31 @@ public class SickenedBee extends Bee implements WitherSickened, Enemy {
       return false;
    }
 
-   /** Emits the original phlegm motes around the bee every four ticks. */
+   /** Restores the original prolonged-submersion penalty and idle phlegm motes. */
    @Override
    public void aiStep() {
       super.aiStep();
-      if (!this.level().isClientSide || this.tickCount % 4 != 0) {
-         return;
+
+      if (this.isInWater()) {
+         this.underWaterTicks++;
+      } else {
+         this.underWaterTicks = 0;
       }
 
-      double x = this.getX() + this.getRandom().nextDouble();
-      double y = this.getY() + this.getRandom().nextDouble();
-      double z = this.getZ() + this.getRandom().nextDouble();
-      this.level().addParticle(WitherStormModParticleTypes.PHLEGM.get(),
-         x - 0.5D, y, z - 0.5D, 0.0D, 0.0D, 0.0D);
+      if (!this.level().isClientSide && this.underWaterTicks > 200) {
+         this.hurt(this.damageSources().drown(), 1.0F);
+      }
+
+      if (!this.level().isClientSide && this.tickCount % 4 == 0) {
+         // Server Level#addParticle is intentionally not used; the visual is emitted
+         // on clients below so every tracking client gets its own ambient particles.
+      }
+      if (this.level().isClientSide && this.tickCount % 4 == 0) {
+         double x = this.getX() + this.getRandom().nextDouble();
+         double y = this.getY() + this.getRandom().nextDouble();
+         double z = this.getZ() + this.getRandom().nextDouble();
+         this.level().addParticle(WitherStormModParticleTypes.PHLEGM.get(),
+            x - 0.5D, y, z - 0.5D, 0.0D, 0.0D, 0.0D);
+      }
    }
 }
