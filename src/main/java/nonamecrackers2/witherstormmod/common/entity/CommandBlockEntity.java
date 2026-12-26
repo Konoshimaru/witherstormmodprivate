@@ -45,8 +45,8 @@ public class CommandBlockEntity extends Entity {
    private UUID lured;
    private int stateTicks, glareTicks, seenHits;
    private float protectionY, protectionYO;
-   private int stagesLeft = 4;
-   private int shielded;
+   private UUID killer;
+   private final BowelsBossFight fight = new BowelsBossFight(this);
 
    public CommandBlockEntity(EntityType<? extends CommandBlockEntity> type, Level level) {
       super(type, level);
@@ -74,6 +74,7 @@ public class CommandBlockEntity extends Entity {
    public int getDeathTicks() { return entityData.get(DEATH_TICKS); }
    public void setDeathTicks(int ticks) { entityData.set(DEATH_TICKS, ticks); }
    public int getGlareTicks() { return glareTicks; }
+   public UUID getKiller() { return killer; }
    public float getProtectionYOffset(float pt) { return Mth.lerp(pt, protectionYO, protectionY); }
 
    @Override
@@ -85,6 +86,7 @@ public class CommandBlockEntity extends Entity {
    public boolean hurt(DamageSource source, float amount) {
       if (level().isClientSide) return true;
       if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+         fight.removeTentacles();
          discard();
          return true;
       }
@@ -94,8 +96,11 @@ public class CommandBlockEntity extends Entity {
       if (attacker != null) {
          playSound(WitherStormModSoundEvents.COMMAND_BLOCK_HIT.get(), 4.0F, 1.0F);
          if (state == State.BOSSFIGHT) {
-            if (shielded == 0) strike();
-            return false;
+            if (fight.isVulnerable()) {
+               killer = attacker.getUUID();
+               fight.hit();
+               return true;
+            }
          }
          attacker.knockback(1.0, getX() - attacker.getX(), getZ() - attacker.getZ());
          attacker.hurtMarked = true;
@@ -164,7 +169,7 @@ public class CommandBlockEntity extends Entity {
          }
       }
       if (state == State.BOSSFIGHT) {
-         if (shielded > 0) shielded--;
+         fight.tick(server);
          return;
       }
       WitherStormEntity storm = owner != null && server.getEntity(owner) instanceof WitherStormEntity found ? found : null;
@@ -241,41 +246,12 @@ public class CommandBlockEntity extends Entity {
       if (player.distanceTo(this) < 3.0F) setState(State.REACTIVATING);
    }
 
-   /** One of four hits. Each leaves the block shielded for a while and calls in defenders. */
-   private void strike() {
-      ServerLevel server = (ServerLevel) level();
-      shielded = 200;
-      stagesLeft--;
-      setHits(4 - stagesLeft);
-      playSound(WitherStormModSoundEvents.COMMAND_BLOCK_DAMAGE.get(), 16.0F, 1.0F);
-      playSound(WitherStormModSoundEvents.COMMAND_BLOCK_CRACKS.get(), 16.0F, 1.0F);
-      if (stagesLeft > 0) {
-         for (int i = 0; i < 2 + (3 - stagesLeft); i++) {
-            var mob = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.SICKENED_ZOMBIE.get().create(server);
-            if (mob == null) continue;
-            mob.moveTo(getX() + random.nextInt(9) - 4, getY(), getZ() + random.nextInt(9) - 4, 0.0F, 0.0F);
-            server.addFreshEntity(mob);
-         }
-         return;
-      }
-      playSound(WitherStormModSoundEvents.COMMAND_BLOCK_DEATH.get(), 16.0F, 1.0F);
-      killOwner(server);
-      for (net.minecraft.server.level.ServerPlayer player : java.util.List.copyOf(server.players())) {
-         if (player.distanceToSqr(this) <= 10000.0) {
-            player.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(
-               nonamecrackers2.witherstormmod.common.init.WitherStormModItems.WITHERED_NETHER_STAR.get()));
-            nonamecrackers2.witherstormmod.common.world.BowelsFight.leave(player);
-         }
-      }
-      discard();
-   }
-
-   private void killOwner(ServerLevel from) {
+   public WitherStormEntity findStorm(ServerLevel from) {
+      if (owner == null) return null;
       for (ServerLevel level : from.getServer().getAllLevels()) {
-         if (level.getEntity(owner) instanceof WitherStormEntity storm) {
-            storm.hurt(storm.damageSources().genericKill(), Float.MAX_VALUE);
-         }
+         if (level.getEntity(owner) instanceof WitherStormEntity storm) return storm;
       }
+      return null;
    }
 
    @Override
@@ -296,10 +272,9 @@ public class CommandBlockEntity extends Entity {
       entityData.set(STATE, state.ordinal());
       stateTicks = tag.getInt("StateTicks");
       lured = tag.hasUUID("Lured") ? tag.getUUID("Lured") : null;
-      stagesLeft = tag.contains("StagesLeft") ? tag.getInt("StagesLeft") : 4;
-      setHits(tag.contains("Hits") ? tag.getInt("Hits") : 4 - stagesLeft);
-      setFightPhase(tag.getInt("FightPhase"));
-      setDeathTicks(tag.getInt("DeathTicks"));
+      killer = tag.hasUUID("Killer") ? tag.getUUID("Killer") : null;
+      setHits(tag.getInt("Hits"));
+      fight.load(tag);
    }
 
    @Override
@@ -308,9 +283,8 @@ public class CommandBlockEntity extends Entity {
       tag.putInt("State", getState().ordinal());
       tag.putInt("StateTicks", stateTicks);
       if (lured != null) tag.putUUID("Lured", lured);
-      tag.putInt("StagesLeft", stagesLeft);
+      if (killer != null) tag.putUUID("Killer", killer);
       tag.putInt("Hits", getHits());
-      tag.putInt("FightPhase", getFightPhase());
-      tag.putInt("DeathTicks", getDeathTicks());
+      fight.save(tag);
    }
 }
