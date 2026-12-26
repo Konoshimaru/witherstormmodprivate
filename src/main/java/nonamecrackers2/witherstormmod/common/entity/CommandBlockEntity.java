@@ -25,6 +25,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -34,7 +37,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 /**
  * The Storm's play-dead podium component and the central object of the Bowels boss encounter.
  */
-public class CommandBlockEntity extends Entity {
+public class CommandBlockEntity extends Mob {
    /** Original CommandBlockEntity.State, in order: each one advances to the next. */
    public enum State { IDLE, PLAYING_DEAD, LURING, REACTIVATING, BOSSFIGHT }
 
@@ -53,10 +56,25 @@ public class CommandBlockEntity extends Entity {
    private final ServerBossEvent bossInfo;
    private final BowelsBossFight fight = new BowelsBossFight(this);
 
+   public static AttributeSupplier.Builder createAttributes() {
+      return Mob.createMobAttributes()
+         .add(Attributes.MAX_HEALTH, 64.0D)
+         .add(Attributes.ARMOR, 32.0D)
+         .add(Attributes.ARMOR_TOUGHNESS, 32.0D)
+         .add(Attributes.FOLLOW_RANGE, 1024.0D)
+         .add(Attributes.ATTACK_DAMAGE, 32.0D);
+   }
+
+   @Override
+   protected void registerGoals() {
+      // The original Command Block has no navigation or autonomous AI goals.
+   }
+
    public CommandBlockEntity(EntityType<? extends CommandBlockEntity> type, Level level) {
       super(type, level);
       this.noPhysics = true;
       this.setNoGravity(true);
+      this.setNoAi(true);
       this.bossInfo = new ServerBossEvent(Component.literal("Command Block"), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
       for (float angle : new float[] {0, 180, 145, 35, -35, 215}) ribs.add(new StructureAnimationHelper(angle));
    }
@@ -82,7 +100,7 @@ public class CommandBlockEntity extends Entity {
    public int getGlareTicks() { return glareTicks; }
    public UUID getKiller() { return killer; }
    public void updateBossBar(boolean visible) {
-      this.bossInfo.setProgress(Mth.clamp((4.0F - getHits()) / 4.0F, 0.0F, 1.0F));
+      this.bossInfo.setProgress(getMaxHealth() <= 0.0F ? 0.0F : Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
       this.bossInfo.setVisible(visible);
    }
    @Override
@@ -148,7 +166,16 @@ public class CommandBlockEntity extends Entity {
          if (state == State.BOSSFIGHT) {
             if (fight.isVulnerable()) {
                killer = attacker.getUUID();
+               float quarterHealth = getMaxHealth() / 4.0F;
+               if (getHealth() <= quarterHealth) {
+                  // Let LivingEntity enter its real death state; tickDeath is held
+                  // by the boss controller until its 240-tick collapse completes.
+                  super.hurt(source, Float.MAX_VALUE);
+               } else {
+                  setHealth(getHealth() - quarterHealth);
+               }
                fight.hit();
+               updateBossBar(true);
                return true;
             }
          }
@@ -193,6 +220,12 @@ public class CommandBlockEntity extends Entity {
 
    public void shake(float duration, float power) {
       net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(this, new nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload(duration, power));
+   }
+
+   @Override
+   protected void tickDeath() {
+      if (getState() == State.BOSSFIGHT && fight.isDeathStarted()) return;
+      super.tickDeath();
    }
 
    @Override

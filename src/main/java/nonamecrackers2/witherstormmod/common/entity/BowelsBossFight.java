@@ -58,6 +58,7 @@ class BowelsBossFight {
    private int stage() { return ORDER[index]; }
 
    boolean isVulnerable() { return stage() == IDLE && !deathStarted; }
+   boolean isDeathStarted() { return deathStarted; }
 
    void hit() {
       int hits = block.getHits() + 1;
