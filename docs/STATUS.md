@@ -2,7 +2,7 @@
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
 
-Version in `gradle.properties` is the source of truth. 0.0.154: support beacons now draw the original-style slim textured connector to their linked main beacon, with colour tint, activation fade and a pulsing width. The 0.0.153 floating crystals, synchronized Sickened Villager cure state and Bowels ambience work remain. The branch has not been built or validated in-game. Last updated for 0.0.154 (2026-12-26).
+Version in `gradle.properties` is the source of truth. 0.0.155: beacon crystals now match the reference texture sampling: the main crystal uses the block-atlas tainted-dust sprite with a three-texel inset, and support crystals use the centered 25% UV window. The 0.0.154 support connector and prior parity work remain. The branch has not been built or validated in-game. Last updated for 0.0.155 (2026-12-26).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry
