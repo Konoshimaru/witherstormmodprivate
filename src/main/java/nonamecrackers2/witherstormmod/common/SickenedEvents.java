@@ -47,7 +47,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 
 @EventBusSubscriber(modid = "witherstormmod")
 public class SickenedEvents {
-   private static final String TIMER = "witherstormmod_cure_time";
+   private static final String TIMER = WitherSickened.CURE_TIMER_KEY;
    private static final String ORIGINAL_TYPE = "witherstormmod_original_entity_type";
    private static final String CURE_OWNER = "witherstormmod_cure_owner";
    /**

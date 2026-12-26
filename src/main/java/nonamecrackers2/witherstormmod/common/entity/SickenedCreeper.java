@@ -52,4 +52,9 @@ public class SickenedCreeper extends Creeper implements WitherSickened {
       float basePitch = this.isBaby() ? 1.35F : 0.85F;
       return (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F + basePitch;
    }
+   /** Preserve the original despawn rule while a cure is active. */
+   @Override
+   public boolean removeWhenFarAway(double distance) {
+      return this.sickenedRemoveWhenFarAway(distance);
+   }
 }

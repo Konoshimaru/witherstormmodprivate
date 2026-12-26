@@ -52,4 +52,9 @@ public class SickenedPillager extends Pillager implements WitherSickened {
       float basePitch = this.isBaby() ? 1.15F : 0.65F;
       return (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F + basePitch;
    }
+   /** Preserve the original despawn rule while a cure is active. */
+   @Override
+   public boolean removeWhenFarAway(double distance) {
+      return this.sickenedRemoveWhenFarAway(distance);
+   }
 }

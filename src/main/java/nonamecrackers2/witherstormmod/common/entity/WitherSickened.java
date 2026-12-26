@@ -12,6 +12,13 @@ import net.minecraft.world.entity.projectile.Projectile;
 
 /** Shared behavior contract for every original Sickened mob species. */
 public interface WitherSickened {
+   String CURE_TIMER_KEY = "witherstormmod_cure_time";
+
+   /** Sickened mobs remain persistent while the Golden Apple Stew cure is active. */
+   default boolean sickenedRemoveWhenFarAway(double distance) {
+      return !((Mob)this).getPersistentData().contains(CURE_TIMER_KEY);
+   }
+
    default boolean sickenedCanAttack(LivingEntity target) {
       return !(target instanceof WitherSickened)
          && !(target instanceof WitherStormEntity)
