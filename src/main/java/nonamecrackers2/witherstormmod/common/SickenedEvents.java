@@ -4,6 +4,7 @@ import java.util.UUID;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.entity.npc.VillagerDataHolder;
 import net.minecraft.world.entity.monster.ZombieVillager;
+import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.RegistryOps;
@@ -128,6 +129,8 @@ public class SickenedEvents {
       } else if (source instanceof Parrot from && target instanceof Parrot to) {
          to.setVariant(from.getVariant());
          copyTameableState(from, to);
+      } else if (source instanceof Phantom from && target instanceof Phantom to) {
+         to.setPhantomSize(from.getPhantomSize());
       }
    }
 
