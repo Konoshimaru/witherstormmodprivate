@@ -36,6 +36,9 @@ public final class SuperBeaconRenderer implements BlockEntityRenderer<SuperBeaco
          return;
       }
 
+      SuperBeaconCrystalRenderer.renderMain(beacon, partialTick, poseStack, bufferSource,
+         packedLight, packedOverlay);
+
       BlockPos pos = beacon.getBlockPos();
       if (beacon.isActive() && beacon.getBeaconLevel() > 0 && beacon.getBeamHeight() > 0) {
          int[] rgb = beacon.getBeamColor();

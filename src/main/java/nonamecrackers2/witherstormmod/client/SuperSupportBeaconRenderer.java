@@ -23,6 +23,9 @@ public final class SuperSupportBeaconRenderer implements BlockEntityRenderer<Sup
    @Override
    public void render(SuperSupportBeaconBlockEntity support, float partialTick, PoseStack poseStack,
          MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+      SuperBeaconCrystalRenderer.renderSupport(support, partialTick, poseStack, bufferSource,
+         packedLight, packedOverlay);
+
       Level level = support.getLevel();
       BlockPos mainPos = support.getConnectedBeacon();
       if (level == null || !support.isActive() || support.getColor() == null
