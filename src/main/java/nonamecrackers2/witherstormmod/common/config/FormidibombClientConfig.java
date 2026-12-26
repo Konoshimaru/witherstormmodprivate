@@ -8,6 +8,7 @@ public final class FormidibombClientConfig {
    public static final ModConfigSpec.BooleanValue BLINDING = BUILDER.define("blindingEffects", true);
    public static final ModConfigSpec.BooleanValue CHROMATIC_ABERRATION = BUILDER.define("chromaticAberration", true);
    public static final ModConfigSpec.BooleanValue EAR_RINGING = BUILDER.define("earRingingEffects", true);
+   public static final ModConfigSpec.BooleanValue PLAY_SYMBIONT_THEME = BUILDER.define("playSymbiontTheme", true);
    public static final ModConfigSpec SPEC = BUILDER.build();
 
    private FormidibombClientConfig() {
