@@ -15,8 +15,9 @@ import nonamecrackers2.witherstormmod.common.entity.WitherStormSegmentEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
 
 /**
- * Passive, client-only version of the original Wither Storm sky-fog ambience.
- * This only tints the fog color; it does not affect the world, entities or AI.
+ * Passive, client-only version of the original Wither Storm sky ambience.
+ * The effect changes environment colors only; it does not affect the world,
+ * entities, AI or server state.
  */
 @EventBusSubscriber(modid = "witherstormmod", value = Dist.CLIENT)
 public final class WitherStormSkyFogEffects {
@@ -24,12 +25,18 @@ public final class WitherStormSkyFogEffects {
    private static final double FULL_EFFECT_DISTANCE = 200.0D;
    private static final double DISTANCE_FADE_RANGE = 200.0D;
 
+   private enum ColorComponent {
+      SKY,
+      CLOUDS,
+      FOG
+   }
+
    private static float alpha = 1.0F;
    private static float alphaO = 1.0F;
    private static int colorTransitionTime;
-   private static BowelsFogColorManager.StormFogColors currentColors =
-      BowelsFogColorManager.getStormFogColors(0);
-   private static BowelsFogColorManager.StormFogColors previousColors = currentColors;
+   private static BowelsFogColorManager.StormColors currentColors =
+      BowelsFogColorManager.getStormColors(0);
+   private static BowelsFogColorManager.StormColors previousColors = currentColors;
 
    private WitherStormSkyFogEffects() {
    }
@@ -95,8 +102,8 @@ public final class WitherStormSkyFogEffects {
 
       alpha += (targetAlpha - alpha) / 25.0F;
 
-      BowelsFogColorManager.StormFogColors nextColors =
-         BowelsFogColorManager.getStormFogColors(phase);
+      BowelsFogColorManager.StormColors nextColors =
+         BowelsFogColorManager.getStormColors(phase);
       if (!nextColors.equals(currentColors)) {
          previousColors = currentColors;
          currentColors = nextColors;
@@ -120,32 +127,77 @@ public final class WitherStormSkyFogEffects {
          return;
       }
 
-      float partialTick = (float)event.getPartialTick();
+      Vec3 stormColor = getCurrentStormColor(level, (float)event.getPartialTick(), ColorComponent.FOG);
+      Vec3 blended = blendWithEnvironment(
+         new Vec3(event.getRed(), event.getGreen(), event.getBlue()),
+         stormColor,
+         (float)event.getPartialTick());
+      event.setRed((float)blended.x);
+      event.setGreen((float)blended.y);
+      event.setBlue((float)blended.z);
+   }
+
+   /** Matches the original ambient reduction of vanilla sky brightness. */
+   public static float blendSkyDarken(float original) {
+      if (!FormidibombClientConfig.RENDER_SKY_AMBIENCE.get()) {
+         return original;
+      }
+      return original * Math.min(alphaO + 0.4F, 1.0F);
+   }
+
+   /** Used by the client-level mixin to tint the vanilla sky color. */
+   public static Vec3 blendSkyColor(Vec3 original, float partialTick) {
+      return blendLevelColor(original, partialTick, ColorComponent.SKY);
+   }
+
+   /** Used by the client-level mixin to tint the vanilla cloud color. */
+   public static Vec3 blendCloudColor(Vec3 original, float partialTick) {
+      return blendLevelColor(original, partialTick, ColorComponent.CLOUDS);
+   }
+
+   private static Vec3 blendLevelColor(Vec3 original, float partialTick, ColorComponent component) {
+      if (!FormidibombClientConfig.RENDER_SKY_AMBIENCE.get()) {
+         return original;
+      }
+
+      Minecraft minecraft = Minecraft.getInstance();
+      ClientLevel level = minecraft.level;
+      if (level == null || minecraft.player == null) {
+         return original;
+      }
+
+      Vec3 stormColor = getCurrentStormColor(level, partialTick, component);
+      return blendWithEnvironment(original, stormColor, partialTick);
+   }
+
+   private static Vec3 getCurrentStormColor(ClientLevel level, float partialTick, ColorComponent component) {
       float transition = colorTransitionTime <= 0
          ? 1.0F
          : 1.0F - Mth.clamp(
             (colorTransitionTime - partialTick) / (float)COLOR_TRANSITION_TICKS, 0.0F, 1.0F);
 
-      float sunAngle = level.getSunAngle(partialTick);
-      float sunBrightness = Mth.sin(sunAngle) * 2.0F + 0.5F;
+      float timeOfDay = level.getTimeOfDay(partialTick);
+      float sunBrightness = Mth.sin(timeOfDay * (float)(Math.PI * 2.0D)) * 2.0F + 0.5F;
       float nightLerp = 1.0F - Mth.clamp(sunBrightness + 0.5F, 0.0F, 1.0F);
 
-      Vec3 previousColor = colorAtTime(previousColors, nightLerp);
-      Vec3 currentColor = colorAtTime(currentColors, nightLerp);
-      Vec3 stormColor = previousColor.lerp(currentColor, transition);
-
-      float blend = Mth.clamp(
-         Mth.lerp(partialTick, alphaO, alpha), 0.0F, 1.0F);
-      // Alpha 1 keeps the original environment color; alpha 0 fully applies
-      // the resource-pack Storm fog color.
-      event.setRed(Mth.lerp(blend, (float)stormColor.x, event.getRed()));
-      event.setGreen(Mth.lerp(blend, (float)stormColor.y, event.getGreen()));
-      event.setBlue(Mth.lerp(blend, (float)stormColor.z, event.getBlue()));
+      Vec3 previousColor = colorAtTime(previousColors, component, nightLerp);
+      Vec3 currentColor = colorAtTime(currentColors, component, nightLerp);
+      return previousColor.lerp(currentColor, transition);
    }
 
-   private static Vec3 colorAtTime(BowelsFogColorManager.StormFogColors colors, float nightLerp) {
-      return colors.night() == null
-         ? colors.day()
-         : colors.day().lerp(colors.night(), nightLerp);
+   private static Vec3 colorAtTime(BowelsFogColorManager.StormColors colors,
+         ColorComponent component, float nightLerp) {
+      return switch (component) {
+         case SKY -> colors.sky(nightLerp);
+         case CLOUDS -> colors.clouds(nightLerp);
+         case FOG -> colors.fog(nightLerp);
+      };
+   }
+
+   private static Vec3 blendWithEnvironment(Vec3 environmentColor, Vec3 stormColor, float partialTick) {
+      // Alpha 1 keeps the original environment color; alpha 0 fully applies
+      // the resource-pack Storm color.
+      float environmentShare = Mth.clamp(Mth.lerp(partialTick, alphaO, alpha), 0.0F, 1.0F);
+      return stormColor.lerp(environmentColor, environmentShare);
    }
 }
