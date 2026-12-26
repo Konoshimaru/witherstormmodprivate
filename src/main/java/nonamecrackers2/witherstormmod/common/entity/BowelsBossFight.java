@@ -349,6 +349,7 @@ class BowelsBossFight {
             AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
          symbiont.setHealth(symbiont.getMaxHealth());
       }
+      symbiont.setOwner(block.findStorm(level));
       symbiont.setPersistenceRequired();
       symbiont.playSound(WitherStormModSoundEvents.WITHERED_SYMBIONT_SPAWN.get(), 4.0F, 1.0F);
    }

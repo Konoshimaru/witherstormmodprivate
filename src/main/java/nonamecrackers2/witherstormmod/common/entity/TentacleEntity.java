@@ -116,6 +116,7 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
 
    public void awaken() {
       setDormant(false);
+      canStrangle = true;
       entityData.set(THRASHING, false);
       entityData.set(AWAKE, 40);
       animationSpeed = 6.0F;

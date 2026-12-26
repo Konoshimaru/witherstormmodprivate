@@ -355,19 +355,31 @@ public class WitheredSymbiontEntity extends Monster {
    @Override
    public void readAdditionalSaveData(CompoundTag tag) {
       super.readAdditionalSaveData(tag);
-      stage = BossfightStage.values()[Mth.clamp(tag.getInt("BossfightStage"), 0, BossfightStage.values().length - 1)];
-      entityData.set(BOSSFIGHT_STAGE, stage.ordinal());
-      stageTicks = tag.getInt("StageTicks");
-      spellCastingTime = tag.getInt("SpellCastingTicks");
-      entityData.set(SPELL_CASTING_TICKS, spellCastingTime);
-      nextSpellPickCount = tag.getInt("NextSpellPick");
-      spellsUsed = tag.getInt("SpellsUsed");
+      BossfightStage loadedStage = BossfightStage.values()[Mth.clamp(tag.getInt("BossfightStage"), 0, BossfightStage.values().length - 1)];
+      int loadedStageTicks = tag.getInt("StageTicks");
+      int loadedSpellTicks = tag.getInt("SpellCastingTicks");
+      int loadedNextSpellPick = tag.getInt("NextSpellPick");
+      int loadedSpellsUsed = tag.getInt("SpellsUsed");
+      String loadedSpell = tag.getString("Spell");
       setNonBossMode(tag.getBoolean("NonBossMode"));
       setRushMode(tag.getBoolean("RushMode"));
-      setHalfHealthLimit(!tag.contains("HalfHealthLimit") || tag.getBoolean("HalfHealthLimit"));
-      setSpell(WitherStormModSymbiontSpellTypes.byName(tag.getString("Spell")));
+      halfHealthLimit = !tag.contains("HalfHealthLimit") || tag.getBoolean("HalfHealthLimit");
+      entityData.set(SHOULD_NOT_GO_OVER_HALF, halfHealthLimit);
       summoner = tag.hasUUID("Summoner") ? tag.getUUID("Summoner") : null;
-      if (level().isServerSide()) setStage(stage);
+
+      // setStage initializes the stage's goal set and resets its clock. Restore
+      // the saved values only after that initialization to avoid erasing them.
+      if (level().isServerSide()) setStage(loadedStage);
+      else {
+         stage = loadedStage;
+         entityData.set(BOSSFIGHT_STAGE, loadedStage.ordinal());
+      }
+      stageTicks = loadedStageTicks;
+      nextSpellPickCount = loadedNextSpellPick;
+      spellsUsed = loadedSpellsUsed;
+      setSpell(WitherStormModSymbiontSpellTypes.byName(loadedSpell));
+      spellCastingTime = loadedSpellTicks;
+      entityData.set(SPELL_CASTING_TICKS, spellCastingTime);
    }
    @Override
    public void addAdditionalSaveData(CompoundTag tag) {
@@ -379,7 +391,7 @@ public class WitheredSymbiontEntity extends Monster {
       tag.putInt("SpellsUsed", spellsUsed);
       tag.putBoolean("NonBossMode", isNonBossMode());
       tag.putBoolean("RushMode", isRushMode());
-      tag.putBoolean("HalfHealthLimit", shouldNotGoOverHalfHealth());
+      tag.putBoolean("HalfHealthLimit", halfHealthLimit);
       tag.putString("Spell", WitherStormModSymbiontSpellTypes.nameOf(getSpell()));
       if (summoner != null) tag.putUUID("Summoner", summoner);
    }
