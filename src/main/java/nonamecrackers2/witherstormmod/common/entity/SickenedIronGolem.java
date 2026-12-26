@@ -48,4 +48,10 @@ public class SickenedIronGolem extends IronGolem implements WitherSickened, Enem
       this.targetSelector.addGoal(3, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
    }
 
+   /** Original default Sickened pitch: 1.35 for babies and 0.85 for adults. */
+   @Override
+   public float getVoicePitch() {
+      float basePitch = this.isBaby() ? 1.35F : 0.85F;
+      return (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F + basePitch;
+   }
 }
