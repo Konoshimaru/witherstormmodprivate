@@ -10,7 +10,10 @@ import nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload;
 
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.ItemTags;
@@ -20,6 +23,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import nonamecrackers2.witherstormmod.common.util.StructureAnimationHelper;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 
 /**
@@ -30,10 +36,15 @@ public class CommandBlockEntity extends Entity {
    /** Original CommandBlockEntity.State, in order: each one advances to the next. */
    public enum State { IDLE, PLAYING_DEAD, LURING, REACTIVATING, BOSSFIGHT }
 
+   private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(CommandBlockEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HITS = SynchedEntityData.defineId(CommandBlockEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(CommandBlockEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> DEATH_TICKS = SynchedEntityData.defineId(CommandBlockEntity.class, EntityDataSerializers.INT);
+   private final java.util.List<StructureAnimationHelper> ribs = new java.util.ArrayList<>();
    private UUID owner;
    private UUID lured;
-   private State state = State.PLAYING_DEAD;
-   private int stateTicks;
+   private int stateTicks, glareTicks, seenHits;
+   private float protectionY, protectionYO;
    private int stagesLeft = 4;
    private int shielded;
 
@@ -41,6 +52,7 @@ public class CommandBlockEntity extends Entity {
       super(type, level);
       this.noPhysics = true;
       this.setNoGravity(true);
+      for (float angle : new float[] {0, 180, 145, 35, -35, 215}) ribs.add(new StructureAnimationHelper(angle));
    }
 
    public void setOwner(UUID owner) {
@@ -51,9 +63,18 @@ public class CommandBlockEntity extends Entity {
       return owner;
    }
 
-   public void setBossFight() {
-      setState(State.BOSSFIGHT);
-   }
+   public void setBossFight() { setState(State.BOSSFIGHT); }
+   public State getState() { return State.values()[Mth.clamp(entityData.get(STATE), 0, State.values().length - 1)]; }
+   public boolean hasRibs() { return getState() != State.BOSSFIGHT; }
+   public java.util.List<StructureAnimationHelper> getRibStructure() { return ribs; }
+   public int getHits() { return entityData.get(HITS); }
+   public void setHits(int hits) { entityData.set(HITS, hits); }
+   public int getFightPhase() { return entityData.get(PHASE); }
+   public void setFightPhase(int phase) { entityData.set(PHASE, phase); }
+   public int getDeathTicks() { return entityData.get(DEATH_TICKS); }
+   public void setDeathTicks(int ticks) { entityData.set(DEATH_TICKS, ticks); }
+   public int getGlareTicks() { return glareTicks; }
+   public float getProtectionYOffset(float pt) { return Mth.lerp(pt, protectionYO, protectionY); }
 
    @Override
    public boolean isPickable() {
@@ -67,6 +88,7 @@ public class CommandBlockEntity extends Entity {
          discard();
          return true;
       }
+      State state = getState();
       LivingEntity attacker = source.getDirectEntity() instanceof LivingEntity living && living.getMainHandItem().is(
          ItemTags.create(ResourceLocation.fromNamespaceAndPath("witherstormmod", "command_block_tools"))) ? living : null;
       if (attacker != null) {
@@ -85,7 +107,7 @@ public class CommandBlockEntity extends Entity {
    }
 
    private void setState(State next) {
-      state = next;
+      entityData.set(STATE, next.ordinal());
       stateTicks = 0;
       if (!(level() instanceof ServerLevel server)) return;
       if (next == State.LURING) {
@@ -110,11 +132,30 @@ public class CommandBlockEntity extends Entity {
       server.sendParticles(WitherStormModParticleTypes.COMMAND_BLOCK.get(), x, y, z, 0, velocity.x, velocity.y, velocity.z, 1.0);
    }
 
+   public void sound(SoundEvent sound, float volume) {
+      level().playSound(null, getX(), getY(), getZ(), sound, SoundSource.HOSTILE, volume, 1.0F);
+   }
+
+   public void shake(float duration, float power) {
+      net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(this, new nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload(duration, power));
+   }
+
+   @Override
+   public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+      super.onSyncedDataUpdated(accessor);
+      if (level().isClientSide && STATE.equals(accessor)) stateTicks = 0;
+      if (level().isClientSide && HITS.equals(accessor)) {
+         if (getHits() > seenHits && tickCount > 1) glareTicks = 60;
+         seenHits = getHits();
+      }
+   }
+
    @Override
    public void tick() {
       super.tick();
-      if (!(level() instanceof ServerLevel server)) return;
       stateTicks++;
+      if (!(level() instanceof ServerLevel server)) { animate(); return; }
+      State state = getState();
       if (state != State.PLAYING_DEAD) {
          Vec3 eye = position().add(0.0, getBbHeight() * 0.5, 0.0);
          for (int i = 0; i < 5; i++) {
@@ -127,27 +168,54 @@ public class CommandBlockEntity extends Entity {
          return;
       }
       WitherStormEntity storm = owner != null && server.getEntity(owner) instanceof WitherStormEntity found ? found : null;
-      if (storm == null && tickCount > 1200) {
-         discard();
-         return;
-      }
+      if (storm == null && tickCount > 1200) { discard(); return; }
       if (state == State.PLAYING_DEAD) {
          for (ServerPlayer near : server.players()) {
-            if (isSearchable(near, 6.0)) {
-               lured = near.getUUID();
-               setState(State.LURING);
-               return;
-            }
+            if (isSearchable(near, 6.0)) { lured = near.getUUID(); setState(State.LURING); return; }
          }
-         if (WitherStormModConfig.REVIVAL_TIMER.get() && stateTicks > WitherStormModConfig.REVIVAL_TIME_MINUTES.get() * 1200) {
-            setState(State.REACTIVATING);
-         }
+         if (WitherStormModConfig.REVIVAL_TIMER.get() && stateTicks > WitherStormModConfig.REVIVAL_TIME_MINUTES.get() * 1200) setState(State.REACTIVATING);
       } else if (state == State.LURING) {
          if (storm != null) storm.showBossBarWhileReviving();
          lure(server);
       } else if (state == State.REACTIVATING && storm != null) {
          storm.showBossBarWhileReviving();
          if (stateTicks > 60) storm.reviveFromPlayingDead();
+      }
+   }
+
+   private void animate() {
+      if (glareTicks > 0) glareTicks--;
+      protectionYO = protectionY;
+      State state = getState();
+      if (state == State.PLAYING_DEAD) {
+         java.util.Random seeded = new java.util.Random(getUUID().getLeastSignificantBits());
+         boolean moved = false;
+         for (StructureAnimationHelper rib : ribs) {
+            moved |= rib.lerpBaseTo(-50.0F, 0.0F, Math.max(4, seeded.nextInt(11)));
+            moved |= rib.lerpTo(Math.max(30.0F, seeded.nextInt(131)), seeded.nextInt(21) - 10.0F, Math.max(4, seeded.nextInt(11)));
+         }
+         if (moved) crack();
+      } else if (state == State.LURING && stateTicks > 40) pose(-50.0F, 10, 60.0F, 20);
+      else if (state == State.REACTIVATING && stateTicks > 20) {
+         pose(0.0F, 40, 70.0F, 20);
+         if (protectionY > -0.8F && stateTicks > 40) protectionY -= 0.05F;
+      } else if (state == State.BOSSFIGHT) protectionY = 0.0F;
+      ribs.forEach(StructureAnimationHelper::tick);
+   }
+
+   private void pose(float base, int baseSteps, float curl, int steps) {
+      boolean moved = false;
+      for (StructureAnimationHelper rib : ribs) {
+         moved |= rib.lerpBaseTo(base, 0.0F, baseSteps);
+         moved |= rib.lerpTo(curl, 0.0F, steps);
+      }
+      if (moved) crack();
+   }
+
+   private void crack() {
+      for (int i = 0; i < ribs.size(); i++) {
+         level().playLocalSound(getX() + random.nextGaussian() * 3.0, getY(), getZ() + random.nextGaussian() * 3.0,
+            WitherStormModSoundEvents.RIB_BONE_CRACK.get(), SoundSource.AMBIENT, 0.2F, 0.8F, false);
       }
    }
 
@@ -178,6 +246,7 @@ public class CommandBlockEntity extends Entity {
       ServerLevel server = (ServerLevel) level();
       shielded = 200;
       stagesLeft--;
+      setHits(4 - stagesLeft);
       playSound(WitherStormModSoundEvents.COMMAND_BLOCK_DAMAGE.get(), 16.0F, 1.0F);
       playSound(WitherStormModSoundEvents.COMMAND_BLOCK_CRACKS.get(), 16.0F, 1.0F);
       if (stagesLeft > 0) {
@@ -211,25 +280,37 @@ public class CommandBlockEntity extends Entity {
 
    @Override
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+      builder.define(STATE, State.PLAYING_DEAD.ordinal());
+      builder.define(HITS, 0);
+      builder.define(PHASE, 0);
+      builder.define(DEATH_TICKS, 0);
    }
 
    @Override
    protected void readAdditionalSaveData(CompoundTag tag) {
       owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+      State state = State.PLAYING_DEAD;
       if (tag.contains("State")) state = State.values()[Math.floorMod(tag.getInt("State"), State.values().length)];
       else if (tag.getBoolean("BossFight")) state = State.BOSSFIGHT;
       else state = tag.contains("Reactivating") && tag.getInt("Reactivating") >= 0 ? State.REACTIVATING : State.PLAYING_DEAD;
+      entityData.set(STATE, state.ordinal());
       stateTicks = tag.getInt("StateTicks");
       lured = tag.hasUUID("Lured") ? tag.getUUID("Lured") : null;
       stagesLeft = tag.contains("StagesLeft") ? tag.getInt("StagesLeft") : 4;
+      setHits(tag.contains("Hits") ? tag.getInt("Hits") : 4 - stagesLeft);
+      setFightPhase(tag.getInt("FightPhase"));
+      setDeathTicks(tag.getInt("DeathTicks"));
    }
 
    @Override
    protected void addAdditionalSaveData(CompoundTag tag) {
       if (owner != null) tag.putUUID("Owner", owner);
-      tag.putInt("State", state.ordinal());
+      tag.putInt("State", getState().ordinal());
       tag.putInt("StateTicks", stateTicks);
       if (lured != null) tag.putUUID("Lured", lured);
       tag.putInt("StagesLeft", stagesLeft);
+      tag.putInt("Hits", getHits());
+      tag.putInt("FightPhase", getFightPhase());
+      tag.putInt("DeathTicks", getDeathTicks());
    }
 }
