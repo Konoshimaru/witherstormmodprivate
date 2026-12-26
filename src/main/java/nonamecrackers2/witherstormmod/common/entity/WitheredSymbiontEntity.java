@@ -10,6 +10,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.monster.Monster;
@@ -19,11 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.util.Mth;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 
-/**
- * Non-combat foundation for the Withered Symbiont. The original spell-stage
- * controller is intentionally kept separate until its data serializers and
- * spell implementations are ported.
- */
+/** Withered Symbiont used as the Bowels encounter's protected miniboss. */
 public class WitheredSymbiontEntity extends Monster {
    private final ServerBossEvent bossInfo = new ServerBossEvent(
       this.getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
@@ -47,9 +47,13 @@ public class WitheredSymbiontEntity extends Monster {
    @Override
    protected void registerGoals() {
       this.goalSelector.addGoal(0, new FloatGoal(this));
+      this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.1D, true));
       this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7D));
-      this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, net.minecraft.world.entity.player.Player.class, 6.0F));
+      this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
       this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+      this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+      this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+         player -> player.isAlive() && !player.isCreative() && !player.isSpectator()));
    }
 
    @Override

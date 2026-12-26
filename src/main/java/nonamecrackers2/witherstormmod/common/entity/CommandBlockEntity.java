@@ -29,8 +29,7 @@ import nonamecrackers2.witherstormmod.common.util.StructureAnimationHelper;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 
 /**
- * The Command Block on the podium of a Storm playing dead. Only that part of the original entity is ported:
- * striking it wakes the Storm. The boss fight inside the bowels is not.
+ * The Storm's play-dead podium component and the central object of the Bowels boss encounter.
  */
 public class CommandBlockEntity extends Entity {
    /** Original CommandBlockEntity.State, in order: each one advances to the next. */
