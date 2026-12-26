@@ -37,6 +37,7 @@ import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import nonamecrackers2.witherstormmod.common.entity.WitherSickened;
+import nonamecrackers2.witherstormmod.common.entity.SickenedVillager;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEffects;
@@ -258,6 +259,9 @@ public class SickenedEvents {
       if (!mob.level().isClientSide && !mob.getPersistentData().contains(TIMER)) {
          int time = mob.getRandom().nextInt(2401) + 3600;
          mob.getPersistentData().putInt(TIMER, time);
+         if (mob instanceof SickenedVillager villager) {
+            villager.setConverting(true);
+         }
          mob.getPersistentData().putUUID(CURE_OWNER, event.getEntity().getUUID());
          mob.setPersistenceRequired();
          mob.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, time, 0));
@@ -275,6 +279,9 @@ public class SickenedEvents {
    public static void onTick(EntityTickEvent.Post event) {
       if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide || !mob.isAlive()
             || !mob.getPersistentData().contains(TIMER)) return;
+      if (mob instanceof SickenedVillager villager) {
+         villager.setConverting(true);
+      }
       int time = mob.getPersistentData().getInt(TIMER) - 1;
       mob.getPersistentData().putInt(TIMER, time);
       if (time > 0) return;

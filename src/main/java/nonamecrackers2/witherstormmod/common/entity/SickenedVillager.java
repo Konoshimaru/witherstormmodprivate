@@ -11,6 +11,9 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
 
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.Level;
 
@@ -20,8 +23,17 @@ import net.minecraft.world.level.Level;
  * is ported.
  */
 public class SickenedVillager extends Villager implements WitherSickened {
+   private static final EntityDataAccessor<Boolean> CONVERTING =
+      SynchedEntityData.defineId(SickenedVillager.class, EntityDataSerializers.BOOLEAN);
+
    public SickenedVillager(EntityType<? extends SickenedVillager> type, Level level) {
       super(type, level);
+   }
+
+   @Override
+   protected void defineSynchedData(SynchedEntityData.Builder builder) {
+      super.defineSynchedData(builder);
+      builder.define(CONVERTING, false);
    }
 
    @Override
@@ -69,9 +81,14 @@ public class SickenedVillager extends Villager implements WitherSickened {
       return InteractionResult.FAIL;
    }
 
-   /** The cure timer is stored server-side by SickenedEvents. */
+   /** Synchronized for the client renderer; the persistent timer remains authoritative. */
    public boolean isConverting() {
-      return this.getPersistentData().contains("witherstormmod_cure_time");
+      return this.getEntityData().get(CONVERTING)
+         || this.getPersistentData().contains("witherstormmod_cure_time");
+   }
+
+   public void setConverting(boolean converting) {
+      this.getEntityData().set(CONVERTING, converting);
    }
 
    /** XP-bearing Sickened Villagers persist; active cures cannot despawn. */
