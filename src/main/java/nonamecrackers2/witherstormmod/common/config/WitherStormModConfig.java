@@ -37,6 +37,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue LOWER_BLOCK_RESISTANCE;
    public static final ModConfigSpec.BooleanValue SHOULD_SHOW_HOLE;
    public static final ModConfigSpec.BooleanValue RANDOM_BOWELS_ENTRANCE;
+   public static final ModConfigSpec.BooleanValue BOWELS_FALL_RESISTANCE;
    public static final ModConfigSpec.BooleanValue REVIVAL_TIMER;
    public static final ModConfigSpec.IntValue REVIVAL_TIME_MINUTES;
    public static final ModConfigSpec.IntValue REVIVAL_PLAYER_PROTECTION;
@@ -130,6 +131,9 @@ public final class WitherStormModConfig {
       RANDOM_BOWELS_ENTRANCE = BUILDER
          .comment("Choose a random underground entrance position when entering the Bowels dimension; falls back to the fixed entrance when no suitable position is found.")
          .define("randomBowelsEntrance", true);
+      BOWELS_FALL_RESISTANCE = BUILDER
+         .comment("Give players maximum-strength damage resistance when they fall out of the Bowels dimension.")
+         .define("bowelsFallResistance", true);
       BUILDER.pop();
 
       BUILDER.push("revival");

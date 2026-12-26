@@ -329,7 +329,9 @@ public final class BowelsFight {
 
       playTransportSound(player);
       player.fallDistance = 0.0F;
-      player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 255, false, false, false));
+      if (WitherStormModConfig.BOWELS_FALL_RESISTANCE.get()) {
+         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 255, false, false, false));
+      }
       player.getPersistentData().putLong("WitherStormEscapeUntil", target.getGameTime() + 2400L);
       clearReturnData(player);
    }
