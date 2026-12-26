@@ -41,8 +41,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import nonamecrackers2.witherstormmod.api.common.entity.WitherStormBase;
 import net.minecraft.server.level.ServerBossEvent;
-import net.minecraft.server.level.ServerLevel;
-import nonamecrackers2.witherstormmod.common.network.DistantStormSnapshotPayload;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
@@ -689,11 +687,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          entityData.set(headMouthAccessor(i), mouth);
       }
 
-      // Keep lightweight visual copies alive for clients outside the vanilla tracking range.
-      if (!level().isClientSide && getType() == WitherStormModEntityTypes.WITHER_STORM.get()
-            && tickCount % 2 == 0 && level() instanceof ServerLevel serverLevel) {
-         DistantStormSnapshotPayload.sendSnapshot(serverLevel, this);
-      }
    }
 
    @Override
