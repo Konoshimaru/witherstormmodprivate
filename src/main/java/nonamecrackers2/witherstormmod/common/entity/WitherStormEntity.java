@@ -570,6 +570,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override
    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
       super.onSyncedDataUpdated(accessor);
+      if (PLAY_DEAD.equals(accessor)) auraTicks = 0;
       if (PHASE.equals(accessor) || PLAY_DEAD.equals(accessor)) {
          refreshDimensions();
          if (this.headParts != null) {
@@ -609,6 +610,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    @Override
    public void tick() {
+      if (level().isClientSide) auraTicks++;
       super.tick();
       updateHeadParts();
       if (!level().isClientSide) {
@@ -792,6 +794,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> PLAY_DEAD =
       net.minecraft.network.syncher.SynchedEntityData.defineId(WitherStormEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
    private int stateTicks;
+   /** Client-side fade timer for the original debris rings and night shine. */
+   private int auraTicks = 120;
    /** Tamed pets consumed by the Storm are restored when it is defeated or plays dead. */
    private final java.util.Map<java.util.UUID, CompoundTag> consumedPets = new java.util.HashMap<>();
    private int revivalTicks;
@@ -892,6 +896,16 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private boolean playDeadDisablesAi() {
       PlayDead state = getPlayDeadState();
       return state == PlayDead.FALLING || state == PlayDead.PLAYING_DEAD;
+   }
+
+   /** Fades the Storm's decorative aura out as it falls and back in when it revives. */
+   public float getAuraAlpha(float partialTick) {
+      float ticks = auraTicks + partialTick;
+      return switch (getPlayDeadState()) {
+         case FALLING -> (120.0F - Math.min(ticks, 120.0F)) / 120.0F;
+         case PLAYING_DEAD -> 0.0F;
+         default -> Math.min(ticks, 80.0F) / 80.0F;
+      };
    }
 
    public boolean isOnBack() {
