@@ -59,7 +59,6 @@ public class SickenedEvents {
     * the normal convertTo lifecycle and are deliberately not copied here.
     */
    private static void copyCommonMobState(Mob source, Mob target) {
-      target.setHealth(Math.min(source.getHealth(), target.getMaxHealth()));
       target.setCustomName(source.getCustomName());
       target.setCustomNameVisible(source.isCustomNameVisible());
       target.setInvulnerable(source.isInvulnerable());
@@ -75,6 +74,13 @@ public class SickenedEvents {
 
       if (source instanceof AgeableMob from && target instanceof AgeableMob to) {
          to.setAge(from.getAge());
+      }
+   }
+
+   /** Preserves remaining health only when a living Sickened mob is cured. */
+   private static void copyRemainingHealth(Mob source, Mob target) {
+      if (source.isAlive()) {
+         target.setHealth(Math.min(source.getHealth(), target.getMaxHealth()));
       }
    }
 
@@ -319,6 +325,7 @@ public class SickenedEvents {
       Mob cured = mob.convertTo(type, true);
       if (cured != null) {
          copyCommonMobState(mob, cured);
+         copyRemainingHealth(mob, cured);
          copyVillagerState(mob, cured);
          copySpeciesState(mob, cured);
          if (cureOwner != null && mob.level() instanceof ServerLevel serverLevel) {
