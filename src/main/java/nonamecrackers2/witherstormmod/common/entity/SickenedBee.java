@@ -1,6 +1,10 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
 import net.minecraft.world.entity.MobType;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.server.level.ServerLevel;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
 
 import net.minecraft.world.entity.EntityType;
@@ -48,4 +52,34 @@ public class SickenedBee extends Bee implements WitherSickened, Enemy {
       this.targetSelector.addGoal(3, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
    }
 
+   /** The original Sickened Bee cannot breed and remains persistent at a distance. */
+   @Override
+   public boolean isFood(ItemStack stack) {
+      return false;
+   }
+
+   @Override
+   public Bee getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+      return null;
+   }
+
+   @Override
+   public boolean removeWhenFarAway(double distance) {
+      return false;
+   }
+
+   /** Emits the original phlegm motes around the bee every four ticks. */
+   @Override
+   public void aiStep() {
+      super.aiStep();
+      if (!this.level().isClientSide || this.tickCount % 4 != 0) {
+         return;
+      }
+
+      double x = this.getX() + this.getRandom().nextDouble();
+      double y = this.getY() + this.getRandom().nextDouble();
+      double z = this.getZ() + this.getRandom().nextDouble();
+      this.level().addParticle(WitherStormModParticleTypes.PHLEGM.get(),
+         x - 0.5D, y, z - 0.5D, 0.0D, 0.0D, 0.0D);
+   }
 }
