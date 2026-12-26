@@ -42,6 +42,11 @@ public final class BowelsFight {
       ResourceLocation.fromNamespaceAndPath("witherstormmod", "bowels"));
    private static final ResourceKey<Structure> STRUCTURE = ResourceKey.create(Registries.STRUCTURE,
       ResourceLocation.fromNamespaceAndPath("witherstormmod", "bowels"));
+   private static final String OWNER_KEY = "WitherStormBowelsOwner";
+   private static final String RETURN_DIMENSION_KEY = "WitherStormBowelsReturnDimension";
+   private static final String RETURN_X_KEY = "WitherStormBowelsReturnX";
+   private static final String RETURN_Y_KEY = "WitherStormBowelsReturnY";
+   private static final String RETURN_Z_KEY = "WitherStormBowelsReturnZ";
 
    private BowelsFight() {
    }
@@ -87,6 +92,57 @@ public final class BowelsFight {
       return null;
    }
 
+   /** Saves the latest safe destination while the owning Storm is loaded. */
+   private static void rememberReturnPosition(ServerPlayer player, UUID stormId) {
+      for (ServerLevel level : player.server.getAllLevels()) {
+         Entity entity = level.getEntity(stormId);
+         if (entity instanceof WitherStormEntity storm && storm.isAlive()) {
+            storeReturnPosition(player, level, storm.blockPosition().below(5));
+            return;
+         }
+      }
+   }
+
+   private static void storeReturnPosition(ServerPlayer player, ServerLevel level, BlockPos pos) {
+      CompoundTag data = player.getPersistentData();
+      data.putString(RETURN_DIMENSION_KEY, level.dimension().location().toString());
+      data.putInt(RETURN_X_KEY, pos.getX());
+      data.putInt(RETURN_Y_KEY, pos.getY());
+      data.putInt(RETURN_Z_KEY, pos.getZ());
+   }
+
+   /** Teleports to the last saved location, returning its level or null if unavailable. */
+   private static ServerLevel restoreSavedReturnPosition(ServerPlayer player) {
+      CompoundTag data = player.getPersistentData();
+      ResourceLocation dimensionId = ResourceLocation.tryParse(data.getString(RETURN_DIMENSION_KEY));
+      if (dimensionId == null) {
+         return null;
+      }
+
+      ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, dimensionId);
+      ServerLevel level = player.server.getLevel(key);
+      if (level == null) {
+         return null;
+      }
+
+      BlockPos pos = new BlockPos(
+         data.getInt(RETURN_X_KEY),
+         data.getInt(RETURN_Y_KEY),
+         data.getInt(RETURN_Z_KEY));
+      player.teleportTo(level, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+         player.getYRot(), player.getXRot());
+      return level;
+   }
+
+   private static void clearReturnData(ServerPlayer player) {
+      CompoundTag data = player.getPersistentData();
+      data.remove(OWNER_KEY);
+      data.remove(RETURN_DIMENSION_KEY);
+      data.remove(RETURN_X_KEY);
+      data.remove(RETURN_Y_KEY);
+      data.remove(RETURN_Z_KEY);
+   }
+
    public static void enter(ServerPlayer player, UUID storm) {
       ServerLevel bowels = player.server.getLevel(BOWELS);
       if (bowels == null || player.level() == bowels || player.isPassenger()) return;
@@ -99,7 +155,11 @@ public final class BowelsFight {
       BlockPos middle = start.getPieces().get(0).getBoundingBox().getCenter();
       BlockPos center = new BlockPos(middle.getX(), 0, middle.getZ());
       prepare(bowels, storm, center, rotation);
-      player.getPersistentData().putString("WitherStormBowelsOwner", storm.toString());
+      player.getPersistentData().putString(OWNER_KEY, storm.toString());
+      // The entry location is always available as a fallback; replace it with the
+      // Storm's last known location when that entity is currently loaded.
+      storeReturnPosition(player, (ServerLevel)player.level(), player.blockPosition());
+      rememberReturnPosition(player, storm);
 
       // Original entrance: 112 blocks out along the structure, dropped to the floor.
       BlockPos pos = center.above(120).offset(new BlockPos(-112, 0, 0).rotate(rotation));
@@ -132,32 +192,68 @@ public final class BowelsFight {
       }
    }
 
-   /** Back to the Storm, 5 blocks below it, or to world spawn if it is gone. */
+   /** Returns to the live Storm, last known Storm position, or world spawn. */
    public static void leave(ServerPlayer player) {
       ServerLevel target = player.server.overworld();
-      BlockPos pos = target.getSharedSpawnPos();
-      String stored = player.getPersistentData().getString("WitherStormBowelsOwner");
+      BlockPos spawn = target.getSharedSpawnPos();
+      String stored = player.getPersistentData().getString(OWNER_KEY);
+      UUID owner = null;
       if (!stored.isEmpty()) {
+         try {
+            owner = UUID.fromString(stored);
+         } catch (IllegalArgumentException ignored) {
+            // Invalid owner data falls through to the saved destination.
+         }
+      }
+
+      boolean returnedToStorm = false;
+      if (owner != null) {
          for (ServerLevel level : player.server.getAllLevels()) {
-            Entity entity = level.getEntity(UUID.fromString(stored));
-            if (entity instanceof WitherStormEntity) {
+            Entity entity = level.getEntity(owner);
+            if (entity instanceof WitherStormEntity storm && storm.isAlive()) {
                target = level;
-               pos = entity.blockPosition().below(5);
+               BlockPos pos = storm.blockPosition().below(5);
+               player.teleportTo(target, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+                  player.getYRot(), player.getXRot());
+               returnedToStorm = true;
+               break;
             }
          }
       }
-      player.teleportTo(target, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0.0F);
+
+      if (!returnedToStorm) {
+         ServerLevel fallback = restoreSavedReturnPosition(player);
+         if (fallback != null) {
+            target = fallback;
+         } else {
+            player.teleportTo(target, spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D,
+               player.getYRot(), player.getXRot());
+         }
+      }
+
       player.fallDistance = 0.0F;
       player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 255, false, false, false));
       player.getPersistentData().putLong("WitherStormEscapeUntil", target.getGameTime() + 2400L);
+      clearReturnData(player);
    }
 
-   /** Original rule: falling below Y 50 in the bowels throws you out. */
+   /** Refreshes the exit fallback while inside; falling below Y 50 still exits. */
    @SubscribeEvent
    public static void onPlayerTick(PlayerTickEvent.Post event) {
-      if (event.getEntity() instanceof ServerPlayer player && player.level().dimension() == BOWELS && player.getY() < 50.0
-            && !player.isSpectator()) {
-         leave(player);
+      if (event.getEntity() instanceof ServerPlayer player && player.level().dimension() == BOWELS) {
+         if (player.tickCount % 20 == 0) {
+            String stored = player.getPersistentData().getString(OWNER_KEY);
+            if (!stored.isEmpty()) {
+               try {
+                  rememberReturnPosition(player, UUID.fromString(stored));
+               } catch (IllegalArgumentException ignored) {
+                  // Exit will use the last valid fallback or the overworld spawn.
+               }
+            }
+         }
+         if (player.getY() < 50.0 && !player.isSpectator()) {
+            leave(player);
+         }
       }
    }
 }
