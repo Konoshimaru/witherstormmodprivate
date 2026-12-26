@@ -792,6 +792,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> PLAY_DEAD =
       net.minecraft.network.syncher.SynchedEntityData.defineId(WitherStormEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
    private int stateTicks;
+   /** Tamed pets consumed by the Storm are restored when it is defeated or plays dead. */
+   private final java.util.Map<java.util.UUID, CompoundTag> consumedPets = new java.util.HashMap<>();
    private int revivalTicks;
    private boolean recentlyRevived;
    private int commandBlockMissing;
@@ -923,6 +925,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       } else if (state == PlayDead.REVIVING) {
          recentlyRevived = true;
          stormSound(WitherStormModSoundEvents.WITHER_STORM_REACTIVATES.get(), 10.0F, 1.0F);
+         if (!isSegment()) awardNearby(server, nonamecrackers2.witherstormmod.common.init.WitherStormModTriggers.REVIVAL.get());
+      }
+      if (state == PlayDead.FALLING && !isSegment()) {
+         awardNearby(server, nonamecrackers2.witherstormmod.common.init.WitherStormModTriggers.PLAY_DEAD.get());
       }
       stormBossEvent.setVisible(!playDeadDisablesAi());
       refreshDimensions();
@@ -956,6 +962,49 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (getPhase() <= 3 || isDeadOrPlayingDead() || isSegment()) return false;
       setPlayDeadState(PlayDead.FALLING);
       return true;
+   }
+
+   /** Original storePet: a tamed animal the Storm eats is given back when it falls. */
+   private void storePet(Entity entity) {
+      if (!(entity instanceof net.minecraft.world.entity.TamableAnimal pet) || pet.getOwnerUUID() == null) return;
+      String id = pet.getEncodeId();
+      if (id == null) return;
+      consumedPets.computeIfAbsent(pet.getUUID(), key -> {
+         CompoundTag tag = new CompoundTag();
+         tag.putString("id", id);
+         pet.saveWithoutId(tag);
+         return tag;
+      });
+   }
+
+   private void spawnConsumedPets(net.minecraft.server.level.ServerLevel server, Vec3 pos) {
+      for (CompoundTag tag : consumedPets.values()) {
+         net.minecraft.world.entity.EntityType.create(tag, server).ifPresent(pet -> {
+            pet.setPos(pos);
+            if (pet instanceof LivingEntity living) {
+               living.setHealth(living.getMaxHealth());
+               living.removeAllEffects();
+               living.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.CONFUSION, 200, 0));
+            }
+            server.addWithUUID(pet);
+         });
+      }
+      consumedPets.clear();
+   }
+
+   private void awardNearby(net.minecraft.server.level.ServerLevel server, net.minecraft.advancements.critereon.PlayerTrigger trigger) {
+      for (var player : server.players()) {
+         if (player.distanceTo(this) <= 300.0F) trigger.trigger(player);
+      }
+   }
+
+   @Override
+   public void die(DamageSource source) {
+      super.die(source);
+      if (level() instanceof net.minecraft.server.level.ServerLevel server && isDeadOrDying()) {
+         spawnConsumedPets(server, Vec3.atBottomCenterOf(server.getHeightmapPos(
+            net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, blockPosition())));
+      }
    }
 
    /** Called when the podium's Command Block has been struck. */
@@ -998,6 +1047,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          }
       } else if (state == PlayDead.PLAYING_DEAD && !isSegment()) {
          if (isOnBack()) placePodium(server);
+         if (podiumPos != null && !consumedPets.isEmpty()) {
+            spawnConsumedPets(server, new Vec3(podiumPos.getX() + 0.5, podiumPos.getY() + 12.0, podiumPos.getZ() + 0.5));
+         }
          if (commandBlockId != null) {
             net.minecraft.world.entity.Entity block = server.getEntity(commandBlockId);
             if (block == null || !block.isAlive() || block.distanceTo(this) > 64.0F) {
@@ -1632,7 +1684,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             addConsumed(1);
          }
       } else {
+         storePet(target);
          boolean damaged = target.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
+         if (target.isAlive()) consumedPets.remove(target.getUUID());
          if (damaged && !target.isAlive()) {
             addConsumed(1);
             heal(target.getMaxHealth() / 2.0F);
@@ -2146,6 +2200,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public void addAdditionalSaveData(CompoundTag tag) {
       tag.putInt("PlayDeadState", getPlayDeadState().ordinal());
       tag.putInt("PlayDeadStateTicks", stateTicks);
+      net.minecraft.nbt.ListTag pets = new net.minecraft.nbt.ListTag();
+      pets.addAll(consumedPets.values());
+      tag.put("ConsumedPets", pets);
       tag.putBoolean("RecentlyRevived", recentlyRevived);
       tag.putInt("RevivalTicks", revivalTicks);
       if (podiumPos != null) tag.putLong("PodiumPos", podiumPos.asLong());
@@ -2172,6 +2229,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public void readAdditionalSaveData(CompoundTag tag) {
       entityData.set(PLAY_DEAD, tag.getInt("PlayDeadState"));
       stateTicks = tag.getInt("PlayDeadStateTicks");
+      consumedPets.clear();
+      for (var entry : tag.getList("ConsumedPets", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+         CompoundTag pet = (CompoundTag) entry;
+         if (pet.hasUUID("UUID")) consumedPets.put(pet.getUUID("UUID"), pet);
+      }
       recentlyRevived = tag.getBoolean("RecentlyRevived");
       revivalTicks = tag.getInt("RevivalTicks");
       podiumPos = tag.contains("PodiumPos") ? BlockPos.of(tag.getLong("PodiumPos")) : null;

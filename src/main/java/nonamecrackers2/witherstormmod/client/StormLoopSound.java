@@ -50,5 +50,6 @@ public class StormLoopSound extends AbstractTickableSoundInstance {
       if (player == null) return;
       double distance = player.position().distanceTo(storm.position());
       this.volume = (float) Mth.clamp(1.0 - (distance - fullVolumeDistance) / (silentDistance - fullVolumeDistance), 0.0, 1.0) * 0.8F;
+      if (storm.isDeadOrPlayingDead()) this.volume = 0.0F;
    }
 }
