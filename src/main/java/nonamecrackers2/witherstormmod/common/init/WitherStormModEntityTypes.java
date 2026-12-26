@@ -7,7 +7,6 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity;
-import nonamecrackers2.witherstormmod.common.entity.SickenedGoat;
 import nonamecrackers2.witherstormmod.common.entity.SickenedSnowGolem;
 import nonamecrackers2.witherstormmod.common.entity.SickenedIronGolem;
 import nonamecrackers2.witherstormmod.common.entity.SickenedVindicator;
@@ -71,8 +70,6 @@ public class WitherStormModEntityTypes {
       () -> EntityType.Builder.<SickenedIronGolem>of(SickenedIronGolem::new, MobCategory.MONSTER).sized(1.4F, 2.7F).clientTrackingRange(10).build("sickened_iron_golem"));
    public static final DeferredHolder<EntityType<?>, EntityType<SickenedSnowGolem>> SICKENED_SNOW_GOLEM = ENTITIES.register("sickened_snow_golem",
       () -> EntityType.Builder.<SickenedSnowGolem>of(SickenedSnowGolem::new, MobCategory.MONSTER).sized(0.7F, 1.9F).clientTrackingRange(10).build("sickened_snow_golem"));
-   public static final DeferredHolder<EntityType<?>, EntityType<SickenedGoat>> SICKENED_GOAT = ENTITIES.register("sickened_goat",
-      () -> EntityType.Builder.<SickenedGoat>of(SickenedGoat::new, MobCategory.MONSTER).sized(0.9F, 1.3F).clientTrackingRange(10).build("sickened_goat"));
    public static final DeferredHolder<EntityType<?>, EntityType<WitheredSymbiontEntity>> WITHERED_SYMBIONT = ENTITIES.register("withered_symbiont",
       () -> EntityType.Builder.<WitheredSymbiontEntity>of(WitheredSymbiontEntity::new, MobCategory.MONSTER).fireImmune().sized(1.2F, 3.8F).clientTrackingRange(10).build("withered_symbiont"));
    public static final DeferredHolder<EntityType<?>, EntityType<WitherStormEntity>> WITHER_STORM = ENTITIES.register("wither_storm",

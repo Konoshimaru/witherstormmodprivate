@@ -145,8 +145,6 @@ public class WitherStormModItems {
       () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_IRON_GOLEM, 6580844, 11511719, new Item.Properties()));
    public static final DeferredItem<DeferredSpawnEggItem> SICKENED_SNOW_GOLEM_SPAWN_EGG = ITEMS.register("sickened_snow_golem_spawn_egg",
       () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_SNOW_GOLEM, 6516613, 12700630, new Item.Properties()));
-   public static final DeferredItem<DeferredSpawnEggItem> SICKENED_GOAT_SPAWN_EGG = ITEMS.register("sickened_goat_spawn_egg",
-      () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.SICKENED_GOAT, 5917507, 11903121, new Item.Properties()));
    public static final DeferredItem<DeferredSpawnEggItem> WITHERED_SYMBIONT_SPAWN_EGG = ITEMS.register("withered_symbiont_spawn_egg",
       () -> new DeferredSpawnEggItem(WitherStormModEntityTypes.WITHERED_SYMBIONT, 0x4B2338, 0xD6B8C5, new Item.Properties()));
 

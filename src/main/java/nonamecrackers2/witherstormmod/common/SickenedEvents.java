@@ -58,7 +58,6 @@ public class SickenedEvents {
       if (type == EntityType.VINDICATOR) return WitherStormModEntityTypes.SICKENED_VINDICATOR.get();
       if (type == EntityType.IRON_GOLEM) return WitherStormModEntityTypes.SICKENED_IRON_GOLEM.get();
       if (type == EntityType.SNOW_GOLEM) return WitherStormModEntityTypes.SICKENED_SNOW_GOLEM.get();
-      if (type == EntityType.GOAT) return WitherStormModEntityTypes.SICKENED_GOAT.get();
       return null;
    }
 
@@ -98,7 +97,6 @@ public class SickenedEvents {
       if (type == WitherStormModEntityTypes.SICKENED_VINDICATOR.get()) return EntityType.VINDICATOR;
       if (type == WitherStormModEntityTypes.SICKENED_IRON_GOLEM.get()) return EntityType.IRON_GOLEM;
       if (type == WitherStormModEntityTypes.SICKENED_SNOW_GOLEM.get()) return EntityType.SNOW_GOLEM;
-      if (type == WitherStormModEntityTypes.SICKENED_GOAT.get()) return EntityType.GOAT;
       return null;
    }
 

@@ -56,7 +56,6 @@ public class WitherStormMod {
          event.put(WitherStormModEntityTypes.SICKENED_VINDICATOR.get(), nonamecrackers2.witherstormmod.common.entity.SickenedVindicator.createSickenedAttributes().build());
          event.put(WitherStormModEntityTypes.SICKENED_IRON_GOLEM.get(), nonamecrackers2.witherstormmod.common.entity.SickenedIronGolem.createSickenedAttributes().build());
          event.put(WitherStormModEntityTypes.SICKENED_SNOW_GOLEM.get(), nonamecrackers2.witherstormmod.common.entity.SickenedSnowGolem.createSickenedAttributes().build());
-         event.put(WitherStormModEntityTypes.SICKENED_GOAT.get(), nonamecrackers2.witherstormmod.common.entity.SickenedGoat.createSickenedAttributes().build());
          event.put(WitherStormModEntityTypes.WITHERED_SYMBIONT.get(), WitheredSymbiontEntity.createAttributes().build());
          event.put(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormEntity.createStormAttributes().build());
          event.put(WitherStormModEntityTypes.WITHER_STORM_SEGMENT.get(), WitherStormEntity.createStormAttributes().build());
