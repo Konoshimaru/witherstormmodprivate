@@ -104,6 +104,43 @@ public final class BlockTaintingReloadListener extends SimpleJsonResourceReloadL
       LOGGER.info("Loaded {} block-tainting rules", this.rules.size());
    }
 
+   /** Whether any loaded block-tainting rule accepts this state. */
+   public boolean canConvertBlock(BlockState state) {
+      if (state == null) {
+         return false;
+      }
+      for (Rule rule : this.rules) {
+         if (rule.matches(state)) {
+            return true;
+         }
+      }
+      return false;
+   }
+
+   /**
+    * Applies the first matching block-tainting rule at one position, independent
+    * of potion filters. This is used by non-potion systems such as the Sickened Bee.
+    */
+   public boolean convertBlock(BlockPos pos, Level level) {
+      if (level.isClientSide || !level.isLoaded(pos) || this.rules.isEmpty()) {
+         return false;
+      }
+
+      BlockState original = level.getBlockState(pos);
+      for (Rule rule : this.rules) {
+         if (!rule.matches(original)) {
+            continue;
+         }
+
+         BlockState replacement = rule.replacement();
+         for (Property<?> property : rule.copyProperties()) {
+            replacement = copyProperty(original, replacement, property);
+         }
+         return !replacement.equals(original) && level.setBlock(pos, replacement, 3);
+      }
+      return false;
+   }
+
    /** Applies rules whose potion-effect filter is present and matches the thrown potion. */
    public int convertBlocks(BoundingBox bounds, Level level, PotionContents potionContents) {
       if (level.isClientSide || potionContents == null || this.rules.isEmpty()) {

@@ -1,6 +1,12 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
 import net.minecraft.world.entity.MobType;
+import nonamecrackers2.witherstormmod.common.world.tainting.BlockTaintingReloadListener;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.core.BlockPos;
+import java.util.function.Predicate;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.AgeableMob;
@@ -25,6 +31,9 @@ import net.minecraft.world.entity.animal.Bee;
  * special goals, infection modifiers and species-specific AI remain to be ported.
  */
 public class SickenedBee extends Bee implements WitherSickened, Enemy {
+   public static final Predicate<BlockState> TAINTABLE =
+      state -> state.is(BlockTags.SMALL_FLOWERS)
+         && BlockTaintingReloadListener.INSTANCE.canConvertBlock(state);
    private int underWaterTicks;
    public SickenedBee(EntityType<? extends SickenedBee> type, Level level) {
       super(type, level);
@@ -48,9 +57,51 @@ public class SickenedBee extends Bee implements WitherSickened, Enemy {
    protected void registerGoals() {
       super.registerGoals();
       this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, false));
+      this.goalSelector.addGoal(7, new TaintFlowerGoal(this));
       this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
       this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
       this.targetSelector.addGoal(3, new nonamecrackers2.witherstormmod.common.entity.goal.SickenedMobsAttackGoal(this));
+   }
+
+   /** Original low-frequency, 120-tick flower/block conversion goal. */
+   private static final class TaintFlowerGoal extends Goal {
+      private final SickenedBee bee;
+      private int useTicks;
+
+      private TaintFlowerGoal(SickenedBee bee) {
+         this.bee = bee;
+      }
+
+      @Override
+      public boolean canUse() {
+         return !this.bee.isAngry() && this.bee.getRandom().nextFloat() >= 0.3F;
+      }
+
+      @Override
+      public boolean canContinueToUse() {
+         return !this.bee.isAngry() && this.useTicks > 0;
+      }
+
+      @Override
+      public void start() {
+         this.useTicks = 120;
+      }
+
+      @Override
+      public void tick() {
+         --this.useTicks;
+         if (this.bee.level().isClientSide || this.bee.getRandom().nextInt(30) != 0) {
+            return;
+         }
+
+         BlockPos currentPos = this.bee.blockPosition();
+         BlockPos savedFlowerPos = this.bee.getSavedFlowerPos();
+         if (TAINTABLE.test(this.bee.level().getBlockState(currentPos))) {
+            BlockTaintingReloadListener.INSTANCE.convertBlock(currentPos, this.bee.level());
+         } else if (savedFlowerPos != null && currentPos.distSqr(savedFlowerPos) <= 1.0D) {
+            BlockTaintingReloadListener.INSTANCE.convertBlock(savedFlowerPos, this.bee.level());
+         }
+      }
    }
 
    /** The original Sickened Bee cannot breed and remains persistent at a distance. */
@@ -84,10 +135,6 @@ public class SickenedBee extends Bee implements WitherSickened, Enemy {
          this.hurt(this.damageSources().drown(), 1.0F);
       }
 
-      if (!this.level().isClientSide && this.tickCount % 4 == 0) {
-         // Server Level#addParticle is intentionally not used; the visual is emitted
-         // on clients below so every tracking client gets its own ambient particles.
-      }
       if (this.level().isClientSide && this.tickCount % 4 == 0) {
          double x = this.getX() + this.getRandom().nextDouble();
          double y = this.getY() + this.getRandom().nextDouble();
