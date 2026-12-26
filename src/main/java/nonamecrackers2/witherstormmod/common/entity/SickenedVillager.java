@@ -53,10 +53,10 @@ public class SickenedVillager extends Villager implements WitherSickened {
       return SoundEvents.ZOMBIE_VILLAGER_STEP;
    }
 
-   /** Matches the original Sickened zombie-family baby/adult vocal pitch range. */
+   /** Sickened Villager inherits the original Sickened Zombie pitch range. */
    @Override
    public float getVoicePitch() {
-      float basePitch = this.isBaby() ? 1.15F : 0.65F;
+      float basePitch = this.isBaby() ? 1.35F : 0.85F;
       return (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F + basePitch;
    }
 

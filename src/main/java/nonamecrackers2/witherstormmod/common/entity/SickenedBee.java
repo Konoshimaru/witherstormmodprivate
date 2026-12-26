@@ -120,6 +120,13 @@ public class SickenedBee extends Bee implements WitherSickened, Enemy {
       return false;
    }
 
+   /** Original Sickened Bee voice pitch: 1.15 for babies and 0.65 for adults. */
+   @Override
+   public float getVoicePitch() {
+      float basePitch = this.isBaby() ? 1.15F : 0.65F;
+      return (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F + basePitch;
+   }
+
    /** Restores the original prolonged-submersion penalty and idle phlegm motes. */
    @Override
    public void aiStep() {
