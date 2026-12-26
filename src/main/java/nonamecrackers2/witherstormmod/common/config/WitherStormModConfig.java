@@ -36,6 +36,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue PHASE_FIVE_END_ONLY;
    public static final ModConfigSpec.BooleanValue LOWER_BLOCK_RESISTANCE;
    public static final ModConfigSpec.BooleanValue SHOULD_SHOW_HOLE;
+   public static final ModConfigSpec.BooleanValue RANDOM_BOWELS_ENTRANCE;
    public static final ModConfigSpec.BooleanValue REVIVAL_TIMER;
    public static final ModConfigSpec.IntValue REVIVAL_TIME_MINUTES;
    public static final ModConfigSpec.IntValue REVIVAL_PLAYER_PROTECTION;
@@ -126,6 +127,9 @@ public final class WitherStormModConfig {
 
       BUILDER.push("bowels");
       SHOULD_SHOW_HOLE = BUILDER.comment("The bowels entrance hole at the end of phase 7.").define("shouldShowHole", true);
+      RANDOM_BOWELS_ENTRANCE = BUILDER
+         .comment("Choose a random underground entrance position when entering the Bowels dimension; falls back to the fixed entrance when no suitable position is found.")
+         .define("randomBowelsEntrance", true);
       BUILDER.pop();
 
       BUILDER.push("revival");

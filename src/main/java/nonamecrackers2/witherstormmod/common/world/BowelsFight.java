@@ -19,6 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
@@ -32,6 +34,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
@@ -169,13 +172,48 @@ public final class BowelsFight {
       storeReturnPosition(player, (ServerLevel)player.level(), player.blockPosition());
       rememberReturnPosition(player, storm);
 
-      // Original entrance: 112 blocks out along the structure, dropped to the floor.
+      BlockPos pos = findEntrance(bowels, center, rotation);
+      player.teleportTo(bowels, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0.0F);
+      playTransportSound(player);
+   }
+
+   /**
+    * Mirrors the original configurable random Bowels entrance search. The fixed
+    * structure-aligned entrance remains the fallback when random entrances are
+    * disabled or no suitable underground position is found.
+    */
+   private static BlockPos findEntrance(ServerLevel bowels, BlockPos center, Rotation rotation) {
+      if (WitherStormModConfig.RANDOM_BOWELS_ENTRANCE.get()) {
+         BlockPos selected = null;
+         for (int radius = 96; radius > 35; radius -= 10) {
+            int startAngle = bowels.random.nextInt(360);
+            for (int i = 0; i < 360 / 20; i++) {
+               double angle = Math.toRadians(startAngle + 20 * i);
+               BlockPos candidate = new BlockPos(
+                  center.getX() + (int)(Math.sin(angle) * radius),
+                  112,
+                  center.getZ() + (int)(Math.cos(angle) * radius));
+               bowels.getChunk(candidate);
+               for (int scan = 0; scan < 30; scan++) {
+                  if (!bowels.getBlockState(candidate.below()).isAir()) break;
+                  candidate = candidate.below();
+               }
+               if (!SpawnPlacements.isSpawnPositionOk(EntityType.PLAYER, bowels, candidate)) continue;
+               long airBlocks = BlockPos.betweenClosedStream(candidate.offset(-10, -10, -10), candidate.offset(10, 10, 10))
+                  .filter(scanPos -> bowels.getBlockState(scanPos).isAir()).count();
+               if ((double)airBlocks / 8000.0D > 0.2D) continue;
+               // The original search keeps the last valid candidate in its ring order.
+               selected = candidate;
+            }
+         }
+         if (selected != null) return selected;
+      }
+
+      // Original static entrance: 112 blocks out along the structure, then down to the floor.
       BlockPos pos = center.above(120).offset(new BlockPos(-112, 0, 0).rotate(rotation));
       bowels.getChunk(pos);
       while (bowels.getBlockState(pos).isAir() && pos.getY() > 0) pos = pos.below();
-      pos = pos.above();
-      player.teleportTo(bowels, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0.0F);
-      playTransportSound(player);
+      return pos.above();
    }
 
    private static void prepare(ServerLevel bowels, UUID storm, BlockPos center, Rotation rotation) {
