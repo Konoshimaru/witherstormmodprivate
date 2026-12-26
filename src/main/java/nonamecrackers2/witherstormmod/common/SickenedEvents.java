@@ -25,6 +25,7 @@ import net.minecraft.world.entity.animal.Parrot;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -91,16 +92,27 @@ public class SickenedEvents {
    }
 
    /**
-    * Preserves the native identity fields that the original Sickened pet conversions
-    * explicitly round-trip. Variant holders are shared safely between the matching
-    * vanilla and Sickened subclasses.
+    * Cat and Wolf keep their vanilla collar colour in a private entity-data field.
+    * Feeding only that one saved field through the public entity data reader updates
+    * the colour without reloading UUID, position, health, ownership or other NBT.
+    */
+   private static void copyCollarColor(DyeColor color, Mob target) {
+      CompoundTag colorData = new CompoundTag();
+      colorData.putByte("CollarColor", (byte)color.getId());
+      target.readAdditionalSaveData(colorData);
+   }
+
+   /**
+    * Preserves native species identity across conversion without replacing entity NBT.
     */
    private static void copySpeciesState(Mob source, Mob target) {
       if (source instanceof Wolf from && target instanceof Wolf to) {
          to.setVariant(from.getVariant());
+         copyCollarColor(from.getCollarColor(), to);
          copyTameableState(from, to);
       } else if (source instanceof Cat from && target instanceof Cat to) {
          to.setVariant(from.getVariant());
+         copyCollarColor(from.getCollarColor(), to);
          copyTameableState(from, to);
       } else if (source instanceof Parrot from && target instanceof Parrot to) {
          to.setVariant(from.getVariant());
