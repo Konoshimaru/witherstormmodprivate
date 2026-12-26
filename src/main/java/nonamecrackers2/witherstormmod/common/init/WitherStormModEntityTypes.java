@@ -79,6 +79,9 @@ public class WitherStormModEntityTypes {
    public static final DeferredHolder<EntityType<?>, EntityType<nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity>> COMMAND_BLOCK = ENTITIES.register("command_block",
       () -> EntityType.Builder.<nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity>of(nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity::new, MobCategory.MISC)
          .sized(1.0F, 1.0F).fireImmune().clientTrackingRange(10).build("command_block"));
+   public static final DeferredHolder<EntityType<?>, EntityType<nonamecrackers2.witherstormmod.common.entity.TentacleEntity>> TENTACLE = ENTITIES.register("tentacle",
+      () -> EntityType.Builder.<nonamecrackers2.witherstormmod.common.entity.TentacleEntity>of(nonamecrackers2.witherstormmod.common.entity.TentacleEntity::new, MobCategory.MISC)
+         .sized(2.0F, 4.0F).fireImmune().clientTrackingRange(10).build("tentacle"));
    public static final DeferredHolder<EntityType<?>, EntityType<BlockClusterEntity>> BLOCK_CLUSTER = ENTITIES.register("block_cluster",
       () -> EntityType.Builder.<BlockClusterEntity>of(BlockClusterEntity::new, MobCategory.MISC).sized(1.0F, 1.0F).fireImmune().noSummon()
          .clientTrackingRange(12).updateInterval(2).build("block_cluster"));
