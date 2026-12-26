@@ -36,6 +36,9 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue PHASE_FIVE_END_ONLY;
    public static final ModConfigSpec.BooleanValue LOWER_BLOCK_RESISTANCE;
    public static final ModConfigSpec.BooleanValue SHOULD_SHOW_HOLE;
+   public static final ModConfigSpec.BooleanValue REVIVAL_TIMER;
+   public static final ModConfigSpec.IntValue REVIVAL_TIME_MINUTES;
+   public static final ModConfigSpec.IntValue REVIVAL_PLAYER_PROTECTION;
    public static final ModConfigSpec SPEC;
 
    static {
@@ -123,6 +126,14 @@ public final class WitherStormModConfig {
 
       BUILDER.push("bowels");
       SHOULD_SHOW_HOLE = BUILDER.comment("The bowels entrance hole at the end of phase 7.").define("shouldShowHole", true);
+      BUILDER.pop();
+
+      BUILDER.push("revival");
+      REVIVAL_TIMER = BUILDER.comment("Whether a Wither Storm playing dead revives by itself after a while.")
+         .define("revivalTimer", true);
+      REVIVAL_TIME_MINUTES = BUILDER.comment("Minutes before it revives.").defineInRange("revivalTimeMinutes", 60, 1, 120);
+      REVIVAL_PLAYER_PROTECTION = BUILDER.comment("Minutes after reviving during which players are ignored.")
+         .defineInRange("revivalPlayerProtection", 3, 1, 40);
       BUILDER.pop();
 
       SPEC = BUILDER.build();

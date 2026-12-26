@@ -562,13 +562,15 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    @Override
    protected EntityDimensions getDefaultDimensions(Pose pose) {
-      return SIZES[Mth.clamp(getPhase(), 0, MAX_PHASE)];
+      EntityDimensions size = SIZES[Mth.clamp(getPhase(), 0, MAX_PHASE)];
+      // Original: a Storm lying dead has a tenth of its height.
+      return getPlayDeadState() == PlayDead.PLAYING_DEAD ? size.scale(1.0F, 0.1F) : size;
    }
 
    @Override
    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
       super.onSyncedDataUpdated(accessor);
-      if (PHASE.equals(accessor)) {
+      if (PHASE.equals(accessor) || PLAY_DEAD.equals(accessor)) {
          refreshDimensions();
          if (this.headParts != null) {
             updateHeadParts();
@@ -667,6 +669,13 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             wantYaw = yBodyRot + Mth.clamp(Mth.wrapDegrees(wantYaw - yBodyRot), -75.0F, 75.0F);
          }
          float lookSteps = getPhase() > 3 ? 50.0F : 3.0F;
+         // Original: heads are thrown up while falling and slump once it lies there.
+         if (playDeadDisablesAi()) {
+            boolean falling = getPlayDeadState() == PlayDead.FALLING;
+            wantYaw = yBodyRot;
+            wantPitch = falling ? -50.0F : 40.0F;
+            lookSteps = falling ? 64.0F : 16.0F;
+         }
          float yaw = currentYaw + Mth.wrapDegrees(wantYaw - currentYaw) / lookSteps;
          float pitch = currentPitch + (Mth.clamp(wantPitch, -70.0F, 70.0F) - currentPitch) / lookSteps;
          float mouth = entityData.get(headMouthAccessor(i));
@@ -937,6 +946,18 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
    }
 
+   /** The boss bar returns as soon as the Command Block stirs. */
+   public void showBossBarWhileReviving() {
+      stormBossEvent.setVisible(true);
+   }
+
+   /** Original explode(): only a standing Storm past phase 3 can be blown out of the sky. */
+   public boolean explodeIntoPlayingDead() {
+      if (getPhase() <= 3 || isDeadOrPlayingDead() || isSegment()) return false;
+      setPlayDeadState(PlayDead.FALLING);
+      return true;
+   }
+
    /** Called when the podium's Command Block has been struck. */
    public void reviveFromPlayingDead() {
       if (getPlayDeadState() == PlayDead.PLAYING_DEAD) setPlayDeadState(PlayDead.REVIVING);
@@ -949,15 +970,20 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       stateTicks++;
       if (!playDeadDisablesAi()) {
          revivalTicks++;
-         // Original revivalPlayerProtection: 3 minutes.
-         if (revivalTicks > 3600) recentlyRevived = false;
+         if (revivalTicks > nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.REVIVAL_PLAYER_PROTECTION.get() * 1200) recentlyRevived = false;
       }
       if (state == PlayDead.NORMAL) return false;
 
       if (playDeadDisablesAi()) {
          setDeltaMovement(getDeltaMovement().x * 0.9, onGround() ? 0.0 : Math.max(-0.8, getDeltaMovement().y - 0.04),
             getDeltaMovement().z * 0.9);
+         boolean wasOnBack = isOnBack();
          setXRot(Math.min(90.0F, getXRot() + 2.0F));
+         if (!wasOnBack && isOnBack()) {
+            stormSound(WitherStormModSoundEvents.WITHER_STORM_THUMP.get(), getSoundVolume() + 3.0F, getSoundVolume() + 3.0F);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(this,
+               new nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload(30.0F, 12.0F));
+         }
       }
       if (state == PlayDead.FALLING) {
          if (stateTicks % 8 == 0 && !isSegment()) for (int i = 0; i < 3; i++) dropDebrisCluster(server);

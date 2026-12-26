@@ -1,5 +1,13 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
+import nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload;
+
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -19,9 +27,13 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
  * striking it wakes the Storm. The boss fight inside the bowels is not.
  */
 public class CommandBlockEntity extends Entity {
+   /** Original CommandBlockEntity.State, in order: each one advances to the next. */
+   public enum State { IDLE, PLAYING_DEAD, LURING, REACTIVATING, BOSSFIGHT }
+
    private UUID owner;
-   private int reactivating = -1;
-   private boolean bossFight;
+   private UUID lured;
+   private State state = State.PLAYING_DEAD;
+   private int stateTicks;
    private int stagesLeft = 4;
    private int shielded;
 
@@ -40,7 +52,7 @@ public class CommandBlockEntity extends Entity {
    }
 
    public void setBossFight() {
-      this.bossFight = true;
+      setState(State.BOSSFIGHT);
    }
 
    @Override
@@ -51,65 +63,114 @@ public class CommandBlockEntity extends Entity {
    @Override
    public boolean hurt(DamageSource source, float amount) {
       if (level().isClientSide) return true;
-      boolean tool = source.getDirectEntity() instanceof LivingEntity living && living.getMainHandItem().is(
-         ItemTags.create(ResourceLocation.fromNamespaceAndPath("witherstormmod", "command_block_tools")));
-      if (tool) playSound(WitherStormModSoundEvents.COMMAND_BLOCK_HIT.get(), 4.0F, 1.0F);
-      if (bossFight) {
-         if (tool && shielded == 0) strike();
-         return false;
+      if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+         discard();
+         return true;
       }
-      if ((tool || source.is(DamageTypeTags.IS_EXPLOSION)) && reactivating < 0) {
-         reactivating = 0;
+      LivingEntity attacker = source.getDirectEntity() instanceof LivingEntity living && living.getMainHandItem().is(
+         ItemTags.create(ResourceLocation.fromNamespaceAndPath("witherstormmod", "command_block_tools"))) ? living : null;
+      if (attacker != null) {
+         playSound(WitherStormModSoundEvents.COMMAND_BLOCK_HIT.get(), 4.0F, 1.0F);
+         if (state == State.BOSSFIGHT) {
+            if (shielded == 0) strike();
+            return false;
+         }
+         attacker.knockback(1.0, getX() - attacker.getX(), getZ() - attacker.getZ());
+         attacker.hurtMarked = true;
+      }
+      if (state == State.PLAYING_DEAD && (attacker != null || source.is(DamageTypeTags.IS_EXPLOSION))) {
+         setState(State.REACTIVATING);
       }
       return false;
+   }
+
+   private void setState(State next) {
+      state = next;
+      stateTicks = 0;
+      if (!(level() instanceof ServerLevel server)) return;
+      if (next == State.LURING) {
+         playSound(WitherStormModSoundEvents.COMMAND_BLOCK_ACTIVATES.get(), 5.0F, 1.0F);
+         playSound(WitherStormModSoundEvents.TREMBLE.get(), 10.0F, 1.0F);
+         shake(40.0F);
+         for (int i = 0; i < 10; i++) {
+            particle(server, getX(), getY() + 0.5, getZ(), new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.5));
+         }
+      } else if (next == State.REACTIVATING) {
+         playSound(WitherStormModSoundEvents.TREMBLE.get(), 10.0F, 1.0F);
+         shake(120.0F);
+      }
+   }
+
+   private void shake(float duration) {
+      PacketDistributor.sendToPlayersTrackingEntity(this, new ShakeScreenPayload(duration, 5.0F));
+   }
+
+   /** A count of zero makes the velocity exact. */
+   private void particle(ServerLevel server, double x, double y, double z, Vec3 velocity) {
+      server.sendParticles(WitherStormModParticleTypes.COMMAND_BLOCK.get(), x, y, z, 0, velocity.x, velocity.y, velocity.z, 1.0);
    }
 
    @Override
    public void tick() {
       super.tick();
       if (!(level() instanceof ServerLevel server)) return;
-      if (bossFight) {
+      stateTicks++;
+      if (state != State.PLAYING_DEAD) {
+         Vec3 eye = position().add(0.0, getBbHeight() * 0.5, 0.0);
+         for (int i = 0; i < 5; i++) {
+            Vec3 from = eye.add(random.nextGaussian(), random.nextGaussian(), random.nextGaussian());
+            particle(server, from.x, from.y, from.z, eye.subtract(from).normalize().scale(0.1));
+         }
+      }
+      if (state == State.BOSSFIGHT) {
          if (shielded > 0) shielded--;
          return;
       }
-      lurePlayers(server);
-      Entity entity = owner == null ? null : server.getEntity(owner);
-      if (reactivating >= 0 && ++reactivating > 60 && entity instanceof WitherStormEntity storm) {
-         storm.reviveFromPlayingDead();
+      WitherStormEntity storm = owner != null && server.getEntity(owner) instanceof WitherStormEntity found ? found : null;
+      if (storm == null && tickCount > 1200) {
+         discard();
+         return;
       }
-      if (entity == null && tickCount > 1200) discard();
+      if (state == State.PLAYING_DEAD) {
+         for (ServerPlayer near : server.players()) {
+            if (isSearchable(near, 6.0)) {
+               lured = near.getUUID();
+               setState(State.LURING);
+               return;
+            }
+         }
+         if (WitherStormModConfig.REVIVAL_TIMER.get() && stateTicks > WitherStormModConfig.REVIVAL_TIME_MINUTES.get() * 1200) {
+            setState(State.REACTIVATING);
+         }
+      } else if (state == State.LURING) {
+         if (storm != null) storm.showBossBarWhileReviving();
+         lure(server);
+      } else if (state == State.REACTIVATING && storm != null) {
+         storm.showBossBarWhileReviving();
+         if (stateTicks > 60) storm.reviveFromPlayingDead();
+      }
    }
 
-   private int luring = -1;
-   private UUID lured;
+   private boolean isSearchable(Player player, double range) {
+      return player.isAlive() && !player.isSpectator() && !player.isCreative() && player.distanceTo(this) <= range;
+   }
 
-   /** Original PLAYING_DEAD then LURING: a player who comes near is drawn in, and that wakes the Storm. */
-   private void lurePlayers(ServerLevel server) {
-      if (reactivating >= 0 || tickCount < 60) return;
-      net.minecraft.world.entity.player.Player player = lured == null ? null : server.getPlayerByUUID(lured);
-      if (luring < 0) {
-         for (net.minecraft.server.level.ServerPlayer near : server.players()) {
-            if (near.isSpectator() || near.isCreative() || near.distanceTo(this) > 12.0F) continue;
-            lured = near.getUUID();
-            luring = 0;
-            playSound(WitherStormModSoundEvents.COMMAND_BLOCK_ACTIVATES.get(), 5.0F, 1.0F);
-            playSound(WitherStormModSoundEvents.TREMBLE.get(), 10.0F, 1.0F);
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(this,
-               new nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload(40.0F, 5.0F));
-            break;
-         }
+   private void lure(ServerLevel server) {
+      Player player = lured == null ? null : server.getPlayerByUUID(lured);
+      if (player == null || !isSearchable(player, 12.0) || stateTicks >= 240) {
+         setState(State.REACTIVATING);
          return;
       }
-      luring++;
-      if (player == null || player.distanceTo(this) > 12.0F || luring >= 240 || player.distanceTo(this) < 3.0F) {
-         reactivating = 0;
-         return;
-      }
-      net.minecraft.world.phys.Vec3 pull = position().subtract(player.position()).normalize().scale(0.025);
+      Vec3 pull = position().subtract(player.position()).normalize().scale(0.025);
       player.setDeltaMovement(pull.x, player.getDeltaMovement().y, pull.z);
       player.hurtMarked = true;
-      server.sendParticles(nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes.COMMAND_BLOCK.get(),
-         player.getX(), player.getY() + player.getBbHeight() * 0.5, player.getZ(), 4, 0.25, 0.7, 0.25, 0.1);
+      for (int i = 0; i < 4; i++) {
+         Vec3 from = new Vec3(player.getX() + random.nextGaussian() * player.getBbWidth() * 0.4,
+            player.getY() + player.getBbHeight() * 0.5 + random.nextGaussian() * player.getBbHeight() * 0.4,
+            player.getZ() + random.nextGaussian() * player.getBbWidth() * 0.4);
+         particle(server, from.x, from.y, from.z, position().subtract(from).normalize().scale(0.1));
+      }
+      if (player.distanceTo(this) < 3.0F) setState(State.REACTIVATING);
    }
 
    /** One of four hits. Each leaves the block shielded for a while and calls in defenders. */
@@ -155,16 +216,20 @@ public class CommandBlockEntity extends Entity {
    @Override
    protected void readAdditionalSaveData(CompoundTag tag) {
       owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-      reactivating = tag.contains("Reactivating") ? tag.getInt("Reactivating") : -1;
-      bossFight = tag.getBoolean("BossFight");
+      if (tag.contains("State")) state = State.values()[Math.floorMod(tag.getInt("State"), State.values().length)];
+      else if (tag.getBoolean("BossFight")) state = State.BOSSFIGHT;
+      else state = tag.contains("Reactivating") && tag.getInt("Reactivating") >= 0 ? State.REACTIVATING : State.PLAYING_DEAD;
+      stateTicks = tag.getInt("StateTicks");
+      lured = tag.hasUUID("Lured") ? tag.getUUID("Lured") : null;
       stagesLeft = tag.contains("StagesLeft") ? tag.getInt("StagesLeft") : 4;
    }
 
    @Override
    protected void addAdditionalSaveData(CompoundTag tag) {
       if (owner != null) tag.putUUID("Owner", owner);
-      tag.putInt("Reactivating", reactivating);
-      tag.putBoolean("BossFight", bossFight);
+      tag.putInt("State", state.ordinal());
+      tag.putInt("StateTicks", stateTicks);
+      if (lured != null) tag.putUUID("Lured", lured);
       tag.putInt("StagesLeft", stagesLeft);
    }
 }
