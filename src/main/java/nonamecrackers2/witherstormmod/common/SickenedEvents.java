@@ -1,7 +1,9 @@
 package nonamecrackers2.witherstormmod.common;
 
 import java.util.UUID;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -111,11 +113,19 @@ public class SickenedEvents {
       return MobConversionReloadListener.INSTANCE.canConvertFromWitherSickness(type);
    }
 
+   @SuppressWarnings("unchecked")
    private static EntityType<? extends Mob> originalOf(Mob mob) {
       String originalType = mob.getPersistentData().getString(ORIGINAL_TYPE);
-      if ("minecraft:husk".equals(originalType)) return EntityType.HUSK;
-      if ("minecraft:drowned".equals(originalType)) return EntityType.DROWNED;
-      if ("minecraft:stray".equals(originalType)) return EntityType.STRAY;
+      if (!originalType.isEmpty()) {
+         ResourceLocation id = ResourceLocation.tryParse(originalType);
+         if (id != null) {
+            EntityType<?> stored = MobConversionReloadListener.INSTANCE
+               .getOriginalType(mob.getType(), id);
+            if (stored != null) {
+               return (EntityType<? extends Mob>)stored;
+            }
+         }
+      }
       return originalOf(mob.getType());
    }
 
@@ -154,8 +164,9 @@ public class SickenedEvents {
       if (converted != null) {
          copyVillagerState(victim, converted);
          copySpeciesState(victim, converted);
-         if (originalType == EntityType.HUSK || originalType == EntityType.DROWNED || originalType == EntityType.STRAY) {
-            converted.getPersistentData().putString(ORIGINAL_TYPE, originalType == EntityType.HUSK ? "minecraft:husk" : originalType == EntityType.DROWNED ? "minecraft:drowned" : "minecraft:stray");
+         ResourceLocation originalId = BuiltInRegistries.ENTITY_TYPE.getKey(originalType);
+         if (originalId != null) {
+            converted.getPersistentData().putString(ORIGINAL_TYPE, originalId.toString());
          }
          event.setCanceled(true);
          converted.playSound(WitherStormModSoundEvents.MOB_INFECTED.get());

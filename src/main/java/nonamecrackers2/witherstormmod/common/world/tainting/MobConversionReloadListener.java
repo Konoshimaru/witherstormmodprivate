@@ -64,6 +64,21 @@ public final class MobConversionReloadListener extends SimpleJsonResourceReloadL
       return conversion == null ? null : conversion.to();
    }
 
+   /**
+    * Resolves a persisted source type only when the active data-driven rule
+    * actually maps it to this Sickened type. This prevents stale or malformed
+    * entity data from curing into an unrelated entity type.
+    */
+   public EntityType<?> getOriginalType(EntityType<?> converted, ResourceLocation originalId) {
+      EntityType<?> original = BuiltInRegistries.ENTITY_TYPE.getOptional(originalId).orElse(null);
+      if (original == null) {
+         return null;
+      }
+
+      Conversion conversion = this.conversions.get(original);
+      return conversion != null && conversion.to() == converted ? original : null;
+   }
+
    public boolean canConvertFromWitherSickness(EntityType<?> from) {
       Conversion conversion = this.conversions.get(from);
       return conversion != null && conversion.convertFromWitherSickness();
