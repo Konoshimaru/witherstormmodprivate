@@ -26,7 +26,9 @@ public record DistantStormSnapshotPayload(
       new Type<>(ResourceLocation.fromNamespaceAndPath("witherstormmod", "distant_storm_snapshot"));
 
    public static final StreamCodec<RegistryFriendlyByteBuf, DistantStormSnapshotPayload> CODEC =
-      StreamCodec.of(DistantStormSnapshotPayload::encode, DistantStormSnapshotPayload::decode);
+      StreamCodec.of(
+      (buffer, value) -> value.encode(buffer),
+      DistantStormSnapshotPayload::decode);
 
    private void encode(RegistryFriendlyByteBuf buffer) {
       buffer.writeResourceLocation(this.dimension);
