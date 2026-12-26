@@ -21,6 +21,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.village.ReputationEventType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.animal.Parrot;
 import net.minecraft.world.entity.animal.Cat;
@@ -52,6 +53,31 @@ public class SickenedEvents {
    private static final String TIMER = WitherSickened.CURE_TIMER_KEY;
    private static final String ORIGINAL_TYPE = "witherstormmod_original_entity_type";
    private static final String CURE_OWNER = "witherstormmod_cure_owner";
+   /**
+    * Preserves common noncombat entity state across Sickened conversion and cure.
+    * Entity identity, position, passengers and unrelated persistent NBT stay under
+    * the normal convertTo lifecycle and are deliberately not copied here.
+    */
+   private static void copyCommonMobState(Mob source, Mob target) {
+      target.setHealth(Math.min(source.getHealth(), target.getMaxHealth()));
+      target.setCustomName(source.getCustomName());
+      target.setCustomNameVisible(source.isCustomNameVisible());
+      target.setInvulnerable(source.isInvulnerable());
+      target.setNoGravity(source.isNoGravity());
+      target.setSilent(source.isSilent());
+      target.setNoAi(source.isNoAi());
+      target.setYBodyRot(source.getYBodyRot());
+      target.setYHeadRot(source.getYHeadRot());
+
+      if (source.isPersistenceRequired()) {
+         target.setPersistenceRequired();
+      }
+
+      if (source instanceof AgeableMob from && target instanceof AgeableMob to) {
+         to.setAge(from.getAge());
+      }
+   }
+
    /**
     * Copies villager identity and trading data without reloading unrelated entity NBT.
     * Zombie Villager only exposes setters for its stored offers and gossip, so its
@@ -220,6 +246,7 @@ public class SickenedEvents {
       if (type == null) return;
       Mob converted = victim.convertTo(type, true);
       if (converted != null) {
+         copyCommonMobState(victim, converted);
          copyVillagerState(victim, converted);
          copySpeciesState(victim, converted);
          ResourceLocation originalId = BuiltInRegistries.ENTITY_TYPE.getKey(originalType);
@@ -291,6 +318,7 @@ public class SickenedEvents {
          ? mob.getPersistentData().getUUID(CURE_OWNER) : null;
       Mob cured = mob.convertTo(type, true);
       if (cured != null) {
+         copyCommonMobState(mob, cured);
          copyVillagerState(mob, cured);
          copySpeciesState(mob, cured);
          if (cureOwner != null && mob.level() instanceof ServerLevel serverLevel) {
