@@ -1,13 +1,10 @@
 package nonamecrackers2.witherstormmod.client;
 
-import org.joml.Quaternionf;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -37,31 +34,26 @@ public final class SuperSupportBeaconRenderer implements BlockEntityRenderer<Sup
       }
 
       Vec3 origin = Vec3.atCenterOf(support.getBlockPos());
-      Vec3 offset = Vec3.atCenterOf(mainPos).subtract(origin);
-      double length = offset.length();
-      if (length < 0.001D) {
+      Vec3 offset = Vec3.atCenterOf(mainPos).subtract(origin).add(0.0D, -0.1D, 0.0D);
+      if (offset.lengthSqr() < 0.000001D) {
          return;
       }
 
-      Vec3 direction = offset.scale(1.0D / length);
-      int[] rgb = support.getBeamColor();
       float activation = support.getActivateAnimation(partialTick);
       if (activation <= 0.01F) {
          return;
       }
+
+      int[] rgb = support.getBeamColor();
       int red = Mth.floor(Mth.lerp(activation, 0.5F, (float) rgb[0] / 255.0F) * 255.0F);
       int green = Mth.floor(Mth.lerp(activation, 0.5F, (float) rgb[1] / 255.0F) * 255.0F);
       int blue = Mth.floor(Mth.lerp(activation, 0.5F, (float) rgb[2] / 255.0F) * 255.0F);
-      int color = FastColor.ARGB32.color(255, red, green, blue);
+      int alpha = Mth.floor(activation * 255.0F);
+      float ticks = (float) support.getTicks() + partialTick;
+      float width = Mth.lerp(activation, 0.2F, (Mth.sin(ticks * 0.1F) + 10.0F) * 0.035F);
 
-      poseStack.pushPose();
-      poseStack.translate(0.5D, 0.5D, 0.5D);
-      poseStack.mulPose(new Quaternionf().rotationTo(0.0F, 1.0F, 0.0F,
-         (float) direction.x, (float) direction.y, (float) direction.z));
-      BeaconRenderer.renderBeaconBeam(poseStack, bufferSource, BeaconRenderer.BEAM_LOCATION,
-         partialTick, 1.0F, level.getGameTime(), 0, Math.max(1, Mth.ceil((float) length)),
-         color, support.getThickness(), support.getOuterThickness());
-      poseStack.popPose();
+      SuperBeaconConnectionRenderer.render(poseStack, bufferSource, offset,
+         width, red, green, blue, alpha);
    }
 
    @Override
