@@ -102,17 +102,28 @@ public class SickenedEvents {
       target.readAdditionalSaveData(colorData);
    }
 
+   /** Copies Wolf collar colour without losing its independent anger state. */
+   private static void copyWolfCollarColor(Wolf source, Wolf target) {
+      int angerTime = source.getRemainingPersistentAngerTime();
+      UUID angerTarget = source.getPersistentAngerTarget();
+      copyCollarColor(source.getCollarColor(), target);
+      target.setRemainingPersistentAngerTime(angerTime);
+      target.setPersistentAngerTarget(angerTarget);
+   }
+
    /**
     * Preserves native species identity across conversion without replacing entity NBT.
+    * Variant and owner data are applied after the narrow collar-data read so that
+    * the reader cannot reset state that is unrelated to the collar.
     */
    private static void copySpeciesState(Mob source, Mob target) {
       if (source instanceof Wolf from && target instanceof Wolf to) {
+         copyWolfCollarColor(from, to);
          to.setVariant(from.getVariant());
-         copyCollarColor(from.getCollarColor(), to);
          copyTameableState(from, to);
       } else if (source instanceof Cat from && target instanceof Cat to) {
-         to.setVariant(from.getVariant());
          copyCollarColor(from.getCollarColor(), to);
+         to.setVariant(from.getVariant());
          copyTameableState(from, to);
       } else if (source instanceof Parrot from && target instanceof Parrot to) {
          to.setVariant(from.getVariant());
