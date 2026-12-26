@@ -41,6 +41,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import nonamecrackers2.witherstormmod.api.common.entity.WitherStormBase;
 import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.network.PacketDistributor;
+import nonamecrackers2.witherstormmod.common.network.DistantStormSnapshotPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -95,6 +98,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private double cachedFlightHeight = Double.NaN;
    private int nextFlightHeightCheck;
    private final ServerBossEvent stormBossEvent = createStormBossEvent();
+   private boolean distantRenderReplica;
 
    private EntityDataAccessor<Integer> headInjuryAccessor(int head) {
       return switch (head) {
@@ -371,6 +375,104 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return entityData.get(CONSUMED);
    }
 
+   /**
+    * A deliberately small visual snapshot for clients beyond vanilla entity tracking range.
+    * It contains no targets, AI state, inventories or encounter-control data.
+    */
+   public CompoundTag createDistantRenderSnapshot() {
+      CompoundTag tag = new CompoundTag();
+      Vec3 motion = getDeltaMovement();
+      tag.putDouble("X", getX());
+      tag.putDouble("Y", getY());
+      tag.putDouble("Z", getZ());
+      tag.putDouble("MotionX", motion.x);
+      tag.putDouble("MotionY", motion.y);
+      tag.putDouble("MotionZ", motion.z);
+      tag.putFloat("YRot", getYRot());
+      tag.putFloat("XRot", getXRot());
+      tag.putFloat("BodyRot", yBodyRot);
+      tag.putFloat("HeadRot", yHeadRot);
+      tag.putFloat("Health", getHealth());
+      tag.putFloat("MaxHealth", getMaxHealth());
+      tag.putInt("Phase", getPhase());
+      tag.putInt("Consumed", getConsumedEntities());
+      tag.putInt("InvulnerableTicks", getInvulnerableTicks());
+      tag.putInt("TickCount", tickCount);
+      tag.putInt("PlayDeadState", entityData.get(PLAY_DEAD));
+      tag.putInt("PlayDeadTicks", stateTicks);
+      tag.putInt("RevivalTicks", revivalTicks);
+      tag.putBoolean("RecentlyRevived", recentlyRevived);
+      for (int head = 0; head < 3; head++) {
+         tag.putInt("HeadInjury" + head, entityData.get(headInjuryAccessor(head)));
+         tag.putFloat("HeadYaw" + head, getHeadYRot(head));
+         tag.putFloat("HeadPitch" + head, getHeadXRot(head));
+         tag.putFloat("HeadMouth" + head, entityData.get(headMouthAccessor(head)));
+         tag.putFloat("HeadShake" + head, entityData.get(headShakeAccessor(head)));
+      }
+      return tag;
+   }
+
+   /** Applies only presentation state to an unregistered client-side render replica. */
+   public void applyDistantRenderSnapshot(CompoundTag tag) {
+      int phase = Mth.clamp(tag.getInt("Phase"), 0, MAX_PHASE);
+      if (getPhase() != phase) {
+         setPhase(phase);
+      }
+      entityData.set(CONSUMED, Math.max(0, tag.getInt("Consumed")));
+
+      AttributeInstance maxHealth = getAttribute(Attributes.MAX_HEALTH);
+      if (maxHealth != null) {
+         maxHealth.setBaseValue(Math.max(1.0D, tag.getFloat("MaxHealth")));
+      }
+      setHealth(Mth.clamp(tag.getFloat("Health"), 0.0F, (float)getMaxHealth()));
+      setInvulnerableTicks(Math.max(0, tag.getInt("InvulnerableTicks")));
+      tickCount = Math.max(0, tag.getInt("TickCount"));
+      entityData.set(PLAY_DEAD, Mth.clamp(tag.getInt("PlayDeadState"), 0, PlayDead.values().length - 1));
+      stateTicks = Math.max(0, tag.getInt("PlayDeadTicks"));
+      revivalTicks = Math.max(0, tag.getInt("RevivalTicks"));
+      recentlyRevived = tag.getBoolean("RecentlyRevived");
+      setDeltaMovement(tag.getDouble("MotionX"), tag.getDouble("MotionY"), tag.getDouble("MotionZ"));
+
+      setDistantRenderTransform(
+         new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z")),
+         tag.getFloat("YRot"), tag.getFloat("XRot"),
+         tag.getFloat("BodyRot"), tag.getFloat("HeadRot"));
+      for (int head = 0; head < 3; head++) {
+         entityData.set(headInjuryAccessor(head), Math.max(0, tag.getInt("HeadInjury" + head)));
+         entityData.set(headYawAccessor(head), tag.getFloat("HeadYaw" + head));
+         entityData.set(headPitchAccessor(head), tag.getFloat("HeadPitch" + head));
+         entityData.set(headMouthAccessor(head), Mth.clamp(tag.getFloat("HeadMouth" + head), 0.0F, 2.0F));
+         entityData.set(headShakeAccessor(head), Mth.clamp(tag.getFloat("HeadShake" + head), 0.0F, 1.0F));
+         headYRotO[head] = getHeadYRot(head);
+         headXRotO[head] = getHeadXRot(head);
+         mouthO[head] = entityData.get(headMouthAccessor(head));
+      }
+      updateHeadParts();
+   }
+
+   /** Updates the pose of a remote copy without ticking its AI or world behaviour. */
+   public void setDistantRenderTransform(Vec3 position, float yaw, float pitch,
+         float bodyYaw, float headYaw) {
+      setPos(position);
+      setYRot(yaw);
+      setXRot(pitch);
+      yBodyRot = bodyYaw;
+      yHeadRot = headYaw;
+      yRotO = yaw;
+      xRotO = pitch;
+      yBodyRotO = bodyYaw;
+      yHeadRotO = headYaw;
+      updateHeadParts();
+   }
+
+   public void markDistantRenderReplica() {
+      this.distantRenderReplica = true;
+   }
+
+   public boolean isDistantRenderReplica() {
+      return this.distantRenderReplica;
+   }
+
    /** Original evolutionAttributeModifier: below 1 evolves faster, above 1 slower. */
    private static int scaledRequirement(int phase) {
       return getConsumptionAmountForPhase(phase);
@@ -587,6 +689,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          entityData.set(headYawAccessor(i), yaw);
          entityData.set(headPitchAccessor(i), pitch);
          entityData.set(headMouthAccessor(i), mouth);
+      }
+
+      // Keep lightweight visual copies alive for clients outside the vanilla tracking range.
+      if (!level().isClientSide && getType() == WitherStormModEntityTypes.WITHER_STORM.get()
+            && tickCount % 2 == 0 && level() instanceof ServerLevel serverLevel) {
+         DistantStormSnapshotPayload.sendSnapshot(serverLevel, this);
       }
    }
 
@@ -1393,6 +1501,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    /** Phases 2 and 3 have one beam from the main head, phase 4 and up have all three. */
    @Override
    public boolean tractorBeamActive(int head) {
+      if (distantRenderReplica) {
+         return false;
+      }
       boolean active = getPhase() < 4 ? head == 0 && getPhase() > 1 : getPhase() > 1;
       if (areOtherHeadsDisabled()) {
          active = active && head == 0;

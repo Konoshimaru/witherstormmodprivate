@@ -2,7 +2,7 @@
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
 
-Version in `gradle.properties` is the source of truth. 0.0.161: Wither Storm ambience now reads the original per-phase day/night `sky_darken`, `sky_darken_clouds` and `sky_darken_fog` colors from resource-pack `config/colors.json`. Sky, cloud and fog tint share the original 40-tick phase transition and 200-block distance fade; the original sky-darken brightness response is also restored. `renderSkyAmbienceEffects` disables the client effect. Legacy pre-v2 `sky_colors` and the Bowels `bowels_fog` override remain supported. Tractor-beam recoloring is still unported. The branch has not been built or validated in-game. Last updated for 0.0.161 (2026-12-26).
+Version in `gradle.properties` is the source of truth. 0.0.162: Added a client-side distant Wither Storm renderer. Server snapshots carry only render state and are sent within 1,024 blocks; clients create non-world, non-ticking replicas, render their phase model outside vanilla entity tracking range, and discard stale copies or copies replaced by normal entity tracking. Distant rendering is controlled by `distantRenderer`; remote replicas do not run AI or render tractor beams. The original phase-based sky/cloud/fog ambience remains. Full original distant-renderer features such as remote Super Beacon beams, far fog and low-resolution models are still outstanding. Not built or validated in-game. Last updated for 0.0.162 (2026-12-26).
 
 ## Content
 - [x] Project, CrackersLib jar, assets, sounds registry
@@ -28,7 +28,8 @@ Version in `gradle.properties` is the source of truth. 0.0.161: Wither Storm amb
 - [ ] Original `UltimateTargetManager` parity: config-driven target modes, amulet override, hidden-target ignore, stationary/runaway logic, distraction/random stroll, and Formidibomb interactions
 - [ ] Two body segments and their lifecycle/rendering; segment AI, tracked entities, splitting and severed heads
 - [ ] Tentacle entities/parts, grabbing, spikes, original AI/behaviour system
-- [ ] Torn/dying states and `WitherStormTornEvolvedDevourerModel` (deleted; needs a death sequence), low-res/distant renderer, phase texture sets from the original JSON config
+- [~] Distant Storm renderer (0.0.162): nearby clients receive render-only snapshots out to 1,024 blocks; a detached client replica reuses the current phase models and head pose, is culled by the active frustum, and expires when snapshots stop or vanilla tracking resumes. Remote replicas are never added to the world or ticked, and their tractor beams are suppressed. Remaining parity gaps: original remote Super Beacon beams, distant fog, low-resolution model option, and broader configurable tracking range. Not built or tested.
+- [ ] Torn/dying states and `WitherStormTornEvolvedDevourerModel` (deleted; needs a death sequence), phase texture sets from the original JSON config
 - [ ] Command block part, Withered Symbiont, boss music (`BossThemeEntity`), chunk loading, revival, config options
 - Original behaviour to read next: `WitherStormEntity` (about 3,600 lines in the reference source), `TentacleEntity`, `WitherStormSegmentEntity`, `WitherStormHead`, `CommandBlockEntity`.
 

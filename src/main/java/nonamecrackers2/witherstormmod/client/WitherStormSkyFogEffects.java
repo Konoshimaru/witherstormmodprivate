@@ -76,6 +76,18 @@ public final class WitherStormSkyFogEffects {
          }
       }
 
+      if (FormidibombClientConfig.DISTANT_STORM_RENDERER.get()) {
+         for (WitherStormEntity storm : WitherStormDistantRenderer.getKnown(level)) {
+            if (!storm.isAlive() || storm.isDeadOrPlayingDead()) {
+               continue;
+            }
+            if (nearestStrongest == null
+                  || storm.getConsumedEntities() > nearestStrongest.getConsumedEntities()) {
+               nearestStrongest = storm;
+            }
+         }
+      }
+
       if (nearestStrongest == null) {
          alpha += (1.0F - alpha) / 100.0F;
          if (colorTransitionTime > 0) {

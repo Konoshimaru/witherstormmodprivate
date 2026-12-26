@@ -10,6 +10,8 @@ public final class FormidibombClientConfig {
    public static final ModConfigSpec.BooleanValue EAR_RINGING = BUILDER.define("earRingingEffects", true);
    public static final ModConfigSpec.BooleanValue PLAY_SYMBIONT_THEME = BUILDER.define("playSymbiontTheme", true);
    public static final ModConfigSpec.BooleanValue RENDER_SKY_AMBIENCE = BUILDER.define("renderSkyAmbienceEffects", true);
+   public static final ModConfigSpec.BooleanValue DISTANT_STORM_RENDERER =
+      BUILDER.define("distantRenderer", true);
    public static final ModConfigSpec SPEC = BUILDER.build();
 
    private FormidibombClientConfig() {

@@ -136,7 +136,7 @@ public class WitherStormRenderer extends WitherBossRenderer {
    /** The original draws each beam from the model's head, so models without beam heads (phases 0-1) draw none. */
    private void renderBeams(AbstractWitherStormModel<WitherStormEntity> model, WitherStormEntity entity, PoseStack stack,
                             MultiBufferSource buffer, float partialTicks) {
-      if (entity.isDeadOrDying()) return;
+      if (entity.isDistantRenderReplica() || entity.isDeadOrDying()) return;
       for (var entry : model.heads.int2ObjectEntrySet()) {
          int index = entry.getIntKey();
          if (!entity.tractorBeamActive(index)) continue;
