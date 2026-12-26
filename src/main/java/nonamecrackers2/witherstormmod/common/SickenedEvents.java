@@ -1,7 +1,7 @@
 package nonamecrackers2.witherstormmod.common;
 
 import java.util.UUID;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -35,27 +35,13 @@ public class SickenedEvents {
    private static final String TIMER = "witherstormmod_cure_time";
    private static final String ORIGINAL_TYPE = "witherstormmod_original_entity_type";
    private static final String CURE_OWNER = "witherstormmod_cure_owner";
-   private static final String[] VILLAGER_STATE_KEYS = {"VillagerData", "Offers", "Gossips", "Xp"};
-
-   /**
-    * Captures only the villager-specific payload. Position, UUID, equipment and
-    * other entity identity data intentionally stay with the entity conversion.
-    */
-   private static CompoundTag captureVillagerState(Villager villager) {
-      CompoundTag full = villager.saveWithoutId(new CompoundTag());
-      CompoundTag state = new CompoundTag();
-      for (String key : VILLAGER_STATE_KEYS) {
-         if (full.contains(key)) {
-            state.put(key, full.get(key).copy());
-         }
-      }
-      return state;
-   }
-
-   /** Restores the villager-only payload after a type conversion. */
-   private static void restoreVillagerState(Mob target, CompoundTag state) {
-      if (target instanceof Villager villager && !state.isEmpty()) {
-         villager.load(state);
+   /** Copies only villager identity and trading data, leaving entity identity untouched. */
+   private static void copyVillagerState(Mob source, Mob target) {
+      if (source instanceof Villager from && target instanceof Villager to) {
+         to.setVillagerData(from.getVillagerData());
+         to.setOffers(from.getOffers().copy());
+         to.setGossips(from.getGossips().store(NbtOps.INSTANCE));
+         to.setVillagerXp(from.getVillagerXp());
       }
    }
 
@@ -134,11 +120,9 @@ public class SickenedEvents {
       EntityType<?> originalType = victim.getType();
       EntityType<? extends Mob> type = sickenedOf(originalType);
       if (type == null) return;
-      CompoundTag villagerState = victim instanceof Villager villager
-         ? captureVillagerState(villager) : new CompoundTag();
       Mob converted = victim.convertTo(type, true);
       if (converted != null) {
-         restoreVillagerState(converted, villagerState);
+         copyVillagerState(victim, converted);
          if (originalType == EntityType.HUSK || originalType == EntityType.DROWNED || originalType == EntityType.STRAY) {
             converted.getPersistentData().putString(ORIGINAL_TYPE, originalType == EntityType.HUSK ? "minecraft:husk" : originalType == EntityType.DROWNED ? "minecraft:drowned" : "minecraft:stray");
          }
@@ -199,11 +183,9 @@ public class SickenedEvents {
       if (type == null) return;
       UUID cureOwner = mob.getPersistentData().hasUUID(CURE_OWNER)
          ? mob.getPersistentData().getUUID(CURE_OWNER) : null;
-      CompoundTag villagerState = mob instanceof Villager villager
-         ? captureVillagerState(villager) : new CompoundTag();
       Mob cured = mob.convertTo(type, true);
       if (cured != null) {
-         restoreVillagerState(cured, villagerState);
+         copyVillagerState(mob, cured);
          if (cureOwner != null && mob.level() instanceof ServerLevel serverLevel) {
             ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(cureOwner);
             if (player != null) {
