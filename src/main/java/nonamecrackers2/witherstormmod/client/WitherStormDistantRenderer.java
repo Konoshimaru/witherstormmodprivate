@@ -9,8 +9,11 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -20,9 +23,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
+import nonamecrackers2.witherstormmod.common.blockentity.AbstractSuperBeaconBlockEntity;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
 import nonamecrackers2.witherstormmod.common.network.DistantStormSnapshotPayload;
+import nonamecrackers2.witherstormmod.common.network.DistantSuperBeaconSnapshotPayload;
 
 /**
  * Renders detached, client-only Storm replicas received from the server.
@@ -34,6 +39,7 @@ public final class WitherStormDistantRenderer {
    private static final int SNAPSHOT_INTERVAL_TICKS = 2;
    private static final int STALE_AFTER_TICKS = 40;
    private static final Map<Integer, RemoteStorm> REPLICAS = new HashMap<>();
+   private static final Map<Long, RemoteBeacon> REMOTE_BEACONS = new HashMap<>();
    private static ClientLevel currentLevel;
 
    private WitherStormDistantRenderer() {
@@ -49,6 +55,7 @@ public final class WitherStormDistantRenderer {
 
       if (currentLevel != level) {
          REPLICAS.clear();
+         REMOTE_BEACONS.clear();
          currentLevel = level;
       }
 
@@ -74,6 +81,32 @@ public final class WitherStormDistantRenderer {
       remote.lastSeenGameTime = gameTime;
    }
 
+   /** Accepts a presentation-only beacon beam snapshot from the server. */
+   public static void acceptBeacon(DistantSuperBeaconSnapshotPayload payload) {
+      Minecraft minecraft = Minecraft.getInstance();
+      ClientLevel level = minecraft.level;
+      if (level == null || !FormidibombClientConfig.DISTANT_STORM_RENDERER.get()
+            || !level.dimension().location().equals(payload.dimension())) {
+         return;
+      }
+
+      if (currentLevel != level) {
+         REPLICAS.clear();
+         REMOTE_BEACONS.clear();
+         REMOTE_BEACONS.clear();
+         currentLevel = level;
+      }
+
+      BlockPos pos = payload.pos().immutable();
+      if (level.getBlockEntity(pos) instanceof AbstractSuperBeaconBlockEntity) {
+         REMOTE_BEACONS.remove(pos.asLong());
+         return;
+      }
+
+      RemoteBeacon remote = REMOTE_BEACONS.computeIfAbsent(pos.asLong(), ignored -> new RemoteBeacon(pos));
+      remote.update(payload, level.getGameTime());
+   }
+
    /** Remote copies are also considered by the phase-based sky ambience effect. */
    public static List<WitherStormEntity> getKnown(ClientLevel level) {
       if (level != currentLevel || !FormidibombClientConfig.DISTANT_STORM_RENDERER.get()) {
@@ -96,10 +129,12 @@ public final class WitherStormDistantRenderer {
       ClientLevel level = minecraft.level;
       if (level != currentLevel) {
          REPLICAS.clear();
+         REMOTE_BEACONS.clear();
          currentLevel = level;
       }
       if (level == null || !FormidibombClientConfig.DISTANT_STORM_RENDERER.get()) {
          REPLICAS.clear();
+         REMOTE_BEACONS.clear();
          return;
       }
 
@@ -110,6 +145,15 @@ public final class WitherStormDistantRenderer {
          if (level.getEntity(entry.getKey()) != null
                || gameTime - entry.getValue().lastSeenGameTime > STALE_AFTER_TICKS) {
             iterator.remove();
+         }
+      }
+
+      Iterator<Map.Entry<Long, RemoteBeacon>> beaconIterator = REMOTE_BEACONS.entrySet().iterator();
+      while (beaconIterator.hasNext()) {
+         RemoteBeacon beacon = beaconIterator.next().getValue();
+         if (level.getBlockEntity(beacon.pos) instanceof AbstractSuperBeaconBlockEntity
+               || gameTime - beacon.lastSeenGameTime > STALE_AFTER_TICKS) {
+            beaconIterator.remove();
          }
       }
    }
@@ -124,7 +168,7 @@ public final class WitherStormDistantRenderer {
 
       Minecraft minecraft = Minecraft.getInstance();
       ClientLevel level = minecraft.level;
-      if (level == null || level != currentLevel || REPLICAS.isEmpty()) {
+      if (level == null || level != currentLevel || (REPLICAS.isEmpty() && REMOTE_BEACONS.isEmpty())) {
          return;
       }
 
@@ -159,7 +203,69 @@ public final class WitherStormDistantRenderer {
          dispatcher.render(storm, x, y, z, yaw, partialTick,
             event.getPoseStack(), buffers, packedLight);
       }
+      Iterator<Map.Entry<Long, RemoteBeacon>> beaconIterator = REMOTE_BEACONS.entrySet().iterator();
+      while (beaconIterator.hasNext()) {
+         RemoteBeacon beacon = beaconIterator.next().getValue();
+         if (level.getBlockEntity(beacon.pos) instanceof AbstractSuperBeaconBlockEntity) {
+            beaconIterator.remove();
+            continue;
+         }
+         if (!beacon.active || beacon.beamHeight <= 0) {
+            continue;
+         }
+
+         AABB bounds = new AABB(beacon.pos).expandTowards(0.0D, beacon.beamHeight, 0.0D).inflate(1.0D);
+         if (!event.getFrustum().isVisible(bounds)) {
+            continue;
+         }
+
+         double x = (double) beacon.pos.getX() + 0.5D - cameraPosition.x;
+         double y = (double) beacon.pos.getY() - cameraPosition.y;
+         double z = (double) beacon.pos.getZ() + 0.5D - cameraPosition.z;
+         float widthMultiplier = (float) Math.max(1.0D, Math.sqrt(x * x + y * y + z * z) * 0.01D);
+         int red = Mth.floor(Mth.lerp(beacon.activation, 0.5F, (float) beacon.red / 255.0F) * 255.0F);
+         int green = Mth.floor(Mth.lerp(beacon.activation, 0.5F, (float) beacon.green / 255.0F) * 255.0F);
+         int blue = Mth.floor(Mth.lerp(beacon.activation, 0.5F, (float) beacon.blue / 255.0F) * 255.0F);
+         int color = FastColor.ARGB32.color(255, red, green, blue);
+
+         event.getPoseStack().pushPose();
+         event.getPoseStack().translate(x, y, z);
+         BeaconRenderer.renderBeaconBeam(event.getPoseStack(), buffers, BeaconRenderer.BEAM_LOCATION,
+            partialTick, 1.0F, level.getGameTime(), 0, beacon.beamHeight, color,
+            beacon.beamWidth * widthMultiplier, beacon.outerBeamWidth * widthMultiplier);
+         event.getPoseStack().popPose();
+      }
+
       buffers.endBatch();
+   }
+
+   private static final class RemoteBeacon {
+      private final BlockPos pos;
+      private int red;
+      private int green;
+      private int blue;
+      private boolean active;
+      private int beamHeight;
+      private float beamWidth;
+      private float outerBeamWidth;
+      private float activation;
+      private long lastSeenGameTime;
+
+      private RemoteBeacon(BlockPos pos) {
+         this.pos = pos;
+      }
+
+      private void update(DistantSuperBeaconSnapshotPayload payload, long gameTime) {
+         this.red = payload.red();
+         this.green = payload.green();
+         this.blue = payload.blue();
+         this.active = payload.active();
+         this.beamHeight = payload.beamHeight();
+         this.beamWidth = payload.beamWidth();
+         this.outerBeamWidth = payload.outerBeamWidth();
+         this.activation = Mth.clamp(payload.activation(), 0.0F, 1.0F);
+         this.lastSeenGameTime = gameTime;
+      }
    }
 
    private static final class RemoteStorm {

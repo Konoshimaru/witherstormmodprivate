@@ -25,6 +25,7 @@ import nonamecrackers2.witherstormmod.common.blockentity.inventory.SuperBeaconMe
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
+import nonamecrackers2.witherstormmod.common.network.DistantSuperBeaconSnapshotPayload;
 
 public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity implements MenuProvider {
    protected int ticks;
@@ -79,6 +80,10 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
             && this.level instanceof ServerLevel serverLevel) {
          // The original beacon refreshes its 205-tick effect every tick.
          this.applyEffect(serverLevel);
+      }
+
+      if (this.level instanceof ServerLevel serverLevel && this.ticks % 10 == 0) {
+         DistantSuperBeaconSnapshotPayload.sendSnapshot(serverLevel, this);
       }
    }
 
