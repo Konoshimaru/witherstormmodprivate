@@ -1,5 +1,8 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.MobType;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
 
@@ -52,5 +55,20 @@ public class SickenedCat extends Cat implements WitherSickened, Enemy {
    public float getVoicePitch() {
       float basePitch = this.isBaby() ? 1.15F : 0.65F;
       return (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F + basePitch;
+   }
+
+   @Override
+   public boolean isFood(ItemStack stack) {
+      return false;
+   }
+
+   @Override
+   public Cat getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+      return null;
+   }
+
+   @Override
+   public boolean removeWhenFarAway(double distance) {
+      return false;
    }
 }

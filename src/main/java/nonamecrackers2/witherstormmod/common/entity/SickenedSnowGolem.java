@@ -51,4 +51,9 @@ public class SickenedSnowGolem extends SnowGolem implements WitherSickened, Enem
       float basePitch = this.isBaby() ? 1.35F : 0.85F;
       return (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F + basePitch;
    }
+
+   @Override
+   public boolean removeWhenFarAway(double distance) {
+      return false;
+   }
 }
