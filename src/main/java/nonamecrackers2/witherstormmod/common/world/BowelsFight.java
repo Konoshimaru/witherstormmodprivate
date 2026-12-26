@@ -1,6 +1,8 @@
 package nonamecrackers2.witherstormmod.common.world;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -58,6 +60,7 @@ public final class BowelsFight {
 
    private static final class Arenas extends SavedData {
       final Set<UUID> prepared = new HashSet<>();
+      final Map<UUID, BlockPos> reservedCenters = new HashMap<>();
 
       static Arenas get(ServerLevel level) {
          return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Arenas::new, Arenas::load), "witherstorm_bowels");
@@ -65,16 +68,51 @@ public final class BowelsFight {
 
       static Arenas load(CompoundTag tag, HolderLookup.Provider provider) {
          Arenas data = new Arenas();
-         for (Tag entry : tag.getList("Storms", Tag.TAG_STRING)) data.prepared.add(UUID.fromString(entry.getAsString()));
+         for (Tag entry : tag.getList("Storms", Tag.TAG_STRING)) {
+            try {
+               data.prepared.add(UUID.fromString(entry.getAsString()));
+            } catch (IllegalArgumentException ignored) {
+               // Ignore malformed legacy entries without discarding valid arena data.
+            }
+         }
+         for (Tag raw : tag.getList("Reservations", Tag.TAG_COMPOUND)) {
+            if (!(raw instanceof CompoundTag entry) || !entry.hasUUID("Storm")
+                  || !entry.contains("X", Tag.TAG_INT) || !entry.contains("Z", Tag.TAG_INT)) continue;
+            data.reservedCenters.put(entry.getUUID("Storm"), new BlockPos(entry.getInt("X"), 0, entry.getInt("Z")));
+         }
          return data;
       }
 
       @Override
       public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
-         ListTag list = new ListTag();
-         for (UUID id : prepared) list.add(net.minecraft.nbt.StringTag.valueOf(id.toString()));
-         tag.put("Storms", list);
+         ListTag preparedList = new ListTag();
+         for (UUID id : prepared) preparedList.add(net.minecraft.nbt.StringTag.valueOf(id.toString()));
+         tag.put("Storms", preparedList);
+
+         ListTag reservations = new ListTag();
+         for (Map.Entry<UUID, BlockPos> reservation : reservedCenters.entrySet()) {
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID("Storm", reservation.getKey());
+            entry.putInt("X", reservation.getValue().getX());
+            entry.putInt("Z", reservation.getValue().getZ());
+            reservations.add(entry);
+         }
+         tag.put("Reservations", reservations);
          return tag;
+      }
+
+      boolean isReservedByOther(UUID storm, BlockPos center) {
+         for (Map.Entry<UUID, BlockPos> reservation : reservedCenters.entrySet()) {
+            if (!reservation.getKey().equals(storm)
+                  && reservation.getValue().getX() == center.getX()
+                  && reservation.getValue().getZ() == center.getZ()) return true;
+         }
+         return false;
+      }
+
+      void reserve(UUID storm, BlockPos center) {
+         BlockPos normalized = new BlockPos(center.getX(), 0, center.getZ());
+         if (!normalized.equals(reservedCenters.put(storm, normalized))) setDirty();
       }
    }
 
@@ -87,12 +125,23 @@ public final class BowelsFight {
          if (candidate instanceof RandomSpreadStructurePlacement spread) placement = spread;
       }
       if (placement == null) return null;
+      Arenas arenas = Arenas.get(bowels);
+      BlockPos reservedCenter = arenas.reservedCenters.get(storm);
       int slot = Math.floorMod(storm.hashCode(), 500);
       for (int offset = 0; offset < 50; offset++) {
          ChunkPos at = placement.getPotentialStructureChunk(bowels.getSeed(), (slot + offset) * placement.spacing(), 0);
          ChunkAccess chunk = bowels.getChunk(at.x, at.z, ChunkStatus.STRUCTURE_STARTS);
          StructureStart start = bowels.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), holder.value(), chunk);
-         if (start != null && start.isValid()) return start;
+         if (start == null || !start.isValid() || start.getPieces().isEmpty()) continue;
+         BlockPos middle = start.getPieces().get(0).getBoundingBox().getCenter();
+         BlockPos center = new BlockPos(middle.getX(), 0, middle.getZ());
+         if (reservedCenter != null) {
+            if (reservedCenter.equals(center)) return start;
+            continue;
+         }
+         if (arenas.isReservedByOther(storm, center)) continue;
+         arenas.reserve(storm, center);
+         return start;
       }
       return null;
    }
