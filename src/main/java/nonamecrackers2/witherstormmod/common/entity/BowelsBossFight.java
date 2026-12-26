@@ -94,6 +94,12 @@ class BowelsBossFight {
             block.sound(WitherStormModSoundEvents.LOUD_TREMBLE.get(), 1.0F);
          }
          case WAVE_1, WAVE_2, WAVE_3 -> {
+            if (stage() == WAVE_3) {
+               heads(level).forEach(head -> {
+                  head.setActive(true);
+                  head.roar(40);
+               });
+            }
             if (stage() != WAVE_1) {
                block.shake(120.0F, stage() == WAVE_2 ? 8.0F : 16.0F);
                liveTentacles(level).forEach(TentacleEntity::awaken);
@@ -116,6 +122,7 @@ class BowelsBossFight {
             liveTentacles(level).forEach(TentacleEntity::thrashForever);
             AABB area = block.getBoundingBox().inflate(50.0);
             level.getEntitiesOfClass(Mob.class, area, mob -> mob instanceof WitherSickened || mob instanceof WitheredSymbiontEntity).forEach(Mob::kill);
+            heads(level).forEach(WitherStormHeadEntity::kill);
          }
          default -> { }
       }
@@ -183,7 +190,8 @@ class BowelsBossFight {
          }
          case PROTECT -> {
             if (ticks % 40 == 0) liveTentacles(level).forEach(t -> t.curlAround(block.position()));
-            if (ticks % 20 == 0 && level.getEntitiesOfClass(WitheredSymbiontEntity.class, block.getBoundingBox().inflate(50.0), Mob::isAlive).isEmpty())
+            if (ticks % 20 == 0 && level.getEntitiesOfClass(WitheredSymbiontEntity.class, block.getBoundingBox().inflate(50.0), Mob::isAlive).isEmpty()
+                  && heads(level).stream().noneMatch(head -> head.isAlive() && head.isActive() && !head.isHurt()))
                set(level, index + 1);
          }
          case DEATH -> { block.setDeathTicks(specialDeathTicks); }
@@ -337,6 +345,10 @@ class BowelsBossFight {
       speed.addOrUpdateTransientModifier(new AttributeModifier(
          ResourceLocation.fromNamespaceAndPath("witherstormmod", "bossfight_speed"),
          -reduction, AttributeModifier.Operation.ADD_VALUE));
+   }
+
+   private java.util.List<WitherStormHeadEntity> heads(ServerLevel level) {
+      return level.getEntitiesOfClass(WitherStormHeadEntity.class, block.getBoundingBox().inflate(50.0));
    }
 
    private void summonSymbiont(ServerLevel level) {

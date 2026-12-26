@@ -283,8 +283,33 @@ public final class BowelsFight {
       block.setBossFight();
       block.moveTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 0.0F, 0.0F);
       if (bowels.addFreshEntity(block)) {
+         spawnSeveredHeads(bowels, center, rotation);
          arenas.prepared.add(storm);
          arenas.setDirty();
+      }
+   }
+
+   /** The two dormant heads at the original's offsets from the structure centre. */
+   private static void spawnSeveredHeads(ServerLevel bowels, BlockPos center, Rotation rotation) {
+      BlockPos[] offsets = {new BlockPos(-2, 128, 27), new BlockPos(-3, 128, -23)};
+      float turn = switch (rotation) {
+         case CLOCKWISE_90 -> 90.0F;
+         case CLOCKWISE_180 -> 180.0F;
+         case COUNTERCLOCKWISE_90 -> 270.0F;
+         default -> 0.0F;
+      };
+      for (int i = 0; i < 2; i++) {
+         BlockPos pos = center.offset(offsets[i].rotate(rotation));
+         bowels.getChunk(pos);
+         var head = WitherStormModEntityTypes.WITHER_STORM_HEAD.get().create(bowels);
+         if (head == null) continue;
+         float yaw = turn + (i == 0 ? 180.0F : 0.0F);
+         head.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 60.0F);
+         head.setYBodyRot(yaw);
+         head.setYHeadRot(yaw);
+         head.setActive(false);
+         head.setPersistenceRequired();
+         bowels.addFreshEntity(head);
       }
    }
 

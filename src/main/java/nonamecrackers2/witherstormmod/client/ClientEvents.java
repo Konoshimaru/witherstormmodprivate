@@ -204,6 +204,7 @@ public class ClientEvents {
       event.registerEntityRenderer(WitherStormModEntityTypes.WITHER_STORM_SEGMENT.get(), WitherStormRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.COMMAND_BLOCK.get(), CommandBlockRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.TENTACLE.get(), CommandTentacleRenderer::new);
+      event.registerEntityRenderer(WitherStormModEntityTypes.WITHER_STORM_HEAD.get(), SeveredHeadRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.TENTACLE_SPIKE.get(), TentacleSpikeRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.BLOCK_CLUSTER.get(), BlockClusterRenderer::new);
       event.registerEntityRenderer(WitherStormModEntityTypes.SUPER_TNT.get(), net.minecraft.client.renderer.entity.TntRenderer::new);
