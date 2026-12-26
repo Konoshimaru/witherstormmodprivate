@@ -10,6 +10,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.Parrot;
+import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -42,6 +46,31 @@ public class SickenedEvents {
          to.setOffers(from.getOffers().copy());
          to.setGossips(from.getGossips().store(NbtOps.INSTANCE));
          to.setVillagerXp(from.getVillagerXp());
+      }
+   }
+
+   /** Copies tame ownership and sitting state without reloading unrelated entity NBT. */
+   private static void copyTameableState(TamableAnimal source, TamableAnimal target) {
+      target.setTame(source.isTame(), false);
+      target.setOwnerUUID(source.isTame() ? source.getOwnerUUID() : null);
+      target.setInSittingPose(source.isInSittingPose());
+   }
+
+   /**
+    * Preserves the native identity fields that the original Sickened pet conversions
+    * explicitly round-trip. Variant holders are shared safely between the matching
+    * vanilla and Sickened subclasses.
+    */
+   private static void copySpeciesState(Mob source, Mob target) {
+      if (source instanceof Wolf from && target instanceof Wolf to) {
+         to.setVariant(from.getVariant());
+         copyTameableState(from, to);
+      } else if (source instanceof Cat from && target instanceof Cat to) {
+         to.setVariant(from.getVariant());
+         copyTameableState(from, to);
+      } else if (source instanceof Parrot from && target instanceof Parrot to) {
+         to.setVariant(from.getVariant());
+         copyTameableState(from, to);
       }
    }
 
@@ -123,6 +152,7 @@ public class SickenedEvents {
       Mob converted = victim.convertTo(type, true);
       if (converted != null) {
          copyVillagerState(victim, converted);
+         copySpeciesState(victim, converted);
          if (originalType == EntityType.HUSK || originalType == EntityType.DROWNED || originalType == EntityType.STRAY) {
             converted.getPersistentData().putString(ORIGINAL_TYPE, originalType == EntityType.HUSK ? "minecraft:husk" : originalType == EntityType.DROWNED ? "minecraft:drowned" : "minecraft:stray");
          }
@@ -186,6 +216,7 @@ public class SickenedEvents {
       Mob cured = mob.convertTo(type, true);
       if (cured != null) {
          copyVillagerState(mob, cured);
+         copySpeciesState(mob, cured);
          if (cureOwner != null && mob.level() instanceof ServerLevel serverLevel) {
             ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(cureOwner);
             if (player != null) {
