@@ -13,6 +13,7 @@ import nonamecrackers2.witherstormmod.client.SickenedVindicatorRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedIronGolemRenderer;
 import nonamecrackers2.witherstormmod.client.SickenedSnowGolemRenderer;
 import nonamecrackers2.witherstormmod.client.WitheredSymbiontRenderer;
+import nonamecrackers2.witherstormmod.client.BowelsFogColorManager;
 
 import java.util.Map;
 import net.minecraft.world.level.block.RedStoneWireBlock;
@@ -35,6 +36,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import nonamecrackers2.witherstormmod.client.gui.menu.WitheredPhlegmScreen;
 import nonamecrackers2.witherstormmod.client.gui.menu.SuperBeaconScreen;
@@ -95,6 +97,11 @@ public class ClientEvents {
    public static void registerDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {
       event.register(ResourceLocation.fromNamespaceAndPath("witherstormmod", "bowels"),
          new BowelsDimensionEffects());
+   }
+
+   @SubscribeEvent
+   public static void registerResourceReloadListeners(RegisterClientReloadListenersEvent event) {
+      event.registerReloadListener(BowelsFogColorManager.INSTANCE);
    }
 
    @SubscribeEvent
