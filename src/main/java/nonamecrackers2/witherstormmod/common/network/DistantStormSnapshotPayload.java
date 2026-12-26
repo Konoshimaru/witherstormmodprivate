@@ -49,22 +49,26 @@ public record DistantStormSnapshotPayload(
     * entity tracker remains authoritative for players inside its ordinary tracking range.
     */
    public static void sendSnapshot(ServerLevel level, WitherStormEntity storm) {
-      boolean hasRecipient = false;
-      double maxDistanceSqr = MAX_SNAPSHOT_DISTANCE * MAX_SNAPSHOT_DISTANCE;
+      // EntityType.clientTrackingRange(10) covers roughly 160 blocks. Leave a small
+      // margin so normal entity tracking remains authoritative before distant snapshots begin.
+      final double normalTrackingDistanceSqr = 176.0D * 176.0D;
+      final double maxDistanceSqr = MAX_SNAPSHOT_DISTANCE * MAX_SNAPSHOT_DISTANCE;
+      List<ServerPlayer> recipients = new java.util.ArrayList<>();
       for (ServerPlayer player : level.players()) {
-         if (player.distanceToSqr(storm) <= maxDistanceSqr) {
-            hasRecipient = true;
-            break;
+         double distanceSqr = player.distanceToSqr(storm);
+         if (distanceSqr > normalTrackingDistanceSqr && distanceSqr <= maxDistanceSqr) {
+            recipients.add(player);
          }
       }
-      if (!hasRecipient) {
+      if (recipients.isEmpty()) {
          return;
       }
 
       DistantStormSnapshotPayload payload = new DistantStormSnapshotPayload(
          level.dimension().location(), storm.getId(), storm.createDistantRenderSnapshot());
-      PacketDistributor.sendToPlayersNear(
-         level, null, storm.getX(), storm.getY(), storm.getZ(), MAX_SNAPSHOT_DISTANCE, payload);
+      for (ServerPlayer player : recipients) {
+         PacketDistributor.sendToPlayer(player, payload);
+      }
    }
 
    @Override
