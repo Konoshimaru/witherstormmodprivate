@@ -1,6 +1,13 @@
 package nonamecrackers2.witherstormmod.common;
 
 import java.util.UUID;
+import net.minecraft.world.item.trading.MerchantOffers;
+import net.minecraft.world.entity.npc.VillagerDataHolder;
+import net.minecraft.world.entity.monster.ZombieVillager;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.RegistryOps;
+import com.mojang.serialization.Dynamic;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
@@ -42,11 +49,35 @@ public class SickenedEvents {
    private static final String TIMER = "witherstormmod_cure_time";
    private static final String ORIGINAL_TYPE = "witherstormmod_original_entity_type";
    private static final String CURE_OWNER = "witherstormmod_cure_owner";
-   /** Copies only villager identity and trading data, leaving entity identity untouched. */
+   /**
+    * Copies villager identity and trading data without reloading unrelated entity NBT.
+    * Zombie Villager only exposes setters for its stored offers and gossip, so its
+    * serialized data is read narrowly for those fields when converting to a Villager.
+    */
    private static void copyVillagerState(Mob source, Mob target) {
-      if (source instanceof Villager from && target instanceof Villager to) {
+      if (source instanceof VillagerDataHolder from && target instanceof VillagerDataHolder to) {
          to.setVillagerData(from.getVillagerData());
+      }
+
+      if (source instanceof Villager from && target instanceof Villager to) {
          to.setOffers(from.getOffers().copy());
+         to.setGossips(from.getGossips().store(NbtOps.INSTANCE));
+         to.setVillagerXp(from.getVillagerXp());
+      } else if (source instanceof ZombieVillager from && target instanceof Villager to) {
+         CompoundTag saved = from.saveWithoutId(new CompoundTag());
+         Tag gossips = saved.get("Gossips");
+         if (gossips != null) {
+            to.getGossips().update(new Dynamic<>(NbtOps.INSTANCE, gossips));
+         }
+
+         Tag offers = saved.get("Offers");
+         if (offers != null) {
+            MerchantOffers.CODEC.parse(RegistryOps.create(NbtOps.INSTANCE, from.registryAccess()), offers)
+               .result().ifPresent(to::setOffers);
+         }
+         to.setVillagerXp(from.getVillagerXp());
+      } else if (source instanceof Villager from && target instanceof ZombieVillager to) {
+         to.setTradeOffers(from.getOffers().copy());
          to.setGossips(from.getGossips().store(NbtOps.INSTANCE));
          to.setVillagerXp(from.getVillagerXp());
       }
