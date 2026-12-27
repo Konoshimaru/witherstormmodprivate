@@ -120,7 +120,7 @@ configurations {
 
 dependencies {
     // Cracker's Lib: compile-time/runtime dependency, embedded in the distributable JAR.
-    jarJar(implementation("nonamecrackers2:crackerslib-neoforge:${crackerslib_version}:all")) {
+    jarJar(implementation("nonamecrackers2:crackerslib-neoforge:${crackerslib_version}")) {
         version {
             strictly "[${crackerslib_version},)"
             prefer crackerslib_version
