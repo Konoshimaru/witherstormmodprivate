@@ -124,14 +124,4 @@ public class WitherStormSegmentModel<T extends WitherStormEntity> extends ThreeH
       this.tentacles[4].yAngularOffset = 0.17444445F;
       this.tentacles[4].reach = 2.0F;
    }
-
-   @Override
-   protected void transformForMirrored(PoseStack stack, boolean mirrored) {
-      super.transformForMirrored(stack, mirrored);
-      this.tentacles[0].animationOffset = mirrored ? 0.0F : 10.0F;
-      this.tentacles[1].animationOffset = mirrored ? 5.0F : 15.0F;
-      this.tentacles[2].animationOffset = mirrored ? 10.0F : 29.0F;
-      this.tentacles[3].animationOffset = mirrored ? 15.0F : 32.0F;
-      this.tentacles[4].animationOffset = mirrored ? 25.0F : 57.0F;
-   }
 }
