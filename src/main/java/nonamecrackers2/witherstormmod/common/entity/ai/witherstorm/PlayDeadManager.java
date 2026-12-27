@@ -38,7 +38,7 @@ public final class PlayDeadManager {
 
    public PlayDeadManager(WitherStormEntity entity){this.entity=entity;}
    public WitherStormEntity.PlayDead getState(){return entity.getPlayDeadState();}
-   public int getTicks(){return ticksSinceInit;}
+   public int getTicks(){return entity.getPlayDeadTicksData();}
    public int getTicksSinceRevival(){return revivalTicks;}
    public boolean hasRecentlyBeenRevived(){return recentlyRevived;}
    @Nullable public UUID getCommandBlockId(){return commandBlockId;}
@@ -58,21 +58,25 @@ public final class PlayDeadManager {
       entity.setPlayDeadStateData(next);
       ticksSinceInit=0;
       ticksSinceInitO=0;
+      entity.setPlayDeadTicksData(0);
       if(next==WitherStormEntity.PlayDead.FALLING||next==WitherStormEntity.PlayDead.PLAYING_DEAD){revivalTicks=0;recentlyRevived=false;}
       else if(next==WitherStormEntity.PlayDead.REVIVING)recentlyRevived=true;
       if(next==WitherStormEntity.PlayDead.PLAYING_DEAD)timeSinceCommandBlockMissing=0;
       entity.onPlayDeadStateChanged(previous,next);
    }
    public void setStateRaw(WitherStormEntity.PlayDead state,int ticks){
+      boolean stateChanged=getState()!=state;
       entity.setPlayDeadStateData(state);
       ticksSinceInit=Math.max(0,ticks);
       ticksSinceInitO=ticksSinceInit;
-      entity.refreshDimensions();
+      entity.setPlayDeadTicksData(ticksSinceInit);
+      if(stateChanged)entity.refreshDimensions();
    }
    public void applySnapshot(WitherStormEntity.PlayDead state,int ticks,int revival,boolean recently){
       entity.setPlayDeadStateData(state);
       ticksSinceInit=Math.max(0,ticks);
       ticksSinceInitO=ticksSinceInit;
+      entity.setPlayDeadTicksData(ticksSinceInit);
       revivalTicks=Math.max(0,revival);
       recentlyRevived=recently;
       entity.refreshDimensions();
@@ -87,6 +91,7 @@ public final class PlayDeadManager {
       if(!(entity.level() instanceof ServerLevel server)||!entity.isAlive())return false;
       ticksSinceInitO=ticksSinceInit;
       ++ticksSinceInit;
+      entity.setPlayDeadTicksData(ticksSinceInit);
       ++totalTickCount;
       if(!disablesAi()){
          ++revivalTicks;
@@ -205,6 +210,7 @@ public final class PlayDeadManager {
       entity.setPlayDeadStateData(WitherStormEntity.PlayDead.values()[raw]);
       ticksSinceInit=Math.max(0,tag.contains("PlayDeadStateTicks")?tag.getInt("PlayDeadStateTicks"):tag.getInt("PlayDeadTicks"));
       ticksSinceInitO=ticksSinceInit;
+      entity.setPlayDeadTicksData(ticksSinceInit);
       recentlyRevived=tag.getBoolean("RecentlyRevived");
       revivalTicks=Math.max(0,tag.getInt("RevivalTicks"));
       podiumPos=tag.contains("PodiumPos")?BlockPos.of(tag.getLong("PodiumPos")):null;

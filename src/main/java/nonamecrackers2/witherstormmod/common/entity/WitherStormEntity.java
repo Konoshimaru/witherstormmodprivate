@@ -344,6 +344,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
       super.defineSynchedData(builder);
       builder.define(PLAY_DEAD, 0);
+      builder.define(PLAY_DEAD_TICKS, 0);
       builder.define(BODY_PITCH, 0.0F);
       builder.define(PHASE, 0);
       builder.define(CONSUMED, 0);
@@ -806,6 +807,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> PLAY_DEAD =
       net.minecraft.network.syncher.SynchedEntityData.defineId(WitherStormEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> PLAY_DEAD_TICKS =
+      SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Float> BODY_PITCH =
       SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
    private final PlayDeadManager playDeadManager = new PlayDeadManager(this);
@@ -935,6 +938,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public PlayDeadManager getPlayDeadManager() { return playDeadManager; }
    private boolean playDeadDisablesAi() { return playDeadManager.disablesAi(); }
    public void setPlayDeadStateData(PlayDead state) { entityData.set(PLAY_DEAD, state.ordinal()); }
+   public int getPlayDeadTicksData() { return entityData.get(PLAY_DEAD_TICKS); }
+   public void setPlayDeadTicksData(int ticks) { entityData.set(PLAY_DEAD_TICKS, Math.max(0, ticks)); }
+   protected final void syncPlayDeadStateFrom(WitherStormEntity parent) {
+      playDeadManager.setStateRaw(parent.getPlayDeadState(), parent.getPlayDeadManager().getTicks());
+   }
    public void setXBodyRot(float pitch) { entityData.set(BODY_PITCH, Mth.clamp(pitch, 0.0F, 90.0F)); }
    @Override public float getXBodyRot() { return entityData.get(BODY_PITCH); }
    @Override public float getXBodyRotO() { return xBodyRotO; }

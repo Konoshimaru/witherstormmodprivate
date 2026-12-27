@@ -3,7 +3,9 @@ package nonamecrackers2.witherstormmod.common.entity;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,8 +30,19 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
       return true;
    }
 
+   @Override
+   public boolean canFallOnBack() {
+      return false;
+   }
+
+   @Override
+   protected EntityDimensions getDefaultDimensions(Pose pose) {
+      return EntityDimensions.scalable(15.0F, 17.5F);
+   }
+
    private void copyParent(WitherStormEntity parent) {
       if (getPhase() != parent.getPhase()) setPhase(parent.getPhase());
+      syncPlayDeadStateFrom(parent);
    }
 
    @Override
