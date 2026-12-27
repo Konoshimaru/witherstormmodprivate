@@ -111,11 +111,16 @@ public class WitherStormRenderer extends WitherBossRenderer {
       }
       AbstractWitherStormModel<WitherStormEntity> model = fetchModel(entity);
       float yBodyRot = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
+      float xBodyRot = Mth.lerp(partialTicks, entity.getXBodyRotO(), entity.getXBodyRot());
       float yHeadRot = Mth.rotLerp(partialTicks, entity.yHeadRotO, entity.yHeadRot);
       float xRot = Mth.lerp(partialTicks, entity.xRotO, entity.getXRot());
       float bob = entity.tickCount + partialTicks;
       stack.pushPose();
       stack.mulPose(Axis.YP.rotationDegrees(180.0F - yBodyRot));
+      // The original renderer applies the Wither Storm's independent body roll
+      // before mirroring/scaling. Without this, the server can reach 90 degrees
+      // while the rendered model remains standing upright.
+      stack.mulPose(Axis.XP.rotationDegrees(xBodyRot));
       stack.scale(-1.0F, -1.0F, 1.0F);
       float scale = 2.0F;
       int invulnerable = entity.getInvulnerableTicks();

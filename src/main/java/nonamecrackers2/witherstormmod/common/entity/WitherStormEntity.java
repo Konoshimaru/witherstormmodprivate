@@ -1149,9 +1149,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                spawnConsumedPets(server, new Vec3(podiumPos.getX() + 0.5, podiumPos.getY() + 12.0, podiumPos.getZ() + 0.5));
             }
             net.minecraft.world.entity.Entity block = commandBlockId == null ? null : server.getEntity(commandBlockId);
-            if (commandBlockId == null || block == null || !block.isAlive() || block.distanceTo(this) > 64.0F) {
-               // Also cover a failed template/entity registration: a null UUID used to
-               // bypass this watchdog forever and strand the Storm in PLAYING_DEAD.
+            if (commandBlockId != null && (block == null || !block.isAlive() || block.distanceTo(this) > 64.0F)) {
+               // A null UUID means podium/Command Block creation has not succeeded yet.
+               // Match the original manager by retrying placement instead of forcing revival.
                if (++commandBlockMissing > 200) setPlayDeadState(PlayDead.REVIVING);
             } else {
                commandBlockMissing = 0;
