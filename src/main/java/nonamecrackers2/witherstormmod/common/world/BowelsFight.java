@@ -61,6 +61,9 @@ public final class BowelsFight {
    private static final class Arenas extends SavedData {
       final Set<UUID> prepared = new HashSet<>();
       final Map<UUID, BlockPos> reservedCenters = new LinkedHashMap<>();
+      // The arena centre and the chunk containing its StructureStart are not
+      // guaranteed to be the same chunk. Persist both so reloads resolve exactly.
+      final Map<UUID, ChunkPos> reservedStartChunks = new LinkedHashMap<>();
 
       static Arenas get(ServerLevel level) {
          return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Arenas::new, Arenas::load), "witherstorm_bowels");
@@ -78,7 +81,11 @@ public final class BowelsFight {
          for (Tag raw : tag.getList("Reservations", Tag.TAG_COMPOUND)) {
             if (!(raw instanceof CompoundTag entry) || !entry.hasUUID("Storm")
                   || !entry.contains("X", Tag.TAG_INT) || !entry.contains("Z", Tag.TAG_INT)) continue;
-            data.reservedCenters.put(entry.getUUID("Storm"), new BlockPos(entry.getInt("X"), 0, entry.getInt("Z")));
+            UUID storm = entry.getUUID("Storm");
+            data.reservedCenters.put(storm, new BlockPos(entry.getInt("X"), 0, entry.getInt("Z")));
+            if (entry.contains("StartX", Tag.TAG_INT) && entry.contains("StartZ", Tag.TAG_INT)) {
+               data.reservedStartChunks.put(storm, new ChunkPos(entry.getInt("StartX"), entry.getInt("StartZ")));
+            }
          }
          return data;
       }
@@ -95,6 +102,11 @@ public final class BowelsFight {
             entry.putUUID("Storm", reservation.getKey());
             entry.putInt("X", reservation.getValue().getX());
             entry.putInt("Z", reservation.getValue().getZ());
+            ChunkPos startChunk = reservedStartChunks.get(reservation.getKey());
+            if (startChunk != null) {
+               entry.putInt("StartX", startChunk.x);
+               entry.putInt("StartZ", startChunk.z);
+            }
             reservations.add(entry);
          }
          tag.put("Reservations", reservations);
@@ -110,9 +122,11 @@ public final class BowelsFight {
          return false;
       }
 
-      void reserve(UUID storm, BlockPos center) {
+      void reserve(UUID storm, BlockPos center, ChunkPos startChunk) {
          BlockPos normalized = new BlockPos(center.getX(), 0, center.getZ());
-         if (!normalized.equals(reservedCenters.put(storm, normalized))) setDirty();
+         boolean changed = !normalized.equals(reservedCenters.put(storm, normalized));
+         changed |= !startChunk.equals(reservedStartChunks.put(storm, startChunk));
+         if (changed) setDirty();
       }
    }
 
@@ -127,10 +141,10 @@ public final class BowelsFight {
       if (placement == null) return null;
       Arenas arenas = Arenas.get(bowels);
       BlockPos reservedCenter = arenas.reservedCenters.get(storm);
-      // Re-resolve this Storm's saved arena first. This keeps the assignment stable
-      // across restarts even if other Storms have reserved arenas in the meantime.
-      if (reservedCenter != null) {
-         ChunkPos savedChunk = new ChunkPos(reservedCenter);
+      // Re-resolve this Storm's saved structure-start chunk first. The first
+      // structure piece's centre can be in a different chunk from its start.
+      if (reservedCenter != null && arenas.reservedStartChunks.containsKey(storm)) {
+         ChunkPos savedChunk = arenas.reservedStartChunks.get(storm);
          ChunkAccess savedAccess = bowels.getChunk(savedChunk.x, savedChunk.z, ChunkStatus.STRUCTURE_STARTS);
          StructureStart savedStart = bowels.structureManager().getStartForStructure(
             SectionPos.bottomOf(savedAccess), holder.value(), savedAccess);
@@ -147,10 +161,18 @@ public final class BowelsFight {
       // Match the original manager: search outward in square rings from the last
       // allocated arena instead of assigning each Storm an arbitrary X-axis slot.
       BlockPos origin = reservedCenter != null
-         ? reservedCenter
-         : arenas.reservedCenters.isEmpty()
-            ? BlockPos.ZERO
-            : arenas.reservedCenters.values().stream().reduce((first, second) -> second).orElse(BlockPos.ZERO);
+         ? new BlockPos(
+            (arenas.reservedStartChunks.getOrDefault(storm, new ChunkPos(reservedCenter)).x << 4) + 8,
+            0,
+            (arenas.reservedStartChunks.getOrDefault(storm, new ChunkPos(reservedCenter)).z << 4) + 8)
+         : arenas.reservedStartChunks.isEmpty()
+            ? arenas.reservedCenters.isEmpty()
+               ? BlockPos.ZERO
+               : arenas.reservedCenters.values().stream().reduce((first, second) -> second).orElse(BlockPos.ZERO)
+            : new BlockPos(
+               (arenas.reservedStartChunks.values().stream().reduce((first, second) -> second).orElse(ChunkPos.ZERO).x << 4) + 8,
+               0,
+               (arenas.reservedStartChunks.values().stream().reduce((first, second) -> second).orElse(ChunkPos.ZERO).z << 4) + 8);
       int sectionX = origin.getX() >> 4;
       int sectionZ = origin.getZ() >> 4;
       for (int area = 0; area <= 100; area++) {
@@ -170,7 +192,7 @@ public final class BowelsFight {
                BlockPos center = new BlockPos(middle.getX(), 0, middle.getZ());
                if (reservedCenter != null && !reservedCenter.equals(center)) continue;
                if (arenas.isReservedByOther(storm, center)) continue;
-               arenas.reserve(storm, center);
+               arenas.reserve(storm, center, at);
                return start;
             }
          }
