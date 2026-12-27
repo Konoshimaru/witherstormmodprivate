@@ -831,26 +831,49 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    /** Original: past phase 5 the Storm is accompanied by two severed segments. */
    private void maintainSegments() {
-      if (getPhase() < 6 || tickCount % 40 != 0 || !(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
+      maintainSegments(false);
+   }
+
+   /**
+    * The original creates the two segments immediately on the phase-6 split, then keeps
+    * retrying while the play-dead states suppress normal Storm AI. Forced checks bypass
+    * only the 40-tick cadence; unloaded saved segments still receive the normal grace period.
+    */
+   private void maintainSegments(boolean force) {
+      if (getPhase() < 6 || (!force && tickCount % 40 != 0)
+            || !(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
       for (int i = 0; i < 2; i++) {
-         if (segmentIds[i] != null && server.getEntity(segmentIds[i]) != null) {
+         Entity tracked = segmentIds[i] == null ? null : server.getEntity(segmentIds[i]);
+         if (tracked instanceof WitherStormSegmentEntity segment && segment.isAlive()) {
             segmentMissingTicks[i] = 0;
             continue;
          }
-         // Give a saved segment time to load before replacing it.
-         if (segmentIds[i] != null && (segmentMissingTicks[i] += 40) < 600) continue;
-         BlockPos at = BlockPos.containing(getDesiredSegmentX(i + 1), getDesiredSegmentY(i + 1), getDesiredSegmentZ(i + 1));
+         if (tracked != null) {
+            segmentIds[i] = null;
+            segmentMissingTicks[i] = 0;
+         } else if (segmentIds[i] != null && (segmentMissingTicks[i] += 40) < 600) {
+            // Give an unloaded saved segment time to load before replacing it.
+            continue;
+         }
+
+         Vec3 desired = new Vec3(
+            getDesiredSegmentX(i + 1), getDesiredSegmentY(i + 1), getDesiredSegmentZ(i + 1));
+         BlockPos at = BlockPos.containing(desired);
          if (!server.isPositionEntityTicking(at)) {
             server.getChunkSource().addRegionTicket(CHUNK_TICKET, new net.minecraft.world.level.ChunkPos(at), 3, getUUID());
             continue;
          }
+
          WitherStormSegmentEntity segment = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.WITHER_STORM_SEGMENT.get().create(server);
          if (segment == null) continue;
          segment.setParent(this, i);
-         segment.moveTo(at.getX(), at.getY(), at.getZ(), getYRot(), 0.0F);
-         server.addFreshEntity(segment);
+         segment.moveTo(desired.x, desired.y, desired.z, getYRot(), 0.0F);
+         if (!server.addFreshEntity(segment)) continue;
+
          segmentIds[i] = segment.getUUID();
          segmentMissingTicks[i] = 0;
+         // SegmentsManager.addSegment copied the parent's raw play-dead state and tick age.
+         segment.setPlayDeadStateRaw(getPlayDeadState(), stateTicks);
       }
    }
 
@@ -966,11 +989,23 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
    }
 
+   /** Raw state sync used when a segment is first added, matching SegmentsManager.addSegment. */
+   private void setPlayDeadStateRaw(PlayDead state, int ticks) {
+      entityData.set(PLAY_DEAD, state.ordinal());
+      stateTicks = Math.max(0, ticks);
+      refreshDimensions();
+   }
+
    private void splitIntoSegments() {
-      if (!isSegment() && getPhase() == 5) {
+      if (isSegment()) return;
+      if (getPhase() == 5) {
          setPhase(6);
          stormSound(WitherStormModSoundEvents.WITHER_STORM_SPLITS.get(), 1.0F, 1.0F);
       }
+      // State 3 in the original also calls createSegments/addSegments. This second
+      // invocation is intentional: it retries if the desired segment chunks were not
+      // entity-ticking at the 201-tick falling transition.
+      if (getPhase() >= 6) maintainSegments(true);
    }
 
    private void dropCarriedClusters() {
@@ -1075,14 +1110,18 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             setPlayDeadState(PlayDead.PLAYING_DEAD);
          }
       } else if (state == PlayDead.PLAYING_DEAD && !isSegment()) {
-         if (isOnBack()) placePodium(server);
-         if (podiumPos != null && !consumedPets.isEmpty()) {
-            spawnConsumedPets(server, new Vec3(podiumPos.getX() + 0.5, podiumPos.getY() + 12.0, podiumPos.getZ() + 0.5));
-         }
-         if (commandBlockId != null) {
-            net.minecraft.world.entity.Entity block = server.getEntity(commandBlockId);
-            if (block == null || !block.isAlive() || block.distanceTo(this) > 64.0F) {
+         if (isOnBack()) {
+            placePodium(server);
+            if (podiumPos != null && !consumedPets.isEmpty()) {
+               spawnConsumedPets(server, new Vec3(podiumPos.getX() + 0.5, podiumPos.getY() + 12.0, podiumPos.getZ() + 0.5));
+            }
+            net.minecraft.world.entity.Entity block = commandBlockId == null ? null : server.getEntity(commandBlockId);
+            if (commandBlockId == null || block == null || !block.isAlive() || block.distanceTo(this) > 64.0F) {
+               // Also cover a failed template/entity registration: a null UUID used to
+               // bypass this watchdog forever and strand the Storm in PLAYING_DEAD.
                if (++commandBlockMissing > 200) setPlayDeadState(PlayDead.REVIVING);
+            } else {
+               commandBlockMissing = 0;
             }
          }
       } else if (state == PlayDead.REVIVING && stateTicks > 20) {
@@ -1113,35 +1152,39 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    /** The original podium: 5 blocks behind the fallen Storm, its Command Block 11 above the base. */
    private void placePodium(net.minecraft.server.level.ServerLevel server) {
-      if (podiumPos != null) return;
-      float angle = (yBodyRot - 90.0F) * Mth.DEG_TO_RAD;
-      BlockPos pos = blockPosition().offset((int) (Mth.cos(angle) * 5.0F), -4, (int) (Mth.sin(angle) * 5.0F));
-      if (!server.hasChunksAt(pos.offset(-48, 0, -48), pos.offset(48, 0, 48))) return;
-      var template = server.getStructureManager().get(
-         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("witherstormmod", "command_block_podium"));
-      if (template.isEmpty()) return;
-      var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
-         .setRotation(net.minecraft.world.level.block.Rotation.getRandom(net.minecraft.util.RandomSource.create(pos.asLong())))
-         .addProcessor(net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor.AIR);
-      net.minecraft.world.phys.Vec3 half = net.minecraft.world.phys.Vec3.atLowerCornerOf(
-         template.get().getBoundingBox(settings, pos).getCenter().subtract(pos));
-      BlockPos origin = pos.offset(-(int) half.x, -(int) half.y, -(int) half.z);
-      var box = template.get().getBoundingBox(settings, origin);
-      java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> before = new java.util.HashMap<>();
-      for (BlockPos at : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
-         before.put(at.immutable(), server.getBlockState(at));
+      if (podiumPos == null) {
+         float angle = (yBodyRot - 90.0F) * Mth.DEG_TO_RAD;
+         BlockPos pos = blockPosition().offset((int) (Mth.cos(angle) * 5.0F), -4, (int) (Mth.sin(angle) * 5.0F));
+         if (!server.hasChunksAt(pos.offset(-48, 0, -48), pos.offset(48, 0, 48))) return;
+         var template = server.getStructureManager().get(
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("witherstormmod", "command_block_podium"));
+         if (template.isEmpty()) return;
+         var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
+            .setRotation(net.minecraft.world.level.block.Rotation.getRandom(net.minecraft.util.RandomSource.create(pos.asLong())))
+            .addProcessor(net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor.AIR);
+         net.minecraft.world.phys.Vec3 half = net.minecraft.world.phys.Vec3.atLowerCornerOf(
+            template.get().getBoundingBox(settings, pos).getCenter().subtract(pos));
+         BlockPos origin = pos.offset(-(int) half.x, -(int) half.y, -(int) half.z);
+         var box = template.get().getBoundingBox(settings, origin);
+         java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> before = new java.util.HashMap<>();
+         for (BlockPos at : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+            before.put(at.immutable(), server.getBlockState(at));
+         }
+         if (!template.get().placeInWorld(server, origin, origin, settings, random, 2)) return;
+         podiumBlocks = before.entrySet().stream().filter(e -> server.getBlockState(e.getKey()) != e.getValue())
+            .mapToLong(e -> e.getKey().asLong()).toArray();
+         podiumPos = pos;
       }
-      template.get().placeInWorld(server, origin, origin, settings, random, 2);
-      podiumBlocks = before.entrySet().stream().filter(e -> server.getBlockState(e.getKey()) != e.getValue())
-         .mapToLong(e -> e.getKey().asLong()).toArray();
-      podiumPos = pos;
 
-      CommandBlockEntity block = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.COMMAND_BLOCK.get().create(server);
-      if (block == null) return;
-      block.setOwner(getUUID());
-      block.moveTo(pos.getX() + 0.5, pos.getY() + 11.0, pos.getZ() + 0.5, 0.0F, 0.0F);
-      server.addFreshEntity(block);
-      commandBlockId = block.getUUID();
+      // Keep the podium and entity creation independently retryable. A failed entity
+      // creation/addition must not leave podiumPos set with a permanently null UUID.
+      if (commandBlockId == null) {
+         CommandBlockEntity block = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.COMMAND_BLOCK.get().create(server);
+         if (block == null) return;
+         block.setOwner(getUUID());
+         block.moveTo(podiumPos.getX() + 0.5, podiumPos.getY() + 11.0, podiumPos.getZ() + 0.5, 0.0F, 0.0F);
+         if (server.addFreshEntity(block)) commandBlockId = block.getUUID();
+      }
    }
 
    private void removePodium(net.minecraft.server.level.ServerLevel server) {
@@ -2043,8 +2086,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.aiStep();
       if (level().isClientSide || !isAlive()) return;
       // The original PlayDeadManager keeps ticking during the invulnerability countdown.
-      // Process the Formidibomb fall first; only normal Storm AI is gated by invulnerability.
-      if (tickPlayDead()) return;
+      // Segment creation/maintenance must also continue while play-dead suppresses normal AI.
+      if (tickPlayDead()) {
+         if (!isSegment()) maintainSegments();
+         return;
+      }
       if (getInvulnerableTicks() > 0) return;
       tickBowelsHole();
       if (!isSegment()) {
