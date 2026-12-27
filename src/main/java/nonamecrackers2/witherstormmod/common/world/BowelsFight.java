@@ -1,0 +1,358 @@
+package nonamecrackers2.witherstormmod.common.world;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
+import nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity;
+import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
+
+/** Entry to and exit from the bowels, using the original bowels structure and its positions. */
+@EventBusSubscriber(modid = "witherstormmod")
+public final class BowelsFight {
+   public static final ResourceKey<Level> BOWELS = ResourceKey.create(Registries.DIMENSION,
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "bowels"));
+   private static final ResourceKey<Structure> STRUCTURE = ResourceKey.create(Registries.STRUCTURE,
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "bowels"));
+   private static final String OWNER_KEY = "WitherStormBowelsOwner";
+   private static final String RETURN_DIMENSION_KEY = "WitherStormBowelsReturnDimension";
+   private static final String RETURN_X_KEY = "WitherStormBowelsReturnX";
+   private static final String RETURN_Y_KEY = "WitherStormBowelsReturnY";
+   private static final String RETURN_Z_KEY = "WitherStormBowelsReturnZ";
+
+   private BowelsFight() {
+   }
+
+   private static final class Arenas extends SavedData {
+      final Set<UUID> prepared = new HashSet<>();
+      final Map<UUID, BlockPos> reservedCenters = new HashMap<>();
+
+      static Arenas get(ServerLevel level) {
+         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Arenas::new, Arenas::load), "witherstorm_bowels");
+      }
+
+      static Arenas load(CompoundTag tag, HolderLookup.Provider provider) {
+         Arenas data = new Arenas();
+         for (Tag entry : tag.getList("Storms", Tag.TAG_STRING)) {
+            try {
+               data.prepared.add(UUID.fromString(entry.getAsString()));
+            } catch (IllegalArgumentException ignored) {
+               // Ignore malformed legacy entries without discarding valid arena data.
+            }
+         }
+         for (Tag raw : tag.getList("Reservations", Tag.TAG_COMPOUND)) {
+            if (!(raw instanceof CompoundTag entry) || !entry.hasUUID("Storm")
+                  || !entry.contains("X", Tag.TAG_INT) || !entry.contains("Z", Tag.TAG_INT)) continue;
+            data.reservedCenters.put(entry.getUUID("Storm"), new BlockPos(entry.getInt("X"), 0, entry.getInt("Z")));
+         }
+         return data;
+      }
+
+      @Override
+      public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
+         ListTag preparedList = new ListTag();
+         for (UUID id : prepared) preparedList.add(net.minecraft.nbt.StringTag.valueOf(id.toString()));
+         tag.put("Storms", preparedList);
+
+         ListTag reservations = new ListTag();
+         for (Map.Entry<UUID, BlockPos> reservation : reservedCenters.entrySet()) {
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID("Storm", reservation.getKey());
+            entry.putInt("X", reservation.getValue().getX());
+            entry.putInt("Z", reservation.getValue().getZ());
+            reservations.add(entry);
+         }
+         tag.put("Reservations", reservations);
+         return tag;
+      }
+
+      boolean isReservedByOther(UUID storm, BlockPos center) {
+         for (Map.Entry<UUID, BlockPos> reservation : reservedCenters.entrySet()) {
+            if (!reservation.getKey().equals(storm)
+                  && reservation.getValue().getX() == center.getX()
+                  && reservation.getValue().getZ() == center.getZ()) return true;
+         }
+         return false;
+      }
+
+      void reserve(UUID storm, BlockPos center) {
+         BlockPos normalized = new BlockPos(center.getX(), 0, center.getZ());
+         if (!normalized.equals(reservedCenters.put(storm, normalized))) setDirty();
+      }
+   }
+
+   /** Finds this Storm's copy of the bowels structure. */
+   private static StructureStart findStart(ServerLevel bowels, UUID storm) {
+      var holder = bowels.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(STRUCTURE).orElse(null);
+      if (holder == null) return null;
+      RandomSpreadStructurePlacement placement = null;
+      for (var candidate : bowels.getChunkSource().getGeneratorState().getPlacementsForStructure(holder)) {
+         if (candidate instanceof RandomSpreadStructurePlacement spread) placement = spread;
+      }
+      if (placement == null) return null;
+      Arenas arenas = Arenas.get(bowels);
+      BlockPos reservedCenter = arenas.reservedCenters.get(storm);
+      int slot = Math.floorMod(storm.hashCode(), 500);
+      for (int offset = 0; offset < 50; offset++) {
+         ChunkPos at = placement.getPotentialStructureChunk(bowels.getSeed(), (slot + offset) * placement.spacing(), 0);
+         ChunkAccess chunk = bowels.getChunk(at.x, at.z, ChunkStatus.STRUCTURE_STARTS);
+         StructureStart start = bowels.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), holder.value(), chunk);
+         if (start == null || !start.isValid() || start.getPieces().isEmpty()) continue;
+         BlockPos middle = start.getPieces().get(0).getBoundingBox().getCenter();
+         BlockPos center = new BlockPos(middle.getX(), 0, middle.getZ());
+         if (reservedCenter != null) {
+            if (reservedCenter.equals(center)) return start;
+            continue;
+         }
+         if (arenas.isReservedByOther(storm, center)) continue;
+         arenas.reserve(storm, center);
+         return start;
+      }
+      return null;
+   }
+
+   /** Saves the latest safe destination while the owning Storm is loaded. */
+   private static void rememberReturnPosition(ServerPlayer player, UUID stormId) {
+      for (ServerLevel level : player.server.getAllLevels()) {
+         Entity entity = level.getEntity(stormId);
+         if (entity instanceof WitherStormEntity storm && storm.isAlive()) {
+            storeReturnPosition(player, level, storm.blockPosition().below(5));
+            return;
+         }
+      }
+   }
+
+   private static void storeReturnPosition(ServerPlayer player, ServerLevel level, BlockPos pos) {
+      CompoundTag data = player.getPersistentData();
+      data.putString(RETURN_DIMENSION_KEY, level.dimension().location().toString());
+      data.putInt(RETURN_X_KEY, pos.getX());
+      data.putInt(RETURN_Y_KEY, pos.getY());
+      data.putInt(RETURN_Z_KEY, pos.getZ());
+   }
+
+   /** Teleports to the last saved location, returning its level or null if unavailable. */
+   private static ServerLevel restoreSavedReturnPosition(ServerPlayer player) {
+      CompoundTag data = player.getPersistentData();
+      ResourceLocation dimensionId = ResourceLocation.tryParse(data.getString(RETURN_DIMENSION_KEY));
+      if (dimensionId == null) {
+         return null;
+      }
+
+      ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, dimensionId);
+      ServerLevel level = player.server.getLevel(key);
+      if (level == null) {
+         return null;
+      }
+
+      BlockPos pos = new BlockPos(
+         data.getInt(RETURN_X_KEY),
+         data.getInt(RETURN_Y_KEY),
+         data.getInt(RETURN_Z_KEY));
+      player.teleportTo(level, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+         player.getYRot(), player.getXRot());
+      return level;
+   }
+
+   private static void clearReturnData(ServerPlayer player) {
+      CompoundTag data = player.getPersistentData();
+      data.remove(OWNER_KEY);
+      data.remove(RETURN_DIMENSION_KEY);
+      data.remove(RETURN_X_KEY);
+      data.remove(RETURN_Y_KEY);
+      data.remove(RETURN_Z_KEY);
+   }
+
+   /** The original teleporter plays this transport cue only for the travelling player. */
+   private static void playTransportSound(ServerPlayer player) {
+      player.playNotifySound(WitherStormModSoundEvents.BOWELS_TRANSPORT.get(),
+         SoundSource.AMBIENT, 1.0F, 1.0F);
+   }
+
+   public static void enter(ServerPlayer player, UUID storm) {
+      ServerLevel bowels = player.server.getLevel(BOWELS);
+      if (bowels == null || player.level() == bowels || player.isPassenger()) return;
+      StructureStart start = findStart(bowels, storm);
+      if (start == null) {
+         player.sendSystemMessage(Component.literal("The bowels could not be found. Are structures enabled in this world?"));
+         return;
+      }
+      Rotation rotation = start.getPieces().get(0).getRotation();
+      BlockPos middle = start.getPieces().get(0).getBoundingBox().getCenter();
+      BlockPos center = new BlockPos(middle.getX(), 0, middle.getZ());
+      prepare(bowels, storm, center, rotation);
+      player.getPersistentData().putString(OWNER_KEY, storm.toString());
+      // The entry location is always available as a fallback; replace it with the
+      // Storm's last known location when that entity is currently loaded.
+      storeReturnPosition(player, (ServerLevel)player.level(), player.blockPosition());
+      rememberReturnPosition(player, storm);
+
+      BlockPos pos = findEntrance(bowels, center, rotation);
+      player.teleportTo(bowels, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0.0F);
+      playTransportSound(player);
+   }
+
+   /**
+    * Mirrors the original configurable random Bowels entrance search. The fixed
+    * structure-aligned entrance remains the fallback when random entrances are
+    * disabled or no suitable underground position is found.
+    */
+   private static BlockPos findEntrance(ServerLevel bowels, BlockPos center, Rotation rotation) {
+      if (WitherStormModConfig.RANDOM_BOWELS_ENTRANCE.get()) {
+         BlockPos selected = null;
+         for (int radius = 96; radius > 35; radius -= 10) {
+            int startAngle = bowels.random.nextInt(360);
+            for (int i = 0; i < 360 / 20; i++) {
+               double angle = Math.toRadians(startAngle + 20 * i);
+               BlockPos candidate = new BlockPos(
+                  center.getX() + (int)(Math.sin(angle) * radius),
+                  112,
+                  center.getZ() + (int)(Math.cos(angle) * radius));
+               bowels.getChunk(candidate);
+               for (int scan = 0; scan < 30; scan++) {
+                  if (!bowels.getBlockState(candidate.below()).isAir()) break;
+                  candidate = candidate.below();
+               }
+               if (!SpawnPlacements.isSpawnPositionOk(EntityType.PLAYER, bowels, candidate)) continue;
+               long airBlocks = BlockPos.betweenClosedStream(candidate.offset(-10, -10, -10), candidate.offset(10, 10, 10))
+                  .filter(scanPos -> bowels.getBlockState(scanPos).isAir()).count();
+               if ((double)airBlocks / 8000.0D > 0.2D) continue;
+               // The original search keeps the last valid candidate in its ring order.
+               selected = candidate;
+            }
+         }
+         if (selected != null) return selected;
+      }
+
+      // Original static entrance: 112 blocks out along the structure, then down to the floor.
+      BlockPos pos = center.above(120).offset(new BlockPos(-112, 0, 0).rotate(rotation));
+      bowels.getChunk(pos);
+      while (bowels.getBlockState(pos).isAir() && pos.getY() > 0) pos = pos.below();
+      return pos.above();
+   }
+
+   private static void prepare(ServerLevel bowels, UUID storm, BlockPos center, Rotation rotation) {
+      Arenas arenas = Arenas.get(bowels);
+      if (arenas.prepared.contains(storm)) return;
+      // Original Command Block position: 110 up, 3 back along the structure.
+      BlockPos pos = center.above(110).offset(new BlockPos(-3, 0, 0).rotate(rotation));
+      bowels.getChunk(pos);
+      bowels.getStructureManager().get(ResourceLocation.fromNamespaceAndPath("witherstormmod", "bowels_podium")).ifPresent(t -> {
+         BlockPos origin = pos.offset(-t.getSize().getX() / 2, -1, -t.getSize().getZ() / 2);
+         t.placeInWorld(bowels, origin, origin, new StructurePlaceSettings(), bowels.random, 2);
+      });
+      BlockPos top = pos;
+      while (!bowels.getBlockState(top).isAir() && top.getY() < pos.getY() + 15) top = top.above();
+      CommandBlockEntity block = WitherStormModEntityTypes.COMMAND_BLOCK.get().create(bowels);
+      if (block == null) return;
+      block.setOwner(storm);
+      block.setBossFight();
+      block.moveTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 0.0F, 0.0F);
+      if (bowels.addFreshEntity(block)) {
+         arenas.prepared.add(storm);
+         arenas.setDirty();
+      }
+   }
+
+   /** Returns to the live Storm, last known Storm position, or world spawn. */
+   public static void leave(ServerPlayer player) {
+      ServerLevel target = player.server.overworld();
+      BlockPos spawn = target.getSharedSpawnPos();
+      String stored = player.getPersistentData().getString(OWNER_KEY);
+      UUID owner = null;
+      if (!stored.isEmpty()) {
+         try {
+            owner = UUID.fromString(stored);
+         } catch (IllegalArgumentException ignored) {
+            // Invalid owner data falls through to the saved destination.
+         }
+      }
+
+      boolean returnedToStorm = false;
+      if (owner != null) {
+         for (ServerLevel level : player.server.getAllLevels()) {
+            Entity entity = level.getEntity(owner);
+            if (entity instanceof WitherStormEntity storm && storm.isAlive()) {
+               target = level;
+               BlockPos pos = storm.blockPosition().below(5);
+               player.teleportTo(target, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+                  player.getYRot(), player.getXRot());
+               returnedToStorm = true;
+               break;
+            }
+         }
+      }
+
+      if (!returnedToStorm) {
+         ServerLevel fallback = restoreSavedReturnPosition(player);
+         if (fallback != null) {
+            target = fallback;
+         } else {
+            player.teleportTo(target, spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D,
+               player.getYRot(), player.getXRot());
+         }
+      }
+
+      playTransportSound(player);
+      player.fallDistance = 0.0F;
+      if (WitherStormModConfig.BOWELS_FALL_RESISTANCE.get()) {
+         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 255, false, false, false));
+      }
+      player.getPersistentData().putLong("WitherStormEscapeUntil", target.getGameTime() + 2400L);
+      clearReturnData(player);
+   }
+
+   /** Refreshes the exit fallback while inside; falling below Y 50 still exits. */
+   @SubscribeEvent
+   public static void onPlayerTick(PlayerTickEvent.Post event) {
+      if (event.getEntity() instanceof ServerPlayer player && player.level().dimension() == BOWELS) {
+         if (player.tickCount % 20 == 0) {
+            String stored = player.getPersistentData().getString(OWNER_KEY);
+            if (!stored.isEmpty()) {
+               try {
+                  rememberReturnPosition(player, UUID.fromString(stored));
+               } catch (IllegalArgumentException ignored) {
+                  // Exit will use the last valid fallback or the overworld spawn.
+               }
+            }
+         }
+         if (player.getY() < 50.0 && !player.isSpectator()) {
+            leave(player);
+         }
+      }
+   }
+}

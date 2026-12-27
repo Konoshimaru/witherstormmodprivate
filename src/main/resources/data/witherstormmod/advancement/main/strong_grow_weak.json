@@ -1,0 +1,10 @@
+{
+  "display": {
+    "icon": { "id": "witherstormmod:infected_flesh_block" },
+    "title": { "translate": "advancements.witherstormmod.main.strong_grow_weak.title" },
+    "description": { "translate": "advancements.witherstormmod.main.strong_grow_weak.description" },
+    "frame": "goal", "show_toast": true, "announce_to_chat": true, "hidden": false
+  },
+  "criteria": { "c": { "trigger": "witherstormmod:wither_storm_play_dead", "conditions": {} } },
+  "parent": "witherstormmod:main/root"
+}

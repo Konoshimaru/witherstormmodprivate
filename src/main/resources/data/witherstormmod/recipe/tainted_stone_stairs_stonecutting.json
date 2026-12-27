@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "witherstormmod:tainted_stone"
+  },
+  "result": {
+    "id": "witherstormmod:tainted_stone_stairs",
+    "count": 1
+  }
+}

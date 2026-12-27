@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "witherstormmod:tainted_cut_sandstone"
+  },
+  "result": {
+    "id": "witherstormmod:tainted_cut_sandstone_slab",
+    "count": 2
+  }
+}

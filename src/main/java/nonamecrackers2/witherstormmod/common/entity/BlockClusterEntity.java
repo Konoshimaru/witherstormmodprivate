@@ -1,0 +1,602 @@
+package nonamecrackers2.witherstormmod.common.entity;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
+import nonamecrackers2.witherstormmod.common.blockentity.WitheredPhlegmBlockEntity;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
+
+/**
+ * A chunk of terrain torn out of the world and carried towards the storm. Blocks are stored relative to
+ * the entity's centre and synced as one compound tag (packed positions plus block state ids).
+ */
+public class BlockClusterEntity extends Entity {
+   private static final TagKey<Block> WITHER_STORM_BLOCK_BLACKLIST = TagKey.create(
+      Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm_block_blacklist")
+   );
+   private static final TagKey<Block> WITHER_STORM_SMALL_CLUSTER_BLACKLIST = TagKey.create(
+      Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm_small_cluster_blacklist")
+   );
+   private static final TagKey<Block> BLOCK_CLUSTERS_CANNOT_PLACE = TagKey.create(
+      Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("witherstormmod", "block_clusters_cannot_place")
+   );
+   private static final EntityDataAccessor<CompoundTag> BLOCKS = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.COMPOUND_TAG);
+   private static final EntityDataAccessor<Integer> DIAMETER = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.INT);
+   private static final int MAX_LIFETIME = 2400;
+   private Map<BlockPos, BlockState> blocks = new HashMap<>();
+   private Map<BlockPos, CompoundTag> blockEntityData = new HashMap<>();
+   private boolean phlegmPayload;
+   private BlockPos origin = BlockPos.ZERO;
+   private boolean hasOrigin;
+   private UUID stormOwner;
+   private int shakeTime;
+   private boolean debris;
+   private float xSpin, ySpin, xSpinO, ySpinO;
+   private float shakeX, shakeZ, shakeXO, shakeZO;
+   private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> SHAKE_TIME =
+      net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+   private static final net.minecraft.network.syncher.EntityDataAccessor<Float> ROTATION_X =
+      net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
+   private static final net.minecraft.network.syncher.EntityDataAccessor<Float> ROTATION_Y =
+      net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
+   private boolean countsAsConsumption = true;
+
+   public BlockClusterEntity(EntityType<? extends BlockClusterEntity> type, Level level) {
+      super(type, level);
+      this.noPhysics = true;
+      this.setNoGravity(true);
+   }
+
+   @Override
+   protected void defineSynchedData(SynchedEntityData.Builder builder) {
+      builder.define(BLOCKS, new CompoundTag());
+      builder.define(DIAMETER, 1);
+      builder.define(SHAKE_TIME, 0);
+      builder.define(ROTATION_X, 0.0F);
+      builder.define(ROTATION_Y, 0.0F);
+   }
+
+   @Override
+   public EntityDimensions getDimensions(Pose pose) {
+      int diameter = Math.max(1, entityData.get(DIAMETER));
+      return EntityDimensions.scalable((float) diameter, (float) diameter);
+   }
+
+   private void setClusterDiameter(int diameter) {
+      entityData.set(DIAMETER, Math.max(1, diameter));
+      refreshDimensions();
+   }
+
+   public Map<BlockPos, BlockState> getBlocks() {
+      return blocks;
+   }
+
+   public int getBlockCount() {
+      return blocks.size();
+   }
+
+   /**
+    * Converts this cluster into a falling Phlegm gravestone. Unlike Storm terrain
+    * clusters, its block-entity payload is intentionally carried until the cluster
+    * lands, then restored into the newly placed Phlegm blocks.
+    */
+   public void populatePhlegmPayload(Map<BlockPos, BlockState> states, Map<BlockPos, CompoundTag> tileData) {
+      this.phlegmPayload = true;
+      this.hasOrigin = false;
+      this.stormOwner = null;
+      this.blockEntityData = new HashMap<>();
+      for (Map.Entry<BlockPos, CompoundTag> entry : tileData.entrySet()) {
+         this.blockEntityData.put(entry.getKey().immutable(), entry.getValue().copy());
+      }
+      this.setClusterDiameter(3);
+      this.setBlocks(new HashMap<>(states));
+      this.noPhysics = false;
+      this.setNoGravity(false);
+   }
+
+   /** Adds experience to the Phlegm inventories carried by this gravestone. */
+   public void addStoredExperience(int experience) {
+      if (!this.phlegmPayload || experience <= 0 || this.blockEntityData.isEmpty()) {
+         return;
+      }
+
+      int count = this.blockEntityData.size();
+      int perBlock = experience / count;
+      int remainder = experience % count;
+      int index = 0;
+      for (CompoundTag data : this.blockEntityData.values()) {
+         int addition = perBlock + (index++ < remainder ? 1 : 0);
+         if (addition > 0) {
+            long total = (long)data.getInt("StoredXp") + addition;
+            data.putInt("StoredXp", (int)Math.min(Integer.MAX_VALUE, total));
+         }
+      }
+   }
+
+   public void setShakeTime(int ticks) {
+      this.shakeTime = ticks;
+      entityData.set(SHAKE_TIME, ticks);
+   }
+
+   public void setRotationDelta(float x, float y) {
+      entityData.set(ROTATION_X, x);
+      entityData.set(ROTATION_Y, y);
+   }
+
+   /** Runs on both sides: shake while waiting, then tumble, as in the original. */
+   private void tickShakeAndSpin() {
+      shakeXO = shakeX;
+      shakeZO = shakeZ;
+      xSpinO = xSpin;
+      ySpinO = ySpin;
+      if (shakeTime > 0) {
+         shakeX = net.minecraft.util.Mth.cos(shakeTime * 4.5F) * 0.05F + (random.nextFloat() - 0.5F) * 0.05F;
+         shakeZ = net.minecraft.util.Mth.sin(shakeTime * 3.5F) * 0.15F + (random.nextFloat() - 0.5F) * 0.2F;
+         shakeTime--;
+      } else {
+         shakeX = 0.0F;
+         shakeZ = 0.0F;
+         xSpin += entityData.get(ROTATION_X);
+         ySpin += entityData.get(ROTATION_Y);
+      }
+   }
+
+   public boolean hasRotationDelta() {
+      return entityData.get(ROTATION_X) != 0.0F || entityData.get(ROTATION_Y) != 0.0F;
+   }
+
+   public float getSpinX(float pt) { return net.minecraft.util.Mth.lerp(pt, xSpinO, xSpin); }
+   public float getSpinY(float pt) { return net.minecraft.util.Mth.lerp(pt, ySpinO, ySpin); }
+   public float getShakeX(float pt) { return net.minecraft.util.Mth.lerp(pt, shakeXO, shakeX); }
+   public float getShakeZ(float pt) { return net.minecraft.util.Mth.lerp(pt, shakeZO, shakeZ); }
+
+   public boolean isShaking() {
+      return this.shakeTime > 0;
+   }
+
+   public void setCountsAsConsumption(boolean counts) {
+      this.countsAsConsumption = counts;
+   }
+
+   public boolean countsAsConsumption() {
+      return this.countsAsConsumption;
+   }
+
+   public void setStormOwner(UUID owner) {
+      stormOwner = owner;
+   }
+
+   public boolean isOwnedBy(UUID owner) {
+      return stormOwner != null && stormOwner.equals(owner);
+   }
+
+   /** Releases this cluster when its owning Storm is removed. */
+   public void releaseFromStorm() {
+      if (level().isClientSide) return;
+      stormOwner = null;
+      if (restoreToOrigin()) {
+         discard();
+      }
+      // If the origin is unloaded, the normal lifetime path will retry once it is available.
+   }
+
+   /** Removes this cluster because the Storm has successfully absorbed its contents. */
+   public void consumeByStorm() {
+      if (level().isClientSide) return;
+      setBlocks(new HashMap<>());
+      this.blockEntityData.clear();
+      this.phlegmPayload = false;
+      hasOrigin = false;
+      stormOwner = null;
+      discard();
+   }
+
+   /** Takes every breakable block within the radius out of the world and stores it in the cluster. */
+   public void populateWithRadius(BlockPos center, float radius) {
+      populateWithRadius(center, radius, radius <= 1.0F);
+   }
+
+   public void populateWithRadius(BlockPos center, float radius, boolean smallBlacklist) {
+      origin = center.immutable();
+      hasOrigin = true;
+      int r = Mth.ceil(radius);
+      // Match the original cluster's physical dimensions and position: its bounding-box
+      // centre stays on the extracted block while its feet are offset by half the size.
+      setClusterDiameter(Math.max(1, r * 2 - 1));
+      setPos(center.getX() + 0.5, center.getY() - getBbHeight() / 2.0 + 0.5, center.getZ() + 0.5);
+      Map<BlockPos, BlockState> taken = new HashMap<>();
+      for (int x = -r; x <= r; x++) {
+         for (int y = -r; y <= r; y++) {
+            for (int z = -r; z <= r; z++) {
+               if (x * x + y * y + z * z >= radius * radius) continue;
+               BlockPos pos = center.offset(x, y, z);
+               if (!level().isLoaded(pos)) continue;
+               BlockState state = level().getBlockState(pos);
+               // Preserve waterlogged solid blocks as part of the stored BlockState.
+               // Standalone water/lava blocks are excluded because this cluster renderer
+               // does not render free fluid volumes.
+               if (state.isAir() || state.is(WITHER_STORM_BLOCK_BLACKLIST)
+                     || (smallBlacklist && state.is(WITHER_STORM_SMALL_CLUSTER_BLACKLIST))
+                     || state.hasBlockEntity() || state.getBlock() instanceof LiquidBlock
+                     || state.getDestroySpeed(level(), pos) < 0.0F) continue;
+               taken.put(new BlockPos(x, y, z), state);
+            }
+         }
+      }
+      Map<BlockPos, BlockState> removed = new HashMap<>();
+      for (Map.Entry<BlockPos, BlockState> entry : taken.entrySet()) {
+         BlockPos worldPos = center.offset(entry.getKey());
+         if (level().setBlock(worldPos, Blocks.AIR.defaultBlockState(), 3)) {
+            removed.put(entry.getKey(), entry.getValue());
+         }
+      }
+      setBlocks(removed);
+   }
+
+   /**
+    * Extracts the original podium volume into one persistent movable cluster.
+    * Positions are stored relative to the centre so the block renderer rotates
+    * and translates the complete platform as a single object.
+    */
+   public void populateBox(BlockPos min, BlockPos max) {
+      if (level().isClientSide) return;
+      int width = max.getX() - min.getX() + 1;
+      int height = max.getY() - min.getY() + 1;
+      int depth = max.getZ() - min.getZ() + 1;
+      BlockPos center = new BlockPos(
+         min.getX() + (width - 1) / 2,
+         min.getY() + (height - 1) / 2,
+         min.getZ() + (depth - 1) / 2);
+      int diameter = Math.max(width, Math.max(height, depth));
+      if ((diameter & 1) == 0) diameter++;
+      origin = center.immutable();
+      hasOrigin = true;
+      setClusterDiameter(diameter);
+      setPos(center.getX() + 0.5D, center.getY() - getBbHeight() / 2.0D + 0.5D, center.getZ() + 0.5D);
+      Map<BlockPos, BlockState> removed = new HashMap<>();
+      for (int x = min.getX(); x <= max.getX(); x++) {
+         for (int y = min.getY(); y <= max.getY(); y++) {
+            for (int z = min.getZ(); z <= max.getZ(); z++) {
+               BlockPos worldPos = new BlockPos(x, y, z);
+               if (!level().isLoaded(worldPos)) continue;
+               BlockState state = level().getBlockState(worldPos);
+               if (state.isAir() || state.is(WITHER_STORM_BLOCK_BLACKLIST) || state.hasBlockEntity()
+                     || state.getBlock() instanceof LiquidBlock || state.getDestroySpeed(level(), worldPos) < 0.0F) continue;
+               if (level().setBlock(worldPos, Blocks.AIR.defaultBlockState(), 3)) {
+                  removed.put(worldPos.subtract(center), state);
+               }
+            }
+         }
+      }
+      this.noPhysics = true;
+      this.setNoGravity(true);
+      setBlocks(removed);
+   }
+
+   private void setBlocks(Map<BlockPos, BlockState> map) {
+      blocks = map;
+      long[] positions = new long[map.size()];
+      int[] states = new int[map.size()];
+      int i = 0;
+      for (Map.Entry<BlockPos, BlockState> entry : map.entrySet()) {
+         positions[i] = entry.getKey().asLong();
+         states[i] = Block.BLOCK_STATE_REGISTRY.getId(entry.getValue());
+         i++;
+      }
+      CompoundTag tag = new CompoundTag();
+      tag.putLongArray("Pos", positions);
+      tag.putIntArray("State", states);
+      entityData.set(BLOCKS, tag);
+   }
+
+   private static Map<BlockPos, BlockState> decode(CompoundTag tag) {
+      Map<BlockPos, BlockState> map = new HashMap<>();
+      long[] positions = tag.getLongArray("Pos");
+      int[] states = tag.getIntArray("State");
+      for (int i = 0; i < Math.min(positions.length, states.length); i++) {
+         BlockState state = Block.BLOCK_STATE_REGISTRY.byId(states[i]);
+         if (state != null) {
+            map.put(BlockPos.of(positions[i]), state);
+         }
+      }
+      return map;
+   }
+
+   @Override
+   public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+      super.onSyncedDataUpdated(accessor);
+      if (level().isClientSide && SHAKE_TIME.equals(accessor)) {
+         this.shakeTime = entityData.get(SHAKE_TIME);
+      }
+      if (BLOCKS.equals(accessor)) {
+         blocks = decode(entityData.get(BLOCKS));
+      }
+   }
+
+   /**
+    * Restores the terrain at its original positions when a cluster expires. If the original
+    * positions have since been occupied, the stored blocks are dropped rather than overwriting
+    * player/world changes. Returns false while an origin chunk is unloaded so restoration can
+    * safely be retried on a later tick.
+    */
+   public boolean restoreToOrigin() {
+      if (level().isClientSide || blocks.isEmpty()) {
+         return true;
+      }
+
+      BlockPos payloadCenter = this.phlegmPayload
+         ? BlockPos.containing(this.getX(), this.getY() + this.getBbHeight() / 2.0D, this.getZ())
+         : BlockPos.ZERO;
+
+      if (hasOrigin || this.phlegmPayload) {
+         for (BlockPos relative : blocks.keySet()) {
+            BlockPos target = this.phlegmPayload ? payloadCenter.offset(relative) : origin.offset(relative);
+            if (!level().isLoaded(target)) {
+               return false;
+            }
+         }
+      }
+
+      for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
+         BlockPos relative = entry.getKey();
+         BlockPos target = this.phlegmPayload
+            ? payloadCenter.offset(relative)
+            : hasOrigin ? origin.offset(relative) : blockPosition();
+         BlockState state = entry.getValue();
+         boolean restored = (hasOrigin || this.phlegmPayload)
+            && !state.is(BLOCK_CLUSTERS_CANNOT_PLACE)
+            && level().getBlockState(target).isAir()
+            && level().setBlock(target, state, 3);
+
+         CompoundTag tileData = this.blockEntityData.get(relative);
+         if (restored && this.phlegmPayload && tileData != null) {
+            BlockEntity blockEntity = level().getBlockEntity(target);
+            if (blockEntity == null) {
+               level().setBlock(target, Blocks.AIR.defaultBlockState(), 3);
+               restored = false;
+            } else {
+               CompoundTag data = tileData.copy();
+               String customName = data.getString("PhlegmClusterName");
+               data.putInt("x", target.getX());
+               data.putInt("y", target.getY());
+               data.putInt("z", target.getZ());
+               BlockEntity.addEntityType(data, blockEntity.getType());
+               blockEntity.loadWithComponents(data, level().registryAccess());
+               if (blockEntity instanceof WitheredPhlegmBlockEntity phlegm && !customName.isBlank()) {
+                  phlegm.setClusterName(customName);
+               }
+               blockEntity.setChanged();
+            }
+         }
+
+         if (!restored) {
+            if (this.phlegmPayload && tileData != null) {
+               ItemStack stack = new ItemStack(state.getBlock());
+               CompoundTag data = tileData.copy();
+               data.putInt("x", target.getX());
+               data.putInt("y", target.getY());
+               data.putInt("z", target.getZ());
+               BlockItem.setBlockEntityData(stack, WitherStormModBlockEntityTypes.WITHERED_PHLEGM.get(), data);
+               ItemEntity item = new ItemEntity(level(),
+                  target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D, stack);
+               item.setDefaultPickUpDelay();
+               level().addFreshEntity(item);
+            } else {
+               // Do not overwrite blocks placed after the cluster was created. Preserve the
+               // extracted block as a drop instead.
+               Block.dropResources(state, level(), target);
+            }
+         }
+      }
+
+      setBlocks(new HashMap<>());
+      this.blockEntityData.clear();
+      this.phlegmPayload = false;
+      hasOrigin = false;
+      return true;
+   }
+
+   @Override
+   public void tick() {
+      super.tick();
+      if (this.phlegmPayload) {
+         if (!level().isClientSide) {
+            if (!onGround()) {
+               setDeltaMovement(getDeltaMovement().add(0.0D, -0.04D, 0.0D).scale(0.98D));
+               move(MoverType.SELF, getDeltaMovement());
+            } else if (restoreToOrigin()) {
+               discard();
+               return;
+            }
+
+            if (tickCount > MAX_LIFETIME && restoreToOrigin()) {
+               discard();
+            }
+         }
+         return;
+      }
+
+      tickShakeAndSpin();
+      if (debris && !level().isClientSide) {
+         setDeltaMovement(getDeltaMovement().add(0.0, -0.04, 0.0));
+         if (tickCount > 200 || onGround() || getY() < level().getMinBuildHeight()) {
+            setBlocks(new HashMap<>());
+            discard();
+            return;
+         }
+      }
+      if (!level().isClientSide && tickCount % 10 == 0 && tickStranded()) return;
+      move(MoverType.SELF, getDeltaMovement());
+      if (!level().isClientSide) {
+         if (blocks.isEmpty()) {
+            discard();
+         } else if (tickCount > MAX_LIFETIME && restoreToOrigin()) {
+            discard();
+         }
+      }
+   }
+
+   private int strandedTicks;
+
+   /** Clusters whose Storm has moved on are drawn back to it, or fall if it is gone or too far. */
+   private boolean tickStranded() {
+      if (stormOwner == null || isShaking() || !(level() instanceof net.minecraft.server.level.ServerLevel server)) return false;
+      Entity owner = server.getEntity(stormOwner);
+      double distance = owner == null ? Double.MAX_VALUE : distanceTo(owner);
+      boolean stalled = getDeltaMovement().lengthSqr() < 0.0025;
+      strandedTicks = stalled || distance > 200.0 || tickCount > 600 ? strandedTicks + 10 : 0;
+      if (strandedTicks < 60) return false;
+      if (distance <= 200.0 && tickCount <= 600) {
+         setDeltaMovement(owner.getBoundingBox().getCenter().subtract(position()).normalize().scale(0.6));
+         hasImpulse = true;
+         return false;
+      }
+      makeFall(server);
+      return true;
+   }
+
+   public java.util.UUID getStormOwner() {
+      return stormOwner;
+   }
+
+   /** Junk shed by a falling Storm; it tumbles down and vanishes. */
+   public void makeDebris(net.minecraft.util.RandomSource random) {
+      net.minecraft.world.level.block.Block[] junk = {net.minecraft.world.level.block.Blocks.DIRT,
+         net.minecraft.world.level.block.Blocks.COBBLESTONE, net.minecraft.world.level.block.Blocks.STONE,
+         net.minecraft.world.level.block.Blocks.OAK_PLANKS, net.minecraft.world.level.block.Blocks.OBSIDIAN};
+      Map<BlockPos, BlockState> states = new HashMap<>();
+      for (BlockPos pos : BlockPos.betweenClosed(-1, -1, -1, 0, 0, 0)) {
+         states.put(pos.immutable(), junk[random.nextInt(junk.length)].defaultBlockState());
+      }
+      setBlocks(states);
+      debris = true;
+      setRotationDelta(random.nextInt(90) * 0.15F, random.nextInt(90) * 0.15F);
+   }
+
+   public void dropAll() {
+      if (level() instanceof net.minecraft.server.level.ServerLevel server) makeFall(server);
+   }
+
+   /** Original "make all fall": turn the blocks into falling blocks wherever there is room. */
+   private void makeFall(net.minecraft.server.level.ServerLevel server) {
+      for (Map.Entry<BlockPos, net.minecraft.world.level.block.state.BlockState> entry : blocks.entrySet()) {
+         BlockPos pos = blockPosition().offset(entry.getKey());
+         net.minecraft.world.level.block.state.BlockState there = server.getBlockState(pos);
+         if (there.isAir() || !there.getFluidState().isEmpty() && there.canBeReplaced()) {
+            net.minecraft.world.entity.item.FallingBlockEntity.fall(server, pos, entry.getValue());
+         }
+      }
+      setBlocks(new HashMap<>());
+      discard();
+   }
+
+   @Override
+   public void remove(Entity.RemovalReason reason) {
+      // Chunk unloads must preserve the entity and its payload for saving. For every other
+      // removal, put the terrain back first. If an origin chunk is unavailable, keep the
+      // cluster alive so its payload is not silently lost.
+      if (!level().isClientSide && reason != Entity.RemovalReason.UNLOADED_TO_CHUNK && !blocks.isEmpty()) {
+         if (!restoreToOrigin()) {
+            return;
+         }
+      }
+      super.remove(reason);
+   }
+
+   @Override
+   public boolean isPickable() {
+      return false;
+   }
+
+   @Override
+   protected void readAdditionalSaveData(CompoundTag tag) {
+      hasOrigin = tag.contains("Origin");
+      if (hasOrigin) {
+         origin = BlockPos.of(tag.getLong("Origin"));
+      }
+      stormOwner = tag.hasUUID("StormOwner") ? tag.getUUID("StormOwner") : null;
+      if (tag.contains("ClusterDiameter")) {
+         setClusterDiameter(tag.getInt("ClusterDiameter"));
+      }
+      if (tag.contains("Blocks")) {
+         setBlocks(decode(tag.getCompound("Blocks")));
+      } else {
+         setBlocks(new HashMap<>());
+      }
+      this.phlegmPayload = tag.getBoolean("PhlegmPayload");
+      setShakeTime(tag.getInt("ShakeTime"));
+      setRotationDelta(tag.getFloat("RotationX"), tag.getFloat("RotationY"));
+      this.countsAsConsumption = !tag.contains("CountsAsConsumption") || tag.getBoolean("CountsAsConsumption");
+      this.blockEntityData = new HashMap<>();
+      if (tag.contains("PhlegmTileData", Tag.TAG_LIST)) {
+         ListTag tileList = tag.getList("PhlegmTileData", Tag.TAG_COMPOUND);
+         for (int i = 0; i < tileList.size(); i++) {
+            CompoundTag entry = tileList.getCompound(i);
+            this.blockEntityData.put(BlockPos.of(entry.getLong("Pos")), entry.getCompound("Data").copy());
+         }
+      }
+      this.noPhysics = !this.phlegmPayload;
+      this.setNoGravity(!this.phlegmPayload);
+      // Backward compatibility for clusters saved before their bounds were persisted.
+      if (!tag.contains("ClusterDiameter") && !blocks.isEmpty()) {
+         int extent = 0;
+         for (BlockPos relative : blocks.keySet()) {
+            extent = Math.max(extent, Math.max(Math.abs(relative.getX()), Math.max(Math.abs(relative.getY()), Math.abs(relative.getZ()))));
+         }
+         setClusterDiameter(Math.max(1, extent * 2 + 1));
+      }
+   }
+
+   @Override
+   protected void addAdditionalSaveData(CompoundTag tag) {
+      tag.put("Blocks", entityData.get(BLOCKS));
+      tag.putInt("ClusterDiameter", entityData.get(DIAMETER));
+      tag.putBoolean("PhlegmPayload", this.phlegmPayload);
+      tag.putInt("ShakeTime", this.shakeTime);
+      tag.putFloat("RotationX", entityData.get(ROTATION_X));
+      tag.putFloat("RotationY", entityData.get(ROTATION_Y));
+      tag.putBoolean("CountsAsConsumption", this.countsAsConsumption);
+      if (!this.blockEntityData.isEmpty()) {
+         ListTag tileList = new ListTag();
+         for (Map.Entry<BlockPos, CompoundTag> entry : this.blockEntityData.entrySet()) {
+            CompoundTag tile = new CompoundTag();
+            tile.putLong("Pos", entry.getKey().asLong());
+            tile.put("Data", entry.getValue().copy());
+            tileList.add(tile);
+         }
+         tag.put("PhlegmTileData", tileList);
+      }
+      if (hasOrigin) {
+         tag.putLong("Origin", origin.asLong());
+      }
+      if (stormOwner != null) {
+         tag.putUUID("StormOwner", stormOwner);
+      }
+   }
+}

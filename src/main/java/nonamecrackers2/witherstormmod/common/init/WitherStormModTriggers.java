@@ -1,0 +1,19 @@
+package nonamecrackers2.witherstormmod.common.init;
+
+import net.minecraft.advancements.CriterionTrigger;
+import net.minecraft.advancements.critereon.PlayerTrigger;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class WitherStormModTriggers {
+   public static final DeferredRegister<CriterionTrigger<?>> TRIGGERS =
+      DeferredRegister.create(Registries.TRIGGER_TYPE, "witherstormmod");
+   public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> PLAY_DEAD =
+      TRIGGERS.register("wither_storm_play_dead", PlayerTrigger::new);
+   public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> REVIVAL =
+      TRIGGERS.register("wither_storm_revival", PlayerTrigger::new);
+
+   private WitherStormModTriggers() {
+   }
+}

@@ -1,0 +1,2286 @@
+package nonamecrackers2.witherstormmod.common.entity;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.projectile.WitherSkull;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.entity.PartEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.Heightmap;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import nonamecrackers2.witherstormmod.api.common.entity.WitherStormBase;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModDamageTypes;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
+import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.WitherStormUltimateTargetManager;
+
+/** Phase progression, multipart heads, per-head targeting, absorption and Storm-specific flight behaviour. */
+public class WitherStormEntity extends WitherBoss implements WitherStormBase {
+   public static final int MAX_PHASE = 7;
+   private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> CONSUMED = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_TARGET_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_TARGET_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_TARGET_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_INJURY_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_INJURY_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> HEAD_INJURY_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Float> HEAD_SHAKE_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_SHAKE_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_SHAKE_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_YAW_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_YAW_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_YAW_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_PITCH_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_PITCH_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_PITCH_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_MOUTH_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_MOUTH_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> HEAD_MOUTH_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDimensions[] SIZES = {
+      EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F), EntityDimensions.scalable(0.9F, 3.5F),
+      EntityDimensions.scalable(10.0F, 30.0F), EntityDimensions.scalable(10.0F, 60.0F),
+      EntityDimensions.scalable(15.0F, 90.0F), EntityDimensions.scalable(15.0F, 120.0F)
+   };
+
+   private final float[] headYRotO = new float[3];
+   private final float[] headXRotO = new float[3];
+   private final boolean[] beamLocked = new boolean[3];
+   private final int[] headTargetUnseenTicks = new int[3];
+   private final int[] headInjuryCooldown = new int[3];
+   private final int[] headBiteCooldown = new int[3];
+   private final int[] headHits = new int[3];
+   private final int[] requiredHeadHits = {3, 3, 3};
+   private final int[] nextBeamClusterPickup = new int[3];
+   private int nextClusterPickupTick;
+   private final WitherStormHeadPart[] headParts;
+   private final WitherStormUltimateTargetManager ultimateTargetManager;
+   private double cachedFlightHeight = Double.NaN;
+   private int nextFlightHeightCheck;
+   private final ServerBossEvent stormBossEvent = createStormBossEvent();
+   private boolean distantRenderReplica;
+
+   private EntityDataAccessor<Integer> headInjuryAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_INJURY_A;
+         case 1 -> HEAD_INJURY_B;
+         case 2 -> HEAD_INJURY_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
+
+   private EntityDataAccessor<Float> headShakeAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_SHAKE_A;
+         case 1 -> HEAD_SHAKE_B;
+         case 2 -> HEAD_SHAKE_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
+
+   private EntityDataAccessor<Float> headYawAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_YAW_A;
+         case 1 -> HEAD_YAW_B;
+         case 2 -> HEAD_YAW_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
+
+   private EntityDataAccessor<Float> headPitchAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_PITCH_A;
+         case 1 -> HEAD_PITCH_B;
+         case 2 -> HEAD_PITCH_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
+
+   private EntityDataAccessor<Float> headMouthAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_MOUTH_A;
+         case 1 -> HEAD_MOUTH_B;
+         case 2 -> HEAD_MOUTH_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
+
+   private ServerBossEvent createStormBossEvent() {
+      ServerBossEvent event = new ServerBossEvent(
+         getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS
+      );
+      event.setDarkenScreen(true);
+      return event;
+   }
+   private final float[] mouthO = new float[3];
+
+   public WitherStormEntity(EntityType<? extends WitherStormEntity> type, Level level) {
+      super(type, level);
+      this.ultimateTargetManager = new WitherStormUltimateTargetManager(this);
+      this.headParts = new WitherStormHeadPart[] {
+         new WitherStormHeadPart(this, 0),
+         new WitherStormHeadPart(this, 1),
+         new WitherStormHeadPart(this, 2)
+      };
+      this.updateHeadParts();
+   }
+
+   @Override
+   public boolean isMultipartEntity() {
+      return true;
+   }
+
+   @Override
+   public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+      // Original immunities: drowning, other Storms and Sickened mobs.
+      if (!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+            && (source.is(net.minecraft.world.damagesource.DamageTypes.DROWN)
+               || source.getEntity() instanceof WitherStormEntity || source.getEntity() instanceof WitherSickened)) return false;
+      // The body box can catch a projectile first; hand it to the head it was flying into.
+      if (getPhase() >= 4 && !level().isClientSide && source.getDirectEntity() instanceof Projectile projectile) {
+         for (int head = 0; head < 3; head++) {
+            if (projectileTouchesHead(head, projectile)) return hurtHeadPart(head, source, amount);
+         }
+      }
+      if (!level().isClientSide && source.getDirectEntity() instanceof Player player) {
+         Vec3 eye = player.getEyePosition();
+         Vec3 reach = eye.add(player.getViewVector(1.0F).scale(player.entityInteractionRange() + 1.0));
+         for (int head = 0; head < 3; head++) {
+            if (tractorBeamActive(head) && headParts[head].getBoundingBox().inflate(0.5).clip(eye, reach).isPresent()) {
+               return hurtHeadPart(head, source, amount);
+            }
+         }
+      }
+      return super.hurt(source, amount);
+   }
+
+   private boolean projectileTouchesHead(int head, Projectile projectile) {
+      AABB box = headParts[head].getBoundingBox().inflate(1.0);
+      Vec3 from = projectile.position().subtract(projectile.getDeltaMovement());
+      Vec3 to = projectile.position().add(projectile.getDeltaMovement().scale(2.0));
+      return box.contains(projectile.position()) || box.clip(from, to).isPresent();
+   }
+
+   /** Original: from phase 4, each active head checks its own box for projectiles every tick. */
+   private void checkHeadProjectiles() {
+      if (getPhase() < 4) return;
+      for (int head = 0; head < 3; head++) {
+         if (!tractorBeamActive(head)) continue;
+         for (Projectile projectile : level().getEntitiesOfClass(Projectile.class, headParts[head].getBoundingBox().inflate(1.0))) {
+            if (projectile.getOwner() == this || !projectile.isAlive()
+                  || projectile instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
+                     && arrow.getDeltaMovement().lengthSqr() < 0.01) continue;
+            hurtHeadPart(head, damageSources().thrown(projectile, projectile.getOwner()), 1.0F);
+            if (!(projectile instanceof net.minecraft.world.entity.projectile.ThrownTrident)) projectile.discard();
+         }
+      }
+   }
+
+   @Override
+   protected net.minecraft.world.entity.ai.control.BodyRotationControl createBodyControl() {
+      return new net.minecraft.world.entity.ai.control.BodyRotationControl(this) {
+         @Override
+         public void clientTick() {
+            // Giant phases: the body follows the synced yaw on both sides, never the heads.
+            if (getPhase() > 3) {
+               yBodyRot = getYRot();
+            } else {
+               super.clientTick();
+            }
+         }
+      };
+   }
+
+   @Override
+   public int getMaxHeadYRot() {
+      return getPhase() > 3 ? 180 : super.getMaxHeadYRot();
+   }
+
+   /** The original Storm ignores knockback, so hits never shove it or spin it around. */
+   @Override
+   public void knockback(double strength, double x, double z) {
+   }
+
+   @Override
+   public PartEntity<?>[] getParts() {
+      return this.headParts;
+   }
+
+   @Override
+   public void setId(int id) {
+      super.setId(id);
+      if (this.headParts != null) {
+         for (int i = 0; i < this.headParts.length; i++) {
+            this.headParts[i].setId(id + i + 1);
+         }
+      }
+   }
+
+   @Override
+   public void recreateFromPacket(ClientboundAddEntityPacket packet) {
+      super.recreateFromPacket(packet);
+      // Reassign the multipart IDs after client-side entity recreation as well.
+      setId(getId());
+      updateHeadParts();
+   }
+
+   /** The union of the body's bounds and all three independent head hitboxes. */
+   public AABB getMultipartBoundingBox() {
+      AABB bounds = this.getBoundingBox();
+      for (WitherStormHeadPart part : this.headParts) {
+         bounds = bounds.minmax(part.getBoundingBox());
+      }
+      return bounds;
+   }
+
+   public AABB getHeadBoundingBox(int head) {
+      return this.headParts[Mth.clamp(head, 0, 2)].getBoundingBox();
+   }
+
+   private void updateHeadParts() {
+      for (int i = 0; i < this.headParts.length; i++) {
+         WitherStormHeadPart part = this.headParts[i];
+         part.refreshDimensions();
+         Vec3 position = this.calculateHeadPosition(i);
+         // The original per-head AABBs are centred on the computed head position.
+         // Entity#setPos uses the bottom of the part's box, so subtract the half-height.
+         double halfHeight = getPhase() >= 4 ? 3.0 : 0.5;
+         part.setPos(position.x, position.y - halfHeight, position.z);
+      }
+   }
+
+   /**
+    * Uses the original mod's head-offset transform. Each head is positioned independently
+    * relative to the Storm's body rotation rather than guessed from the renderer's scale.
+    */
+   private Vec3 calculateHeadPosition(int head) {
+      double offsetX;
+      double offsetY;
+      double offsetZ;
+      if (getPhase() >= 4) {
+         double[][] offsets = {
+            {0.0, 12.0, 10.0},
+            {-12.0, 22.5, 10.0},
+            {8.5, 24.5, 16.0}
+         };
+         double[] offset = offsets[Mth.clamp(head, 0, 2)];
+         offsetX = offset[0];
+         offsetY = offset[1];
+         offsetZ = offset[2];
+      } else if (getPhase() >= 2 && head == 0) {
+         offsetX = 0.0;
+         offsetY = 2.75;
+         offsetZ = 0.5;
+      } else {
+         offsetX = head == 1 ? -1.3 : head == 2 ? 1.3 : 0.0;
+         offsetY = head == 0 ? 3.0 : 2.2;
+         offsetZ = 0.0;
+      }
+
+      double bodyYaw = Math.toRadians(yBodyRot + 180.0F);
+      double bodyYaw90 = Math.toRadians(yBodyRot + 270.0F);
+      double bodyPitch = Math.toRadians(-(getXBodyRot() + 270.0F));
+      double xYawOffset = Math.cos(bodyYaw) * offsetX;
+      double zYawOffset = Math.sin(bodyYaw) * offsetX;
+      double offsetAngle = Math.atan2(offsetZ, offsetY);
+      double rawX = Math.cos(bodyPitch + offsetAngle) * Math.cos(bodyYaw90);
+      double rawY = Math.sin(bodyPitch + offsetAngle);
+      double rawZ = Math.cos(bodyPitch + offsetAngle) * Math.sin(bodyYaw90);
+      double length = Math.sqrt(offsetZ * offsetZ + offsetY * offsetY);
+
+      return position().add(
+         xYawOffset + rawX * length,
+         rawY * length,
+         zYawOffset + rawZ * length
+      );
+   }
+
+   public static AttributeSupplier.Builder createStormAttributes() {
+      return WitherBoss.createAttributes()
+         .add(Attributes.MAX_HEALTH, 400.0)
+         .add(Attributes.MOVEMENT_SPEED, 0.6)
+         .add(Attributes.FOLLOW_RANGE, 120.0)
+         .add(Attributes.FLYING_SPEED, 0.0)
+         .add(Attributes.ARMOR, 8.0)
+         .add(Attributes.ATTACK_DAMAGE, 3.5);
+   }
+
+   @Override
+   protected void defineSynchedData(SynchedEntityData.Builder builder) {
+      super.defineSynchedData(builder);
+      builder.define(PLAY_DEAD, 0);
+      builder.define(PHASE, 0);
+      builder.define(CONSUMED, 0);
+      builder.define(HEAD_TARGET_A, -1);
+      builder.define(HEAD_TARGET_B, -1);
+      builder.define(HEAD_TARGET_C, -1);
+      builder.define(HEAD_INJURY_A, 0);
+      builder.define(HEAD_INJURY_B, 0);
+      builder.define(HEAD_INJURY_C, 0);
+      builder.define(HEAD_SHAKE_A, 0.0F);
+      builder.define(HEAD_SHAKE_B, 0.0F);
+      builder.define(HEAD_SHAKE_C, 0.0F);
+      for (int head = 0; head < 3; head++) {
+         builder.define(headYawAccessor(head), 0.0F);
+         builder.define(headPitchAccessor(head), 0.0F);
+         builder.define(headMouthAccessor(head), 0.0F);
+      }
+   }
+
+   public int getPhase() {
+      return entityData.get(PHASE);
+   }
+
+   public int getConsumedEntities() {
+      return entityData.get(CONSUMED);
+   }
+
+   /**
+    * A deliberately small visual snapshot for clients beyond vanilla entity tracking range.
+    * It contains no targets, AI state, inventories or encounter-control data.
+    */
+   public CompoundTag createDistantRenderSnapshot() {
+      CompoundTag tag = new CompoundTag();
+      Vec3 motion = getDeltaMovement();
+      tag.putDouble("X", getX());
+      tag.putDouble("Y", getY());
+      tag.putDouble("Z", getZ());
+      tag.putDouble("MotionX", motion.x);
+      tag.putDouble("MotionY", motion.y);
+      tag.putDouble("MotionZ", motion.z);
+      tag.putFloat("YRot", getYRot());
+      tag.putFloat("XRot", getXRot());
+      tag.putFloat("BodyRot", yBodyRot);
+      tag.putFloat("HeadRot", yHeadRot);
+      tag.putFloat("Health", getHealth());
+      tag.putFloat("MaxHealth", getMaxHealth());
+      tag.putInt("Phase", getPhase());
+      tag.putInt("Consumed", getConsumedEntities());
+      tag.putInt("InvulnerableTicks", getInvulnerableTicks());
+      tag.putInt("TickCount", tickCount);
+      tag.putInt("PlayDeadState", entityData.get(PLAY_DEAD));
+      tag.putInt("PlayDeadTicks", stateTicks);
+      tag.putInt("RevivalTicks", revivalTicks);
+      tag.putBoolean("RecentlyRevived", recentlyRevived);
+      for (int head = 0; head < 3; head++) {
+         tag.putInt("HeadInjury" + head, entityData.get(headInjuryAccessor(head)));
+         tag.putFloat("HeadYaw" + head, getHeadYRot(head));
+         tag.putFloat("HeadPitch" + head, getHeadXRot(head));
+         tag.putFloat("HeadMouth" + head, entityData.get(headMouthAccessor(head)));
+         tag.putFloat("HeadShake" + head, entityData.get(headShakeAccessor(head)));
+      }
+      return tag;
+   }
+
+   /** Applies only presentation state to an unregistered client-side render replica. */
+   public void applyDistantRenderSnapshot(CompoundTag tag) {
+      int phase = Mth.clamp(tag.getInt("Phase"), 0, MAX_PHASE);
+      if (getPhase() != phase) {
+         setPhase(phase);
+      }
+      entityData.set(CONSUMED, Math.max(0, tag.getInt("Consumed")));
+
+      AttributeInstance maxHealth = getAttribute(Attributes.MAX_HEALTH);
+      if (maxHealth != null) {
+         maxHealth.setBaseValue(Math.max(1.0D, tag.getFloat("MaxHealth")));
+      }
+      setHealth(Mth.clamp(tag.getFloat("Health"), 0.0F, (float)getMaxHealth()));
+      setInvulnerableTicks(Math.max(0, tag.getInt("InvulnerableTicks")));
+      tickCount = Math.max(0, tag.getInt("TickCount"));
+      entityData.set(PLAY_DEAD, Mth.clamp(tag.getInt("PlayDeadState"), 0, PlayDead.values().length - 1));
+      stateTicks = Math.max(0, tag.getInt("PlayDeadTicks"));
+      revivalTicks = Math.max(0, tag.getInt("RevivalTicks"));
+      recentlyRevived = tag.getBoolean("RecentlyRevived");
+      setDeltaMovement(tag.getDouble("MotionX"), tag.getDouble("MotionY"), tag.getDouble("MotionZ"));
+
+      setDistantRenderTransform(
+         new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z")),
+         tag.getFloat("YRot"), tag.getFloat("XRot"),
+         tag.getFloat("BodyRot"), tag.getFloat("HeadRot"));
+      for (int head = 0; head < 3; head++) {
+         entityData.set(headInjuryAccessor(head), Math.max(0, tag.getInt("HeadInjury" + head)));
+         entityData.set(headYawAccessor(head), tag.getFloat("HeadYaw" + head));
+         entityData.set(headPitchAccessor(head), tag.getFloat("HeadPitch" + head));
+         entityData.set(headMouthAccessor(head), Mth.clamp(tag.getFloat("HeadMouth" + head), 0.0F, 2.0F));
+         entityData.set(headShakeAccessor(head), Mth.clamp(tag.getFloat("HeadShake" + head), 0.0F, 1.0F));
+         headYRotO[head] = getHeadYRot(head);
+         headXRotO[head] = getHeadXRot(head);
+         mouthO[head] = entityData.get(headMouthAccessor(head));
+      }
+      updateHeadParts();
+   }
+
+   /** Updates the pose of a remote copy without ticking its AI or world behaviour. */
+   public void setDistantRenderTransform(Vec3 position, float yaw, float pitch,
+         float bodyYaw, float headYaw) {
+      setPos(position);
+      setYRot(yaw);
+      setXRot(pitch);
+      yBodyRot = bodyYaw;
+      yHeadRot = headYaw;
+      yRotO = yaw;
+      xRotO = pitch;
+      yBodyRotO = bodyYaw;
+      yHeadRotO = headYaw;
+      updateHeadParts();
+   }
+
+   public void markDistantRenderReplica() {
+      this.distantRenderReplica = true;
+   }
+
+   public boolean isDistantRenderReplica() {
+      return this.distantRenderReplica;
+   }
+
+   /** Original evolutionAttributeModifier: below 1 evolves faster, above 1 slower. */
+   private static int scaledRequirement(int phase) {
+      return getConsumptionAmountForPhase(phase);
+   }
+
+   public boolean isUltimateTargetStationary() {
+      return ultimateTargetManager.isTargetStationary();
+   }
+
+   public boolean isDistracted() {
+      return ultimateTargetManager.isDistracted();
+   }
+
+   /** Original: the bowels can be entered once a final-phase Storm is fully fed. */
+   public boolean isBeingTornApart() {
+      return nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.SHOULD_SHOW_HOLE.get()
+         && getPhase() >= 7 && getConsumedEntities() >= getConsumptionAmountForPhase(7);
+   }
+
+   /** Progress through the current phase, using the configured evolution speed. */
+   public int getPhaseProgressPercent() {
+      int phase = getPhase();
+      if (phase == 5 || phase >= MAX_PHASE) return 100;
+      int start = phase == 0 ? 0 : scaledRequirement(phase - 1);
+      int end = scaledRequirement(phase);
+      return end <= start ? 100 : Math.round(Mth.clamp((getConsumedEntities() - start) / (float) (end - start), 0.0F, 1.0F) * 100.0F);
+   }
+
+   public static int getConsumptionAmountForPhase(int phase) {
+      return (int) (baseConsumptionAmount(phase)
+         * nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.EVOLUTION_MODIFIER.get());
+   }
+
+   private static int baseConsumptionAmount(int phase) {
+      return switch (phase) {
+         case 0 -> 100;
+         case 1 -> 400;
+         case 2 -> 1200;
+         case 3 -> 18800;
+         case 4 -> 195000;
+         case 5 -> 351400;
+         case 6 -> 580800;
+         case 7 -> 2125000;
+         default -> 0;
+      };
+   }
+
+   public void setPhase(int phase) {
+      if (phase < 0 || phase > MAX_PHASE) return;
+
+      int previousPhase = getPhase();
+      float previousHealth = getHealth();
+
+      entityData.set(PHASE, phase);
+      // The collision/render dimensions and flight altitude both change at phase boundaries.
+      cachedFlightHeight = Double.NaN;
+      nextFlightHeightCheck = 0;
+      if (previousPhase < 4 && phase >= 4) {
+         for (int head = 0; head < 3; head++) {
+            requiredHeadHits[head] = 3 + random.nextInt(3);
+            headHits[head] = 0;
+            headInjuryCooldown[head] = 0;
+            entityData.set(headInjuryAccessor(head), 0);
+            entityData.set(headShakeAccessor(head), 0.0F);
+         }
+      }
+      entityData.set(CONSUMED, scaledRequirement(phase - 1));
+
+      AttributeInstance maxHealth = getAttribute(Attributes.MAX_HEALTH);
+      if (maxHealth != null) {
+         maxHealth.setBaseValue(phase >= 4 ? 1024.0 : 400.0);
+         // The original mod increases the maximum at phase 4 without healing the Storm.
+         // Only clamp if a phase change ever lowers the maximum below its current health.
+         setHealth(Math.min(previousHealth, (float) getMaxHealth()));
+      }
+
+      Vec3 pos = position();
+      refreshDimensions();
+      setPos(pos);
+      updateHeadParts();
+   }
+
+   public boolean evolve() {
+      if (getPhase() >= MAX_PHASE) return false;
+      setPhase(getPhase() + 1);
+      if (getPhase() == 4) {
+         stormSound(WitherStormModSoundEvents.WITHER_STORM_EVOLVES.get(), 4.0F, 10.0F);
+      }
+      return true;
+   }
+
+   @Override
+   protected EntityDimensions getDefaultDimensions(Pose pose) {
+      EntityDimensions size = SIZES[Mth.clamp(getPhase(), 0, MAX_PHASE)];
+      // Original: a Storm lying dead has a tenth of its height.
+      return getPlayDeadState() == PlayDead.PLAYING_DEAD ? size.scale(1.0F, 0.1F) : size;
+   }
+
+   @Override
+   public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+      super.onSyncedDataUpdated(accessor);
+      if (PLAY_DEAD.equals(accessor)) auraTicks = 0;
+      if (PHASE.equals(accessor) || PLAY_DEAD.equals(accessor)) {
+         refreshDimensions();
+         if (this.headParts != null) {
+            updateHeadParts();
+         }
+      }
+   }
+
+   private double absorptionRadius() {
+      // Keep the radius continuous when the Storm crosses from phase 3 into phase 4.
+      return Math.min(80.0, 12.0 + getConsumedEntities() * 0.00445);
+   }
+
+   private Vec3 absorptionCenter() {
+      return position().add(0.0, getBbHeight() * 0.5, 0.0);
+   }
+
+   private AABB absorptionSearchBox(double radius) {
+      Vec3 center = absorptionCenter();
+      return new AABB(
+         center.x - radius, center.y - radius, center.z - radius,
+         center.x + radius, center.y + radius, center.z + radius
+      );
+   }
+
+   private Vec3 absorptionTargetCenter(Entity entity) {
+      Vec3 targetCenter = entity.position();
+      if (entity instanceof LivingEntity living) {
+         targetCenter = targetCenter.add(0.0, living.getBbHeight() * 0.5, 0.0);
+      }
+      return targetCenter;
+   }
+
+   private boolean isWithinAbsorptionRange(Entity entity, double radiusSqr) {
+      return absorptionCenter().distanceToSqr(absorptionTargetCenter(entity)) <= radiusSqr;
+   }
+
+   @Override
+   public void tick() {
+      if (level().isClientSide) auraTicks++;
+      super.tick();
+      updateHeadParts();
+      if (!level().isClientSide) {
+         if (!isSegment()) ultimateTargetManager.tick();
+         tickHeadInjuries();
+         if (tickCount % 5 == 0) {
+            updateHeadTargets();
+         }
+         if (tickCount % 100 == 0) {
+            LivingEntity hunted = ultimateTargetManager.getUltimateTarget();
+            com.mojang.logging.LogUtils.getLogger().info("[StormDebug] phase={} invul={} heads={} / {} / {} hunted={} distance={}",
+               getPhase(), getInvulnerableTicks(), getHeadTarget(0), getHeadTarget(1), getHeadTarget(2),
+               hunted, hunted == null ? -1.0F : distanceTo(hunted));
+         }
+         for (int head = 0; head < 3; head++) {
+            if (tractorBeamActive(head) && tickCount >= nextBeamClusterPickup[head]) {
+               nextBeamClusterPickup[head] = tickCount + getBeamClusterPickupInterval();
+               createClusterFromLook(head);
+            }
+         }
+      }
+      for (int i = 0; i < 3; i++) {
+         headYRotO[i] = getHeadYRot(i);
+         headXRotO[i] = getHeadXRot(i);
+         mouthO[i] = entityData.get(headMouthAccessor(i));
+         if (level().isClientSide) continue;
+
+         float wantYaw = yBodyRot;
+         float wantPitch = 0.0F;
+         LivingEntity target = getHeadTarget(i);
+         if (tickCount < distractedUntil[i]) {
+            Vec3 toward = distractionPos[i].subtract(getHeadPos(i));
+            wantYaw = (float) (Mth.atan2(toward.z, toward.x) * (180.0 / Math.PI)) - 90.0F;
+            wantPitch = (float) -(Mth.atan2(toward.y, Math.sqrt(toward.x * toward.x + toward.z * toward.z)) * (180.0 / Math.PI));
+         } else if (target == null || !target.isAlive()) {
+            // Original LookRandomly goal: idle heads pick a point 30 blocks out, below and ahead, and hold it.
+            if (idleLookPos[i] == null || tickCount >= idleLookUntil[i]) {
+               double down = Math.toRadians(Mth.clamp(-random.nextInt(180), -140, -30));
+               double around = Math.toRadians(Mth.wrapDegrees(yBodyRot) + 90.0F + Mth.clamp(random.nextInt(360) - 180, -80, 80));
+               idleLookPos[i] = new Vec3(Math.cos(around) * 30.0, Math.sin(down) * 30.0, Math.sin(around) * 30.0);
+               int hold = getPhase() < 4 || isHeadInjured(i) ? 20 : 120;
+               idleLookUntil[i] = tickCount + 2 * (hold + random.nextInt(20));
+            }
+            Vec3 look = idleLookPos[i];
+            wantYaw = (float) (Mth.atan2(look.z, look.x) * (180.0 / Math.PI)) - 90.0F;
+            wantPitch = (float) -(Mth.atan2(look.y, Math.sqrt(look.x * look.x + look.z * look.z)) * (180.0 / Math.PI));
+         } else {
+            idleLookPos[i] = null;
+            Vec3 from = getHeadPos(i);
+            Vec3 to = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0).subtract(from);
+            wantYaw = (float) (Mth.atan2(to.z, to.x) * (180.0 / Math.PI)) - 90.0F;
+            wantPitch = (float) -(Mth.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)) * (180.0 / Math.PI));
+         }
+
+         float currentYaw = i == 0 ? yHeadRot : entityData.get(headYawAccessor(i));
+         float currentPitch = entityData.get(headPitchAccessor(i));
+         if (getPhase() <= 3) {
+            wantYaw = yBodyRot + Mth.clamp(Mth.wrapDegrees(wantYaw - yBodyRot), -75.0F, 75.0F);
+         }
+         float lookSteps = getPhase() > 3 ? 50.0F : 3.0F;
+         // Original: heads are thrown up while falling and slump once it lies there.
+         if (playDeadDisablesAi()) {
+            boolean falling = getPlayDeadState() == PlayDead.FALLING;
+            wantYaw = yBodyRot;
+            wantPitch = falling ? -50.0F : 40.0F;
+            lookSteps = falling ? 64.0F : 16.0F;
+         }
+         float yaw = currentYaw + Mth.wrapDegrees(wantYaw - currentYaw) / lookSteps;
+         float pitch = currentPitch + (Mth.clamp(wantPitch, -70.0F, 70.0F) - currentPitch) / lookSteps;
+         float mouth = entityData.get(headMouthAccessor(i));
+         if (tickCount < biteUntil[i]) {
+            mouth = Math.min(1.4F, mouth + (1.0F - mouth) * 0.16F + 0.1F);
+         } else if (tickCount < roarOpenUntil[i]) {
+            mouth = Math.min(2.0F, mouth + (1.0F - mouth) * 0.15F + 0.04F);
+         } else {
+            mouth = Math.max(0.0F, mouth - mouth * 0.16F - 0.02F);
+         }
+         // The original main head uses the Wither's native head rotations; only heads 1 and 2
+         // maintain independent rotation values.
+         if (i == 0) {
+            setYHeadRot(yaw);
+         }
+         entityData.set(headYawAccessor(i), yaw);
+         entityData.set(headPitchAccessor(i), pitch);
+         entityData.set(headMouthAccessor(i), mouth);
+      }
+
+   }
+
+   @Override
+   public void onAddedToLevel() {
+      super.onAddedToLevel();
+      if (level().isClientSide) {
+         nonamecrackers2.witherstormmod.client.StormLoopSound.start(this);
+      }
+   }
+
+   // ---- Attacks (0.0.8 add-on): wither skulls from the main head in phases 1-3, plus the flaming "super shot".
+   private final int[] nextHeadUpdate = new int[3];
+   private final int[] idleHeadUpdates = new int[3];
+   private final int[] nextRoarTick = new int[3];
+   private final int[] roarOpenUntil = new int[3];
+   private final int[] biteUntil = new int[3];
+
+   private int attackingHeads() {
+      return areOtherHeadsDisabled() ? 1 : 3;
+   }
+
+   private void headAttacks() {
+      if (isDeadOrDying() || getInvulnerableTicks() > 0) return;
+      for (int head = 0; head < attackingHeads(); head++) {
+         if (isHeadInjured(head)) continue;
+         LivingEntity target = getHeadTarget(head);
+         boolean beam = tractorBeamActive(head);
+         boolean smallPhase = getPhase() < 4;
+         boolean canShootSkulls = !beam;
+         boolean canShootFlaming = (beam || (smallPhase && head == 0 && target != null)) && !isAttractingFormidibomb();
+         if (tickCount >= nextHeadUpdate[head]) {
+            nextHeadUpdate[head] = tickCount + (smallPhase ? 40 + random.nextInt(20) : 1200 + random.nextInt(120));
+            if (target != null && target.isAlive()) {
+               if (canShootSkulls) {
+                  shootWitherSkull(head, target.getX(), target.getY() + target.getEyeHeight() * 0.5, target.getZ(), head == 0 && random.nextFloat() < 0.001F);
+               }
+               idleHeadUpdates[head] = 0;
+            } else if (canShootSkulls && ++idleHeadUpdates[head] > 15) {
+               Vec3 pos = getHeadPos(head);
+               shootWitherSkull(head, pos.x + Mth.nextDouble(random, -10.0, 10.0), pos.y + Mth.nextDouble(random, -5.0, 5.0), pos.z + Mth.nextDouble(random, -10.0, 10.0), true);
+               idleHeadUpdates[head] = 0;
+            }
+         }
+         if (nextRoarTick[head] == 0) {
+            nextRoarTick[head] = tickCount + 200 + random.nextInt(200);
+         }
+         if (tickCount > nextRoarTick[head]) {
+            if (canShootFlaming) {
+               Vec3 view = getHeadViewVector(head);
+               spawnFlamingWitherSkull(head, view.x, view.y, view.z);
+            }
+            // Original: the mouth opens for 40 ticks. Phases 0-1 roar silently, 2-3 only the main head is heard.
+            roarOpenUntil[head] = tickCount + 40;
+            if (getPhase() >= 4 || (getPhase() >= 2 && head == 0)) {
+               stormSound(WitherStormModSoundEvents.WITHER_STORM_ROAR.get(), 4.0F, 10.0F);
+            }
+            nextRoarTick[head] = tickCount + (20 + random.nextInt(31)) * 20;
+         }
+      }
+   }
+
+   public void shootWitherSkull(int head, double x, double y, double z, boolean dangerous) {
+      if (!isSilent()) {
+         level().levelEvent(null, 1024, blockPosition(), 0);
+      }
+      Vec3 pos = getHeadPos(head);
+      WitherSkull skull = new WitherSkull(level(), this, new Vec3(x - pos.x, y - pos.y, z - pos.z));
+      skull.setOwner(this);
+      skull.setDangerous(dangerous);
+      skull.setPos(pos.x, pos.y, pos.z);
+      level().addFreshEntity(skull);
+   }
+
+   /** The super shot: direction is the head's view vector; speed modifier is the original config default (1.0). */
+   private void spawnBlueFlamingWitherSkull(int head, Vec3 direction) {
+      Vec3 pos = getHeadPos(head);
+      FlamingWitherSkullEntity skull = new BlueFlamingWitherSkullEntity(level(), this, direction.x, direction.y, direction.z);
+      skull.setPos(pos.x, pos.y, pos.z);
+      level().addFreshEntity(skull);
+   }
+
+   public void spawnFlamingWitherSkull(int head, double dx, double dy, double dz) {
+      level().playSound(null, getX(), getY(), getZ(), WitherStormModSoundEvents.WITHER_STORM_SHOOT.get(), SoundSource.HOSTILE, Math.max(5.0F, (getPhase() >= 4 ? 10.0F : 4.0F) * 2.0F - 5.0F), 1.0F);
+      Vec3 pos = getHeadPos(head);
+      FlamingWitherSkullEntity skull = new FlamingWitherSkullEntity(level(), this, dx, dy, dz);
+      skull.setOwner(this);
+      skull.setPos(pos.x, pos.y, pos.z);
+      level().addFreshEntity(skull);
+   }
+
+   /** The original PlayDeadManager states. */
+   public enum PlayDead { NORMAL, FALLING, PLAYING_DEAD, REVIVING }
+
+   private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> PLAY_DEAD =
+      net.minecraft.network.syncher.SynchedEntityData.defineId(WitherStormEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+   private int stateTicks;
+   /** Client-side fade timer for the original debris rings and night shine. */
+   private int auraTicks = 120;
+   /** Tamed pets consumed by the Storm are restored when it is defeated or plays dead. */
+   private final java.util.Map<java.util.UUID, CompoundTag> consumedPets = new java.util.HashMap<>();
+   private int revivalTicks;
+   private boolean recentlyRevived;
+   private int commandBlockMissing;
+   @javax.annotation.Nullable
+   private BlockPos podiumPos;
+   private long[] podiumBlocks = new long[0];
+   @javax.annotation.Nullable
+   private java.util.UUID commandBlockId;
+   private final java.util.UUID[] segmentIds = new java.util.UUID[2];
+   private final int[] segmentMissingTicks = new int[2];
+
+   protected boolean isSegment() {
+      return false;
+   }
+
+   protected void followParent() {
+   }
+
+   /** Original: past phase 5 the Storm is accompanied by two severed segments. */
+   private void maintainSegments() {
+      if (getPhase() < 6 || tickCount % 40 != 0 || !(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
+      for (int i = 0; i < 2; i++) {
+         if (segmentIds[i] != null && server.getEntity(segmentIds[i]) != null) {
+            segmentMissingTicks[i] = 0;
+            continue;
+         }
+         // Give a saved segment time to load before replacing it.
+         if (segmentIds[i] != null && (segmentMissingTicks[i] += 40) < 600) continue;
+         BlockPos at = BlockPos.containing(getDesiredSegmentX(i + 1), getDesiredSegmentY(i + 1), getDesiredSegmentZ(i + 1));
+         if (!server.isPositionEntityTicking(at)) {
+            server.getChunkSource().addRegionTicket(CHUNK_TICKET, new net.minecraft.world.level.ChunkPos(at), 3, getUUID());
+            continue;
+         }
+         WitherStormSegmentEntity segment = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.WITHER_STORM_SEGMENT.get().create(server);
+         if (segment == null) continue;
+         segment.setParent(this, i);
+         segment.moveTo(at.getX(), at.getY(), at.getZ(), getYRot(), 0.0F);
+         server.addFreshEntity(segment);
+         segmentIds[i] = segment.getUUID();
+         segmentMissingTicks[i] = 0;
+      }
+   }
+
+   /** Removes the segments along with a Storm that is really gone. */
+   private void discardSegments() {
+      if (!(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
+      for (java.util.UUID id : segmentIds) {
+         if (id != null && server.getEntity(id) instanceof WitherStormSegmentEntity segment) segment.discard();
+      }
+   }
+   private int symbiontCooldown;
+
+   /** The entrance hole: a 16 block box at the original offset (-3, 34, -24) from the body. */
+   public AABB bowelsHoleBox() {
+      float yaw = yBodyRot * Mth.DEG_TO_RAD;
+      float yaw90 = (yBodyRot + 90.0F) * Mth.DEG_TO_RAD;
+      float pitch = (getXBodyRot() + 90.0F) * Mth.DEG_TO_RAD;
+      float tilt = (float) Math.atan2(-24.0, 34.0);
+      double length = Math.sqrt(24.0 * 24.0 + 34.0 * 34.0);
+      double x = getX() + Mth.cos(yaw) * -3.0 + Mth.cos(pitch + tilt) * Mth.cos(yaw90) * length;
+      double y = getY() + Mth.sin(pitch + tilt) * length;
+      double z = getZ() + Mth.sin(yaw) * -3.0 + Mth.cos(pitch + tilt) * Mth.sin(yaw90) * length;
+      return new AABB(x - 8.0, y, z - 8.0, x + 8.0, y + 16.0, z + 8.0);
+   }
+
+   /** Flying, gliding or pearling into the hole takes a player into the bowels. */
+   private void tickBowelsHole() {
+      if (isSegment() || !isBeingTornApart() || !(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
+      AABB hole = bowelsHoleBox();
+      if (tickCount % 10 == 0) {
+         server.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL, hole.getCenter().x, hole.getCenter().y,
+            hole.getCenter().z, 60, 4.0, 4.0, 4.0, 0.1);
+      }
+      for (net.minecraft.world.entity.projectile.ThrownEnderpearl pearl
+            : server.getEntitiesOfClass(net.minecraft.world.entity.projectile.ThrownEnderpearl.class, hole)) {
+         if (pearl.getOwner() instanceof net.minecraft.server.level.ServerPlayer owner && owner.level() == server && !owner.isSleeping()) {
+            owner.stopRiding();
+            owner.teleportTo(pearl.getX(), pearl.getY(), pearl.getZ());
+            owner.fallDistance = 0.0F;
+            owner.hurt(damageSources().fall(), 5.0F);
+            pearl.discard();
+            nonamecrackers2.witherstormmod.common.world.BowelsFight.enter(owner, getUUID());
+         }
+      }
+      for (net.minecraft.server.level.ServerPlayer player : server.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, hole)) {
+         if (player.isAlive() && !player.isSpectator()) {
+            nonamecrackers2.witherstormmod.common.world.BowelsFight.enter(player, getUUID());
+         }
+      }
+   }
+
+   public PlayDead getPlayDeadState() {
+      return PlayDead.values()[Mth.clamp(entityData.get(PLAY_DEAD), 0, PlayDead.values().length - 1)];
+   }
+
+   private boolean playDeadDisablesAi() {
+      PlayDead state = getPlayDeadState();
+      return state == PlayDead.FALLING || state == PlayDead.PLAYING_DEAD;
+   }
+
+   /** Fades the Storm's decorative aura out as it falls and back in when it revives. */
+   public float getAuraAlpha(float partialTick) {
+      float ticks = auraTicks + partialTick;
+      return switch (getPlayDeadState()) {
+         case FALLING -> (120.0F - Math.min(ticks, 120.0F)) / 120.0F;
+         case PLAYING_DEAD -> 0.0F;
+         default -> Math.min(ticks, 80.0F) / 80.0F;
+      };
+   }
+
+   public boolean isOnBack() {
+      return getXRot() >= 90.0F;
+   }
+
+   private void setPlayDeadState(PlayDead state) {
+      PlayDead previous = getPlayDeadState();
+      if (previous == state || !(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
+      if (previous == PlayDead.PLAYING_DEAD && state != PlayDead.REVIVING) removePodium(server);
+      entityData.set(PLAY_DEAD, state.ordinal());
+      stateTicks = 0;
+      if (state == PlayDead.FALLING || state == PlayDead.PLAYING_DEAD) {
+         revivalTicks = 0;
+         recentlyRevived = false;
+         dropCarriedClusters();
+         for (int head = 0; head < 3; head++) entityData.set(headTargetAccessor(head), -1);
+      } else {
+         for (int head = 0; head < 3; head++) roarOpenUntil[head] = tickCount + 40;
+      }
+      if (state == PlayDead.FALLING) {
+         // Mobs forget a Storm that has been blown out of the sky.
+         for (net.minecraft.world.entity.Mob mob : server.getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+               getBoundingBox().inflate(150.0))) {
+            if (mob.getTarget() == this) mob.setTarget(null);
+         }
+         stormSound(WitherStormModSoundEvents.WITHER_STORM_TREMBLE.get(), 10.0F, 1.0F);
+      } else if (state == PlayDead.PLAYING_DEAD) {
+         commandBlockMissing = 0;
+         splitIntoSegments();
+      } else if (state == PlayDead.REVIVING) {
+         recentlyRevived = true;
+         stormSound(WitherStormModSoundEvents.WITHER_STORM_REACTIVATES.get(), 10.0F, 1.0F);
+         if (!isSegment()) awardNearby(server, nonamecrackers2.witherstormmod.common.init.WitherStormModTriggers.REVIVAL.get());
+      }
+      if (state == PlayDead.FALLING && !isSegment()) {
+         awardNearby(server, nonamecrackers2.witherstormmod.common.init.WitherStormModTriggers.PLAY_DEAD.get());
+      }
+      stormBossEvent.setVisible(!playDeadDisablesAi());
+      refreshDimensions();
+      for (java.util.UUID id : segmentIds) {
+         if (id != null && server.getEntity(id) instanceof WitherStormSegmentEntity segment) {
+            ((WitherStormEntity) segment).setPlayDeadState(state);
+         }
+      }
+   }
+
+   private void splitIntoSegments() {
+      if (!isSegment() && getPhase() == 5) {
+         setPhase(6);
+         stormSound(WitherStormModSoundEvents.WITHER_STORM_SPLITS.get(), 1.0F, 1.0F);
+      }
+   }
+
+   private void dropCarriedClusters() {
+      for (BlockClusterEntity cluster : level().getEntitiesOfClass(BlockClusterEntity.class, getBoundingBox().inflate(200.0))) {
+         if (getUUID().equals(cluster.getStormOwner())) cluster.dropAll();
+      }
+   }
+
+   /** The boss bar returns as soon as the Command Block stirs. */
+   public void showBossBarWhileReviving() {
+      stormBossEvent.setVisible(true);
+   }
+
+   /** Original explode(): only a standing Storm past phase 3 can be blown out of the sky. */
+   public boolean explodeIntoPlayingDead() {
+      if (getPhase() <= 3 || isDeadOrPlayingDead() || isSegment()) return false;
+      setPlayDeadState(PlayDead.FALLING);
+      return true;
+   }
+
+   /** Original storePet: a tamed animal the Storm eats is given back when it falls. */
+   private void storePet(Entity entity) {
+      if (!(entity instanceof net.minecraft.world.entity.TamableAnimal pet) || pet.getOwnerUUID() == null) return;
+      String id = pet.getEncodeId();
+      if (id == null) return;
+      consumedPets.computeIfAbsent(pet.getUUID(), key -> {
+         CompoundTag tag = new CompoundTag();
+         tag.putString("id", id);
+         pet.saveWithoutId(tag);
+         return tag;
+      });
+   }
+
+   private void spawnConsumedPets(net.minecraft.server.level.ServerLevel server, Vec3 pos) {
+      for (CompoundTag tag : consumedPets.values()) {
+         net.minecraft.world.entity.EntityType.create(tag, server).ifPresent(pet -> {
+            pet.setPos(pos);
+            if (pet instanceof LivingEntity living) {
+               living.setHealth(living.getMaxHealth());
+               living.removeAllEffects();
+               living.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.CONFUSION, 200, 0));
+            }
+            server.addWithUUID(pet);
+         });
+      }
+      consumedPets.clear();
+   }
+
+   private void awardNearby(net.minecraft.server.level.ServerLevel server, net.minecraft.advancements.critereon.PlayerTrigger trigger) {
+      for (var player : server.players()) {
+         if (player.distanceTo(this) <= 300.0F) trigger.trigger(player);
+      }
+   }
+
+   @Override
+   public void die(DamageSource source) {
+      super.die(source);
+      if (level() instanceof net.minecraft.server.level.ServerLevel server && isDeadOrDying()) {
+         spawnConsumedPets(server, Vec3.atBottomCenterOf(server.getHeightmapPos(
+            net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, blockPosition())));
+      }
+   }
+
+   /** Called when the podium's Command Block has been struck. */
+   public void reviveFromPlayingDead() {
+      if (getPlayDeadState() == PlayDead.PLAYING_DEAD) setPlayDeadState(PlayDead.REVIVING);
+   }
+
+   /** Server side of the fake death. Returns true while the Storm must not act. */
+   private boolean tickPlayDead() {
+      if (!(level() instanceof net.minecraft.server.level.ServerLevel server)) return false;
+      PlayDead state = getPlayDeadState();
+      stateTicks++;
+      if (!playDeadDisablesAi()) {
+         revivalTicks++;
+         if (revivalTicks > nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.REVIVAL_PLAYER_PROTECTION.get() * 1200) recentlyRevived = false;
+      }
+      if (state == PlayDead.NORMAL) return false;
+
+      if (playDeadDisablesAi()) {
+         setDeltaMovement(getDeltaMovement().x * 0.9, onGround() ? 0.0 : Math.max(-0.8, getDeltaMovement().y - 0.04),
+            getDeltaMovement().z * 0.9);
+         boolean wasOnBack = isOnBack();
+         setXRot(Math.min(90.0F, getXRot() + 2.0F));
+         if (!wasOnBack && isOnBack()) {
+            stormSound(WitherStormModSoundEvents.WITHER_STORM_THUMP.get(), getSoundVolume() + 3.0F, getSoundVolume() + 3.0F);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(this,
+               new nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload(30.0F, 12.0F));
+         }
+      }
+      if (state == PlayDead.FALLING) {
+         if (stateTicks % 8 == 0 && !isSegment()) for (int i = 0; i < 3; i++) dropDebrisCluster(server);
+         if (stateTicks == 201) splitIntoSegments();
+         if (!onGround()) {
+            double spread = getBoundingBox().getYsize();
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
+               getX() + (random.nextFloat() - 0.5F) * spread, getEyeY() + (random.nextFloat() - 0.5F) * spread,
+               getZ() + (random.nextFloat() - 0.5F) * spread, 1, 0.0, 0.0, 0.0, 0.0);
+         } else {
+            setPlayDeadState(PlayDead.PLAYING_DEAD);
+         }
+      } else if (state == PlayDead.PLAYING_DEAD && !isSegment()) {
+         if (isOnBack()) placePodium(server);
+         if (podiumPos != null && !consumedPets.isEmpty()) {
+            spawnConsumedPets(server, new Vec3(podiumPos.getX() + 0.5, podiumPos.getY() + 12.0, podiumPos.getZ() + 0.5));
+         }
+         if (commandBlockId != null) {
+            net.minecraft.world.entity.Entity block = server.getEntity(commandBlockId);
+            if (block == null || !block.isAlive() || block.distanceTo(this) > 64.0F) {
+               if (++commandBlockMissing > 200) setPlayDeadState(PlayDead.REVIVING);
+            }
+         }
+      } else if (state == PlayDead.REVIVING && stateTicks > 20) {
+         if (podiumPos != null) {
+            server.explode(this, podiumPos.getX(), podiumPos.getY(), podiumPos.getZ(), 16.0F, Level.ExplosionInteraction.NONE);
+         }
+         stormSound(WitherStormModSoundEvents.TREMBLE.get(), 10.0F, 1.0F);
+         net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(server, null, getX(), getY(), getZ(), 200.0,
+            new nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload(60.0F, 4.0F));
+         setPlayDeadState(PlayDead.NORMAL);
+         removePodium(server);
+      }
+      if (getPlayDeadState() == PlayDead.NORMAL || getPlayDeadState() == PlayDead.REVIVING) {
+         setXRot(Math.max(0.0F, getXRot() - 2.0F));
+      }
+      return playDeadDisablesAi();
+   }
+
+   private void dropDebrisCluster(net.minecraft.server.level.ServerLevel server) {
+      BlockClusterEntity cluster = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(server);
+      if (cluster == null) return;
+      cluster.makeDebris(random);
+      cluster.setPos(getX() + random.nextGaussian() * 20.0, getY() + getBbHeight() / 2.0 + random.nextGaussian() * 40.0,
+         getZ() + random.nextGaussian() * 20.0);
+      cluster.setDeltaMovement(random.nextGaussian() * 0.6, random.nextGaussian() * 0.3, random.nextGaussian() * 0.6);
+      server.addFreshEntity(cluster);
+   }
+
+   /** The original podium: 5 blocks behind the fallen Storm, its Command Block 11 above the base. */
+   private void placePodium(net.minecraft.server.level.ServerLevel server) {
+      if (podiumPos != null) return;
+      float angle = (yBodyRot - 90.0F) * Mth.DEG_TO_RAD;
+      BlockPos pos = blockPosition().offset((int) (Mth.cos(angle) * 5.0F), -4, (int) (Mth.sin(angle) * 5.0F));
+      if (!server.hasChunksAt(pos.offset(-48, 0, -48), pos.offset(48, 0, 48))) return;
+      var template = server.getStructureManager().get(
+         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("witherstormmod", "command_block_podium"));
+      if (template.isEmpty()) return;
+      var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
+         .setRotation(net.minecraft.world.level.block.Rotation.getRandom(net.minecraft.util.RandomSource.create(pos.asLong())))
+         .addProcessor(net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor.AIR);
+      net.minecraft.world.phys.Vec3 half = net.minecraft.world.phys.Vec3.atLowerCornerOf(
+         template.get().getBoundingBox(settings, pos).getCenter().subtract(pos));
+      BlockPos origin = pos.offset(-(int) half.x, -(int) half.y, -(int) half.z);
+      var box = template.get().getBoundingBox(settings, origin);
+      java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> before = new java.util.HashMap<>();
+      for (BlockPos at : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+         before.put(at.immutable(), server.getBlockState(at));
+      }
+      template.get().placeInWorld(server, origin, origin, settings, random, 2);
+      podiumBlocks = before.entrySet().stream().filter(e -> server.getBlockState(e.getKey()) != e.getValue())
+         .mapToLong(e -> e.getKey().asLong()).toArray();
+      podiumPos = pos;
+
+      CommandBlockEntity block = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.COMMAND_BLOCK.get().create(server);
+      if (block == null) return;
+      block.setOwner(getUUID());
+      block.moveTo(pos.getX() + 0.5, pos.getY() + 11.0, pos.getZ() + 0.5, 0.0F, 0.0F);
+      server.addFreshEntity(block);
+      commandBlockId = block.getUUID();
+   }
+
+   private void removePodium(net.minecraft.server.level.ServerLevel server) {
+      for (long packed : podiumBlocks) server.setBlock(BlockPos.of(packed), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+      podiumBlocks = new long[0];
+      podiumPos = null;
+      if (commandBlockId != null && server.getEntity(commandBlockId) != null) server.getEntity(commandBlockId).discard();
+      commandBlockId = null;
+      commandBlockMissing = 0;
+   }
+
+   /** Original conditions: phase 5 fully fed or later, a player nearby, and no Symbiont already about. */
+   private void tickSymbiontSummoning() {
+      if (symbiontCooldown > 0) symbiontCooldown--;
+      if (symbiontCooldown > 0 || tickCount % 600 != 0 || isNearbyTickingFormidibomb() || isDeadOrPlayingDead() || getPhase() < 5
+            || getConsumedEntities() < getConsumptionAmountForPhase(5)
+            || !(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
+      AABB search = getBoundingBox().inflate(150.0);
+      if (!server.getEntitiesOfClass(WitheredSymbiontEntity.class, search).isEmpty()) return;
+      Player player = server.getNearestPlayer(this, 150.0);
+      if (player == null || player.isCreative() || player.isSpectator()) return;
+      WitheredSymbiontEntity symbiont = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.WITHERED_SYMBIONT.get().create(server);
+      if (symbiont == null) return;
+      int x = Mth.floor(player.getX()) + random.nextInt(17) - 8;
+      int z = Mth.floor(player.getZ()) + random.nextInt(17) - 8;
+      symbiont.moveTo(x + 0.5, server.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 0.0F, 0.0F);
+      symbiont.setTarget(player);
+      server.addFreshEntity(symbiont);
+      symbiontCooldown = 6000;
+   }
+
+   @javax.annotation.Nullable
+   private FormidibombEntity formidibomb;
+
+   public boolean isFormidibombThemeReady() {
+      return !isSegment() && isAlive() && !isDeadOrPlayingDead() && getPhase() == 5 && getConsumedEntities() > scaledRequirement(5);
+   }
+
+   public boolean isNearbyTickingFormidibomb() {
+      return formidibomb != null && formidibomb.isAlive() && formidibomb.getStartFuse() > 0 && formidibomb.getFuse() <= 800;
+   }
+
+   public boolean isAttractingFormidibomb() {
+      return canBeFormidibombed(false) && !isDeadOrPlayingDead();
+   }
+
+   /** Original: players carrying a live bomb, and anything within 20 blocks of the noticed bomb, are left alone. */
+   private boolean isRestrictedByFormidibomb(LivingEntity entity) {
+      if (isNearbyTickingFormidibomb() && entity.distanceToSqr(formidibomb) <= 400.0) return true;
+      if (entity instanceof Player player) {
+         for (net.minecraft.world.item.ItemStack stack : player.getInventory().items) {
+            if (stack.getItem() instanceof nonamecrackers2.witherstormmod.common.item.FormidibombItem
+                  && nonamecrackers2.witherstormmod.common.item.FormidibombItem.getStartFuse(stack) > 0) return true;
+         }
+      }
+      return false;
+   }
+
+   /** Original rule for whether the bomb this Storm has noticed can hurt it. */
+   public boolean canBeFormidibombed(boolean exploding) {
+      FormidibombEntity bomb = formidibomb;
+      if (isSegment() || getPhase() < 5 || (getPhase() > 6 && isBeingTornApart()) || bomb == null) return false;
+      if (nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.PHASE_FIVE_END_ONLY.get()
+            && getConsumedEntities() < getConsumptionAmountForPhase(5)) return false;
+      if (!exploding && !bomb.isAlive()) return false;
+      return bomb.getFuse() <= 600.0F + distanceTo(bomb);
+   }
+
+   /** Notices a visible bomb, roars, and draws it up toward the main head. */
+   private void tickFormidibombInterest() {
+      if (formidibomb != null && !formidibomb.isAlive()) formidibomb = null;
+      if (formidibomb == null && tickCount % 10 == 0 && !isSegment() && !isDeadOrPlayingDead()) {
+         double range = getAttributeValue(Attributes.FOLLOW_RANGE) + 50.0;
+         AABB search = getPhase() > 3 ? getBoundingBox().inflate(range, range + 255.0, range) : getBoundingBox().inflate(40.0, 20.0, 40.0);
+         double best = range * range;
+         for (FormidibombEntity bomb : level().getEntitiesOfClass(FormidibombEntity.class, search)) {
+            double distance = distanceToSqr(bomb);
+            if (distance <= best && hasLineOfSight(bomb)) {
+               formidibomb = bomb;
+               best = distance;
+            }
+         }
+      }
+      if (formidibomb == null) return;
+      if (!canBeFormidibombed(false) || isDeadOrPlayingDead()) {
+         formidibomb.setNoGravity(false);
+         return;
+      }
+      if (!formidibomb.isNoGravity()) roarOpenUntil[0] = tickCount + 40;
+      formidibomb.setNoGravity(true);
+      formidibomb.setDeltaMovement(getHeadPos(0).subtract(formidibomb.position()).normalize().scale(0.1));
+      formidibomb.hasImpulse = true;
+      distractionPos[0] = formidibomb.position();
+      distractedUntil[0] = tickCount + 2;
+      entityData.set(headTargetAccessor(0), -1);
+   }
+
+   /** Called by the Formidibomb explosion. */
+   public void onFormidibombed() {
+      if (isDeadOrDying()) return;
+      if (getPhase() > 3 && !isDeadOrPlayingDead() && !isSegment()) setPlayDeadState(PlayDead.FALLING);
+
+
+   }
+   public LivingEntity getChaseTarget() {
+      return getHeadTarget(0);
+   }
+
+   private EntityDataAccessor<Integer> headTargetAccessor(int head) {
+      return switch (head) {
+         case 0 -> HEAD_TARGET_A;
+         case 1 -> HEAD_TARGET_B;
+         case 2 -> HEAD_TARGET_C;
+         default -> throw new IllegalArgumentException("Invalid Wither Storm head index: " + head);
+      };
+   }
+
+   private LivingEntity getHeadTarget(int head) {
+      Entity target = level().getEntity(entityData.get(headTargetAccessor(head)));
+      return target instanceof LivingEntity living && isHeadTargetEligible(living) ? living : null;
+   }
+
+   private boolean isHeadTargetEligible(LivingEntity entity) {
+      return isPullTarget(entity);
+   }
+
+   private boolean canHeadSee(int head, LivingEntity target) {
+      // The multipart head position is a visual/collision anchor and may sit inside the
+      // Storm's own geometry. Use the owning Mob's LOS routine so its own body cannot
+      // occlude every candidate before the head has acquired one.
+      return hasLineOfSight(target);
+   }
+
+   private boolean isAlreadyTargetedByAnotherHead(int head, LivingEntity target) {
+      for (int other = 0; other < 3; other++) {
+         if (other != head && getHeadTarget(other) == target) return true;
+      }
+      return false;
+   }
+
+   private void tickHeadInjuries() {
+      for (int head = 0; head < 3; head++) {
+         int injury = entityData.get(headInjuryAccessor(head));
+         if (injury > 0) {
+            entityData.set(headInjuryAccessor(head), injury - 1);
+            // The beam becomes available again automatically when the synced timer reaches zero.
+         }
+         if (headInjuryCooldown[head] > 0) headInjuryCooldown[head]--;
+         if (headBiteCooldown[head] > 0) headBiteCooldown[head]--;
+         float shake = entityData.get(headShakeAccessor(head));
+         if (shake > 0.0F) {
+            entityData.set(headShakeAccessor(head), Math.max(0.0F, shake - 0.08F));
+         }
+      }
+   }
+
+   /**
+    * Multipart head damage. Before phase 4, hits damage the Storm normally. From phase 4
+    * onward, repeated projectile hits can injure an individual head and disable its beam,
+    * matching the original head-injury system.
+    */
+   public boolean hurtHeadPart(int head, DamageSource source, float amount) {
+      if (!isAlive() || isDeadOrDying()) return false;
+      entityData.set(headShakeAccessor(head), 1.0F);
+      net.minecraft.world.entity.Entity attacker = source.getEntity();
+      lastHeadAttacker = attacker instanceof Player player ? player : null;
+      // Original: punching a head whose beam is on counts against that head, in every phase that has a beam.
+      if (source.getDirectEntity() instanceof Player && tractorBeamActive(head)) {
+         return countHeadHit(head, 20);
+      }
+      if (getPhase() < 4) {
+         return hurt(source, amount);
+      }
+      // From phase 4 a head hit only affects that head.
+      if (!(source.getDirectEntity() instanceof Projectile)) return false;
+      // Original: a head can only be broken while its tractor beam is on.
+      return countHeadHit(head, 40);
+   }
+
+   /** Original explosion rule: within 5 blocks of an active head before phase 4, 12 afterwards. No attempt cooldown. */
+   public void explosionNearHeads(Vec3 center) {
+      if (isDeadOrPlayingDead()) return;
+      for (int head = 0; head < 3; head++) {
+         if (tractorBeamActive(head) && center.distanceTo(getHeadPos(head)) < (getPhase() < 4 ? 5.0 : 12.0)) {
+            countHeadHit(head, 0);
+         }
+      }
+   }
+
+   private static final String ESCAPE_UNTIL = "WitherStormEscapeUntil";
+   @javax.annotation.Nullable
+   private Player lastHeadAttacker;
+
+   private boolean isTargetedByAnyHead(LivingEntity entity) {
+      for (int head = 0; head < 3; head++) if (getHeadTarget(head) == entity) return true;
+      return false;
+   }
+
+   private boolean hasEscaped(LivingEntity entity) {
+      return entity instanceof Player && entity.getPersistentData().getLong(ESCAPE_UNTIL) > level().getGameTime();
+   }
+
+   private boolean countHeadHit(int head, int cooldown) {
+      if (!tractorBeamActive(head) || (cooldown > 0 && headInjuryCooldown[head] > 0)) return false;
+
+      headInjuryCooldown[head] = cooldown;
+      headHits[head]++;
+      entityData.set(headShakeAccessor(head), 1.0F);
+      // Original: 3-5 hits from phase 4, only 1-2 before it.
+      int needed = getPhase() >= 4 ? requiredHeadHits[head] : 1 + requiredHeadHits[head] % 2;
+      if (headHits[head] >= needed) {
+         entityData.set(headInjuryAccessor(head), getPhase() >= 4 ? 720 : 180);
+         headHits[head] = 0;
+         requiredHeadHits[head] = 3 + random.nextInt(3);
+         // Original headEscapeTime: the player who broke a head that wanted them is left alone for 40 s or so.
+         if (lastHeadAttacker != null && isTargetedByAnyHead(lastHeadAttacker)) {
+            lastHeadAttacker.getPersistentData().putLong(ESCAPE_UNTIL,
+               level().getGameTime() + 800L + lastHeadAttacker.getRandom().nextInt(80));
+            for (int other = 0; other < 3; other++) {
+               if (getHeadTarget(other) == lastHeadAttacker) entityData.set(headTargetAccessor(other), -1);
+            }
+         }
+         // The broken head roars and spits a skull; its beam stays off until the injury timer ends.
+         roarOpenUntil[head] = tickCount + 20;
+         Vec3 view = getHeadViewVector(head);
+         spawnBlueFlamingWitherSkull(head, view);
+         level().playSound(null, getHeadPos(head).x, getHeadPos(head).y, getHeadPos(head).z,
+            WitherStormModSoundEvents.WITHER_STORM_HURT.get(), SoundSource.HOSTILE, 10.0F, 1.0F);
+      } else {
+         level().playSound(null, getHeadPos(head).x, getHeadPos(head).y, getHeadPos(head).z,
+            WitherStormModSoundEvents.WITHER_STORM_HURT.get(), SoundSource.HOSTILE, 6.0F, 1.0F);
+      }
+      return true;
+   }
+
+   @Override
+   protected void registerGoals() {
+      // The original uses independent look/target selectors for its three heads. Those
+      // selectors are evaluated directly in updateHeadTargets() below; no vanilla Wither
+      // movement, target or ranged-attack goals should compete with them.
+   }
+
+   @Override
+   protected void customServerAiStep() {
+      // Keep the Storm-specific boss bar and invulnerability countdown, while restoring
+      // the Wither's passive health regeneration without its vanilla skull/block AI.
+      if (getInvulnerableTicks() > 0) {
+         setInvulnerableTicks(getInvulnerableTicks() - 1);
+      }
+      if (!isDeadOrDying() && tickCount % 20 == 0 && getHealth() < getMaxHealth()) {
+         heal(1.0F);
+      }
+      stormBossEvent.setProgress(getMaxHealth() <= 0.0F ? 0.0F : Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
+   }
+
+   @Override
+   public void startSeenByPlayer(ServerPlayer player) {
+      if (!isSegment()) stormBossEvent.addPlayer(player);
+   }
+
+   @Override
+   public void stopSeenByPlayer(ServerPlayer player) {
+      stormBossEvent.removePlayer(player);
+   }
+
+   @Override
+   public void setCustomName(Component name) {
+      super.setCustomName(name);
+      stormBossEvent.setName(getDisplayName());
+   }
+
+   private void stormSound(SoundEvent sound, float volumeFor3, float volumeFor4) {
+      level().playSound(null, getX(), getY() + getBbHeight() * 0.5, getZ(), sound, SoundSource.HOSTILE, getPhase() >= 4 ? volumeFor4 : volumeFor3, 1.0F);
+   }
+
+   @Override
+   protected SoundEvent getHurtSound(DamageSource source) {
+      return WitherStormModSoundEvents.WITHER_STORM_HURT.get();
+   }
+
+   @Override
+   protected SoundEvent getDeathSound() {
+      return WitherStormModSoundEvents.WITHER_STORM_DEATH.get();
+   }
+
+   @Override
+   protected SoundEvent getAmbientSound() {
+      return null;
+   }
+
+   private boolean isPullTarget(LivingEntity entity) {
+      if (entity == this || !entity.isAlive()) return false;
+      if (entity instanceof Player player) {
+         if (hasEscaped(player) || recentlyRevived) return false;
+      if (player.isUsingItem() && player.getUseItem().getItem() instanceof net.minecraft.world.item.ShieldItem) return false;
+         return !player.isCreative() && !player.isSpectator() && !player.getAbilities().invulnerable;
+      }
+      // Every other living creature is eligible, including Withered/Sickened mobs and
+      // vanilla Withers. The Storm itself remains excluded above.
+      return true;
+   }
+
+   /**
+    * Each head retains its own target and independently searches from its own head position.
+    * This follows the original per-head TargetingGoal pattern rather than assigning the same
+    * globally sorted list to the three heads.
+    */
+   private int handledHurtTimestamp;
+   private static final net.minecraft.server.level.TicketType<java.util.UUID> CHUNK_TICKET =
+      net.minecraft.server.level.TicketType.create("witherstormmod:storm", java.util.UUID::compareTo, 60);
+   private final Vec3[] distractionPos = new Vec3[3];
+   private final int[] distractedUntil = new int[3];
+
+   /** Original goat horn distraction: each beaming head has a one in three chance to look for 4 seconds. */
+   public void distractByHorn(Vec3 pos) {
+      if (isDeadOrPlayingDead()) return;
+      for (int head = 0; head < 3; head++) {
+         if (!tractorBeamActive(head) || random.nextInt(3) != 0) continue;
+         distractionPos[head] = pos;
+         distractedUntil[head] = tickCount + 80;
+         entityData.set(headTargetAccessor(head), -1);
+      }
+   }
+
+   private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> BEAM_DISTRACTIONS =
+      net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
+         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("witherstormmod", "tractor_beam_distraction_blocks"));
+
+   /** Original block distraction: a beam not holding anyone is drawn to interesting blocks near where it lands. */
+   private void tickBlockDistractions() {
+      if (tickCount % 60 != 0 || !(level() instanceof net.minecraft.server.level.ServerLevel server)
+            || !server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return;
+      for (int head = 0; head < 3; head++) {
+         LivingEntity target = getHeadTarget(head);
+         if (!tractorBeamActive(head) || tickCount < distractedUntil[head] || (target != null && insideBeam(target, head))) continue;
+         Vec3 from = getHeadPos(head);
+         BlockPos hit = level().clip(new ClipContext(from, from.add(getHeadViewVector(head).scale(200.0)),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getBlockPos()
+            .offset(random.nextInt(9) - 4, random.nextInt(9) - 4, random.nextInt(9) - 4);
+         if (!level().isLoaded(hit)) continue;
+         // Original default tractorBeamBlockSearchRadius = 10; nearest match first.
+         for (BlockPos pos : BlockPos.withinManhattan(hit, 10, 10, 10)) {
+            if (!level().getBlockState(pos).is(BEAM_DISTRACTIONS)) continue;
+            Vec3 look = Vec3.atCenterOf(pos);
+            if (nearOtherDistraction(head, look) && random.nextInt(5) != 0) break;
+            distractionPos[head] = look;
+            distractedUntil[head] = tickCount + random.nextInt(60) + 120;
+            entityData.set(headTargetAccessor(head), -1);
+            break;
+         }
+      }
+   }
+
+   private boolean nearOtherDistraction(int head, Vec3 pos) {
+      for (int other = 0; other < 3; other++) {
+         if (other != head && tickCount < distractedUntil[other] && distractionPos[other].distanceToSqr(pos) < 100.0) return true;
+      }
+      return false;
+   }
+
+   /** Original TNT distraction: the head looks at the blast and forgets its target for a while. */
+   public void distractHeads(Vec3 pos) {
+      for (int head = 0; head < 3; head++) {
+         if (!tractorBeamActive(head)) continue;
+         int chance = Math.max(1, (int) (position().distanceTo(pos) / 30.0));
+         if (random.nextInt(chance) != 0 || level().clip(new ClipContext(getHeadPos(head), pos, ClipContext.Block.COLLIDER,
+               ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS
+               && getHeadPos(head).distanceTo(pos) > 4.0) continue;
+         distractionPos[head] = pos;
+         distractedUntil[head] = tickCount + random.nextInt(60) + 120;
+         entityData.set(headTargetAccessor(head), -1);
+      }
+   }
+   private final Vec3[] idleLookPos = new Vec3[3];
+   private final int[] idleLookUntil = new int[3];
+
+   private void updateHeadTargets() {
+      double range = getAttributeValue(Attributes.FOLLOW_RANGE);
+      // The original HUNCHBACK_FOLLOW_RANGE is 40 blocks before phase 4.
+      if (getPhase() < 4) {
+         range = Math.min(range, 40.0);
+      }
+
+      AABB searchArea = getPhase() >= 4
+         ? getBoundingBox().inflate(range, range + 50.0, range)
+         : getBoundingBox().inflate(range, range * 2.0, range);
+      List<LivingEntity> candidates = new ArrayList<>(level().getEntitiesOfClass(
+         LivingEntity.class, searchArea, this::isHeadTargetEligible
+      ));
+
+      for (int head = 0; head < 3; head++) {
+         LivingEntity current = getHeadTarget(head);
+         if (current != null) {
+            double keep = getAttributeValue(Attributes.FOLLOW_RANGE) + 100.0;
+            boolean withinFollowRange = distanceToSqr(current) <= keep * keep;
+            boolean alreadyTaken = isAlreadyTargetedByAnotherHead(head, current);
+
+            if (!withinFollowRange || alreadyTaken) {
+               current = null;
+            } else if (canHeadSee(head, current)) {
+               headTargetUnseenTicks[head] = 0;
+            } else if ((headTargetUnseenTicks[head] += 5) > (getPhase() < 4 ? 160 : 40)) {
+               current = null;
+            }
+
+         }
+
+         if (current == null && !isDeadOrDying()) {
+            LivingEntity nearest = null;
+            double nearestDistance = Double.MAX_VALUE;
+            Vec3 headPosition = getHeadPos(head);
+            for (LivingEntity candidate : candidates) {
+               if (!candidate.isAlive() || isAlreadyTargetedByAnotherHead(head, candidate)) continue;
+               if (!canHeadSee(head, candidate)) continue;
+               double distance = candidate.position().distanceToSqr(headPosition);
+               // Original: very small creatures are skipped three times in four.
+               if (candidate.getBoundingBox().getSize() <= 0.5 && candidate.getRandom().nextInt(4) > 0) continue;
+               if (distance < nearestDistance) {
+                  nearestDistance = distance;
+                  nearest = candidate;
+               }
+            }
+
+            if (nearest != null && !(nearest instanceof Player) && random.nextFloat() < 0.75F) {
+               for (LivingEntity candidate : candidates) {
+                  if (candidate instanceof Player && candidate.isAlive() && !isAlreadyTargetedByAnotherHead(head, candidate)
+                        && canHeadSee(head, candidate)) {
+                     nearest = candidate;
+                     break;
+                  }
+               }
+            }
+            current = nearest;
+            headTargetUnseenTicks[head] = 0;
+         }
+
+         // Original HurtByTarget goal: a new attacker takes over the main head.
+         if (head == 0 && getLastHurtByMobTimestamp() != handledHurtTimestamp) {
+            handledHurtTimestamp = getLastHurtByMobTimestamp();
+            LivingEntity attacker = getLastHurtByMob();
+            double reach = getAttributeValue(Attributes.FOLLOW_RANGE);
+            if (attacker != null && isHeadTargetEligible(attacker) && canHeadSee(0, attacker)
+                  && distanceToSqr(attacker) <= reach * reach) {
+               current = attacker;
+               headTargetUnseenTicks[0] = 0;
+            }
+         }
+
+         if (tickCount < distractedUntil[head] || isAttractingFormidibomb()
+               || (current != null && isRestrictedByFormidibomb(current))) current = null;
+         entityData.set(headTargetAccessor(head), current == null ? -1 : current.getId());
+      }
+   }
+
+   /** Phases 2 and 3 have one beam from the main head, phase 4 and up have all three. */
+   @Override
+   public boolean tractorBeamActive(int head) {
+      if (distantRenderReplica) {
+         return false;
+      }
+      boolean active = getPhase() < 4 ? head == 0 && getPhase() > 1 : getPhase() > 1;
+      if (areOtherHeadsDisabled()) {
+         active = active && head == 0;
+      }
+      return active && !isHeadInjured(head) && !isDeadOrPlayingDead();
+   }
+
+   /** The original head manager maintains an injury timer separately for each head. */
+   @Override
+   public boolean isHeadInjured(int head) {
+      return entityData.get(headInjuryAccessor(head)) > 0;
+   }
+
+   @Override
+   public float getHeadShakeAnim(int head, float partialTick) {
+      return Mth.clamp(entityData.get(headShakeAccessor(head)), 0.0F, 1.0F);
+   }
+
+   @Override
+   public Vec3 getHeadPos(int head) {
+      return calculateHeadPosition(head);
+   }
+
+   /** Current global target used by the long-range flight controller. */
+   public LivingEntity getUltimateTarget() {
+      return ultimateTargetManager.getUltimateTarget();
+   }
+
+   public Vec3 getUltimateTargetPos() {
+      return ultimateTargetManager.getUltimateTargetPos();
+   }
+
+   public void setUltimateTargetOverride(java.util.UUID target) {
+      ultimateTargetManager.setTargetOverride(target);
+   }
+
+   public void setUltimateBlockTarget(net.minecraft.core.BlockPos target) {
+      ultimateTargetManager.setBlockTargetOverride(target);
+   }
+
+   /** Original offsets for the two rear body segments, in world coordinates. */
+   public double getDesiredSegmentX(int segment) {
+      if (segment <= 0) return getX();
+      if (segment > 2) throw new IllegalArgumentException("Segment index must be 1 or 2");
+      double staticX = 75.0;
+      double staticZ = segment == 1 ? 50.0 : -50.0;
+      float angle = (yBodyRot + (float) (180 * (segment - 1))) * (float) (Math.PI / 180.0);
+      float offset = (float) Mth.atan2(staticZ, staticX);
+      return getX() + Mth.cos(angle + offset) * Math.sqrt(staticX * staticX + staticZ * staticZ);
+   }
+
+   public double getDesiredSegmentY(int segment) {
+      return getEyeY();
+   }
+
+   public double getDesiredSegmentZ(int segment) {
+      if (segment <= 0) return getZ();
+      if (segment > 2) throw new IllegalArgumentException("Segment index must be 1 or 2");
+      double staticX = 75.0;
+      double staticZ = segment == 1 ? 50.0 : -50.0;
+      float angle = (yBodyRot + (float) (180 * (segment - 1))) * (float) (Math.PI / 180.0);
+      float offset = (float) Mth.atan2(staticZ, staticX);
+      return getZ() + Mth.sin(angle + offset) * Math.sqrt(staticX * staticX + staticZ * staticZ);
+   }
+
+   public Vec3 getHeadViewVector(int head) {
+      // Use Minecraft's own rotation-to-view conversion. The previous hand-written
+      // vector omitted the engine's yaw convention, so beam and terrain raycasts pointed
+      // in the opposite horizontal direction from the rendered head.
+      return calculateViewVector(getHeadXRot(head), getHeadYRot(head));
+   }
+
+   /** Where a beam ends: the full length, or the first block in the way. */
+   public double getTractorBeamLength(int head, double maxLength) {
+      Vec3 start = getHeadPos(head);
+      Vec3 end = start.add(getHeadViewVector(head).scale(maxLength));
+      HitResult hit = level().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+      return hit.getType() == HitResult.Type.MISS ? maxLength : start.distanceTo(hit.getLocation());
+   }
+
+   private boolean insideBeam(Entity target, int head) {
+      Vec3 start = getHeadPos(head);
+      Vec3 toTarget = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0).subtract(start);
+      double distance = toTarget.length();
+      Vec3 closest = start.add(getHeadViewVector(head).scale(distance));
+      double off = closest.distanceTo(start.add(toTarget));
+      return off <= 4.0 * (distance + 30.0) * 0.014;
+   }
+
+
+   /**
+    * Shared result for beam-assisted and close-range contact bites.
+    * Only count a creature as consumed when damage is accepted and actually kills it.
+    */
+   private void performHeadBite(int head, LivingEntity target, int cooldown) {
+      if (headBiteCooldown[head] > 0 || !target.isAlive()) return;
+
+      headBiteCooldown[head] = cooldown;
+      Vec3 headPos = getHeadPos(head);
+      biteUntil[head] = tickCount + 10;
+      level().playSound(null, headPos.x, headPos.y, headPos.z,
+         WitherStormModSoundEvents.WITHER_STORM_BITE.get(),
+         SoundSource.HOSTILE, 10.0F, 1.0F);
+
+      if (target instanceof Player player) {
+         float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
+         boolean damaged = player.hurt(WitherStormModDamageTypes.witherStormAttack(this), damage);
+         if (damaged && !player.isAlive()) {
+            addConsumed(1);
+         }
+      } else {
+         storePet(target);
+         boolean damaged = target.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
+         if (target.isAlive()) consumedPets.remove(target.getUUID());
+         if (damaged && !target.isAlive()) {
+            addConsumed(1);
+            heal(target.getMaxHealth() / 2.0F);
+         }
+      }
+   }
+
+   /**
+    * Phases 0-1 do not have an active tractor beam. They can still use a close-range
+    * contact bite when a tracked creature approaches the head. This supplements, but
+    * does not replace, the original ranged-attack cycle that remains unported.
+    */
+
+
+   private void tractorBeams() {
+      if (getPhase() <= 3) {
+         hunchTractorBeams();
+         return;
+      }
+      Set<Integer> handledTargets = new HashSet<>();
+      for (int head = 0; head < 3; head++) {
+         LivingEntity target = getHeadTarget(head);
+         if (!tractorBeamActive(head) || target == null || !target.isAlive()
+               || handledTargets.contains(target.getId()) || !insideBeam(target, head)) {
+            beamLocked[head] = false;
+            continue;
+         }
+
+         Vec3 headPos = getHeadPos(head);
+         boolean seen = level().clip(new ClipContext(
+            headPos, target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this
+         )).getType() == HitResult.Type.MISS;
+         if (!seen || (target instanceof Player blocker && blocker.isBlocking())) continue;
+
+         handledTargets.add(target.getId());
+         if (!beamLocked[head]) {
+            beamLocked[head] = true;
+            level().playSound(null, headPos.x, headPos.y, headPos.z,
+               WitherStormModSoundEvents.WITHER_STORM_TRACTOR_BEAM_ACTIVATES.get(),
+               SoundSource.HOSTILE, 10.0F, 1.0F);
+         }
+
+         double distance = target.position().distanceTo(headPos);
+         double speed = 0.2 * Mth.clamp(distance, 0.1, 1.0); // original tractorPullSpeedModifier
+         target.setDeltaMovement(headPos.subtract(target.position()).normalize().scale(speed));
+         target.hurtMarked = true;
+         target.fallDistance = 0.0F;
+
+         AABB mouthBox = getHeadBoundingBox(head).inflate(0.5, 1.0, 0.5);
+         if (mouthBox.intersects(target.getBoundingBox())) {
+            performHeadBite(head, target, 10);
+         }
+      }
+      pullAllInGiantBeams(handledTargets);
+   }
+
+   /** Original phase 4+ rule: everything inside an active beam is pulled toward that head. */
+   private void pullAllInGiantBeams(Set<Integer> handled) {
+      for (int head = 0; head < 3; head++) {
+         if (!tractorBeamActive(head) || tickCount < distractedUntil[head]) continue;
+         Vec3 headPos = getHeadPos(head);
+         for (LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(200.0))) {
+            if (living == this || living instanceof WitherBoss || living instanceof WitherSickened || !living.isAlive()
+                  || !canAttack(living) || handled.contains(living.getId()) || !insideBeam(living, head)
+                  || hasEscaped(living) || living instanceof Player holder && holder.isBlocking()) continue;
+            if (level().clip(new ClipContext(headPos, living.getEyePosition(), ClipContext.Block.COLLIDER,
+                  ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) continue;
+            handled.add(living.getId());
+            pullIn(head, living, 0.2);
+         }
+      }
+   }
+
+   /** Phases 0-3 pulling, following the original: each head's target, then anything else in its beam. */
+   private void hunchTractorBeams() {
+      Set<Integer> pulled = new HashSet<>();
+      for (int head = 0; head < 3; head++) {
+         LivingEntity target = getHeadTarget(head);
+         if (tractorBeamActive(head) && target != null && target.isAlive() && pulled.add(target.getId())) {
+            // Original config default tractorPullSpeedModifier = 0.2.
+            pullIn(head, target, 0.2);
+         }
+      }
+      for (int head = 0; head < 3; head++) {
+         if (!tractorBeamActive(head)) continue;
+         Vec3 headPos = getHeadPos(head);
+         for (LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(100.0))) {
+            if (living == this || living instanceof WitherBoss || living instanceof WitherSickened
+                  || !living.isAlive() || !canAttack(living) || pulled.contains(living.getId())
+                  || hasEscaped(living) || living instanceof Player holder && holder.isBlocking()) continue;
+            double distance = living.position().distanceTo(headPos);
+            double offBeam = living.position().distanceTo(closestBeamPoint(head, living.position(), 0.0));
+            if (offBeam > 4.0 * ((distance + 30.0) * 0.014)) continue;
+            if (level().clip(new ClipContext(headPos, living.getEyePosition(), ClipContext.Block.COLLIDER,
+                  ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) continue;
+            pulled.add(living.getId());
+            double speed = living instanceof Player ? 0.2 : 0.2 - 0.05 + new java.util.Random(living.getId()).nextDouble() * 0.1;
+            pullIn(head, living, speed);
+         }
+      }
+   }
+
+   private Vec3 closestBeamPoint(int head, Vec3 target, double offset) {
+      Vec3 headPos = getHeadPos(head);
+      return headPos.add(getHeadViewVector(head).scale(headPos.distanceTo(target) + offset));
+   }
+
+   private void pullIn(int head, LivingEntity target, double speed) {
+      Vec3 headPos = getHeadPos(head);
+      Vec3 goal = target instanceof Player || target.position().distanceTo(headPos) < 25.0
+         ? headPos : closestBeamPoint(head, target.position(), -5.0);
+      double scaled = speed * Mth.clamp(target.position().distanceTo(goal), 0.1, 1.0);
+      Entity moved = target.getVehicle() != null ? target.getVehicle() : target;
+      moved.setDeltaMovement(goal.subtract(target.position()).normalize().scale(scaled));
+      moved.hurtMarked = true;
+      target.fallDistance = 0.0F;
+
+      AABB mouth = new AABB(headPos.x - 2.0, headPos.y - 4.0, headPos.z - 2.0,
+         headPos.x + 2.0, headPos.y + 2.0, headPos.z + 2.0);
+      if (mouth.intersects(target.getBoundingBox())) {
+         performHeadBite(head, target, 10);
+      }
+   }
+
+   @Override public float getMouthAnimation(int head, float pt) { return Mth.lerp(pt, mouthO[head], entityData.get(headMouthAccessor(head))); }
+   @Override public float getBrokenJawAnimation(int head, float pt) { return 0.0F; }
+   @Override public float getTentacleAnimation(float pt) { return tickCount + pt; }
+   @Override public float getHeadYRot(int head) { return head == 0 ? yHeadRot : entityData.get(headYawAccessor(head)); }
+   @Override public float getHeadYRotO(int head) { return head == 0 ? yHeadRotO : headYRotO[head]; }
+   @Override public float getHeadXRot(int head) { return entityData.get(headPitchAccessor(head)); }
+   @Override public float getHeadXRotO(int head) { return headXRotO[head]; }
+   // Minecraft 1.21.1 has no separate xBodyRot fields; the entity pitch is the body pitch.
+   @Override public float getXBodyRot() { return getXRot(); }
+   @Override public float getXBodyRotO() { return xRotO; }
+   @Override public boolean areOtherHeadsDisabled() { return getPhase() == 6 && getConsumedEntities() <= getSubPhaseRequirement(6); }
+
+   public static int getSubPhaseRequirement(int phase) {
+      int amount = getConsumptionAmountForPhase(phase - 1);
+      return amount + (getConsumptionAmountForPhase(phase) - amount) / 2;
+   }
+   @Override public boolean isDeadOrPlayingDead() { return isDeadOrDying() || playDeadDisablesAi(); }
+
+   /**
+    * Hunchback and evolved cluster sources. The original searches down from the Storm's
+    * eye level for exposed terrain rather than sampling a random surface-height sphere.
+    */
+   private void spawnClusters() {
+      if (!level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
+      if (tickCount < nextClusterPickupTick) return;
+
+      double range = Math.max(4.0, Math.min(absorptionRadius(), 40.0));
+      AABB searchBox = absorptionSearchBox(range + 20.0);
+      int alive = level().getEntitiesOfClass(
+         BlockClusterEntity.class, searchBox, cluster -> cluster.isOwnedBy(getUUID())).size();
+      if (alive >= (getPhase() > 3 ? 40 : 14)) return;
+
+      int interval;
+      int amount;
+      float clusterRadius;
+      if (getPhase() <= 3) {
+         interval = Math.max(1, 60 - Math.round(getConsumedEntities() * 0.00375F));
+         amount = switch (getPhase()) {
+            case 1 -> 3;
+            case 2 -> 9;
+            case 3 -> 18;
+            default -> 1;
+         };
+         clusterRadius = 1.5F;
+      } else {
+         interval = switch (getPhase()) {
+            case 4 -> 30;
+            case 5 -> 25;
+            case 6 -> 20;
+            default -> 15;
+         };
+         amount = switch (getPhase()) {
+            case 4 -> 4;
+            case 5 -> 5;
+            case 6 -> 6;
+            default -> 8;
+         };
+         clusterRadius = Math.min(1.5F + (getPhase() - 4) * 0.5F, 3.0F);
+      }
+      nextClusterPickupTick = tickCount + interval;
+
+      int searchRadius = Math.max(1, (int) range);
+      BlockPos searchCenter = BlockPos.containing(
+         getX(), Math.min(level().getMaxBuildHeight() - 1, getEyeY() + 1.0), getZ()
+      );
+      for (int clusterIndex = 0; clusterIndex < amount && alive + clusterIndex < (getPhase() > 3 ? 40 : 14); clusterIndex++) {
+         for (int attempt = 0; attempt < 256; attempt++) {
+            int dx = random.nextInt(searchRadius * 2) - searchRadius;
+            int dz = random.nextInt(searchRadius * 2) - searchRadius;
+            if ((double) dx * dx + (double) dz * dz >= range * range) continue;
+
+            BlockPos candidate = new BlockPos(searchCenter.getX() + dx, searchCenter.getY(), searchCenter.getZ() + dz);
+            if (!level().isLoaded(candidate)) break;
+
+            BlockState state = level().getBlockState(candidate);
+            while (candidate.getY() > level().getMinBuildHeight()
+                  && (state.isAir() || !state.getFluidState().isEmpty())) {
+               candidate = candidate.below();
+               state = level().getBlockState(candidate);
+            }
+
+            if (state.isAir() || state.getDestroySpeed(level(), candidate) < 0.0F
+                  || !isExposedClusterBlock(candidate)) {
+               continue;
+            }
+
+            BlockClusterEntity cluster = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level());
+            if (cluster == null) break;
+            cluster.populateWithRadius(candidate, clusterRadius);
+            if (cluster.getBlockCount() == 0) continue;
+            cluster.setStormOwner(getUUID());
+            cluster.setNoGravity(true);
+            if (!level().addFreshEntity(cluster)) {
+               cluster.restoreToOrigin();
+            }
+            break;
+         }
+      }
+   }
+
+   /** A source block must have at least one open face, as in the original WorldUtil check. */
+   private boolean isExposedClusterBlock(BlockPos pos) {
+      return level().getBlockState(pos.above()).isAir()
+         || level().getBlockState(pos.below()).isAir()
+         || level().getBlockState(pos.north()).isAir()
+         || level().getBlockState(pos.south()).isAir()
+         || level().getBlockState(pos.east()).isAir()
+         || level().getBlockState(pos.west()).isAir();
+   }
+
+   /**
+    * The original heads extract a cluster at the first block hit by their tractor beam.
+    * Keep each pickup tied to its source head so terrain is removed from the actual beam
+    * path instead of appearing as an unrelated clump at a random ground position.
+    */
+   private void createClusterFromLook(int head) {
+      Vec3 origin = getHeadPos(head);
+      Vec3 end = origin.add(getHeadViewVector(head).scale(200.0));
+      BlockHitResult hit = level().clip(new ClipContext(
+         origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this
+      ));
+      if (hit.getType() != HitResult.Type.BLOCK) return;
+
+      BlockPos hitPos = hit.getBlockPos();
+      if (!level().isLoaded(hitPos)) return;
+      double spread = getPhase() <= 3 ? 1.0 : 2.25;
+      for (int attempt = 0; attempt < 512; attempt++) {
+         int dx = (int) Math.round(random.nextGaussian() * spread);
+         int dy = (int) Math.round(random.nextGaussian() * spread);
+         int dz = (int) Math.round(random.nextGaussian() * spread);
+         BlockPos candidate = hitPos.offset(dx, dy, dz);
+         if (!level().isLoaded(candidate) || !isExposedClusterBlock(candidate)) continue;
+
+         BlockState state = level().getBlockState(candidate);
+         if (state.isAir() || !state.getFluidState().isEmpty()
+               || state.hasBlockEntity() || state.getDestroySpeed(level(), candidate) < 0.0F) {
+            continue;
+         }
+
+         float radius = getPhase() <= 3 ? 1.5F : 1.0F;
+         if (getPhase() == 4) radius = (float) Mth.clamp(1.0 + 0.125 * random.nextGaussian(), 1.0, 1.5);
+         else if (getPhase() == 5) radius = (float) Mth.clamp(1.0 + 0.5 * random.nextGaussian(), 1.0, 3.0);
+         else if (getPhase() == 6) radius = (float) Mth.clamp(1.0 + 0.75 * random.nextGaussian(), 1.0, 4.5);
+         else if (getPhase() >= 7) radius = (float) Mth.clamp(1.5 + 1.25 * random.nextGaussian(), 1.0, 8.0);
+
+         BlockClusterEntity cluster = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level());
+         if (cluster == null) return;
+         cluster.populateWithRadius(candidate, radius);
+         if (cluster.getBlockCount() == 0) continue;
+         cluster.setStormOwner(getUUID());
+         cluster.setNoGravity(true);
+         // The beam creates the cluster at its far end; begin moving it back along that beam.
+         Vec3 pull = origin.subtract(cluster.position());
+         if (pull.lengthSqr() > 1.0E-4) cluster.setDeltaMovement(pull.normalize().scale(0.35));
+         if (!level().addFreshEntity(cluster)) cluster.restoreToOrigin();
+         return;
+      }
+   }
+
+   private int getBeamClusterPickupInterval() {
+      return switch (getPhase()) {
+         case 0, 1, 2 -> 24;
+         case 3 -> 15;
+         case 4 -> 5 + random.nextInt(20);
+         case 5 -> 5 + random.nextInt(15);
+         default -> random.nextInt(15);
+      };
+   }
+
+   @Override
+   public void aiStep() {
+      super.aiStep();
+      if (level().isClientSide || !isAlive() || getInvulnerableTicks() > 0) return;
+      if (tickPlayDead()) return;
+      tickBowelsHole();
+      if (!isSegment()) {
+         tickSymbiontSummoning();
+         maintainSegments();
+      }
+
+      if (isSegment()) {
+         followParent();
+      } else {
+         applyStormFlightMovement();
+      }
+      if (getPhase() <= 3) {
+         HunchClusterSources.tick(this);
+      } else {
+         spawnClusters();
+      }
+
+      double radius = absorptionRadius();
+      double radiusSqr = radius * radius;
+      // Items use the normal spherical absorption radius. Owned terrain clusters are
+      // tracked over the wider pickup volume because their source blocks can be below the
+      // flying Storm and therefore outside that sphere; unrelated clusters are never pulled.
+      AABB pickupArea = absorptionSearchBox(radius + 20.0);
+      List<Entity> nearby = level().getEntities(this, pickupArea,
+         e -> (e instanceof ItemEntity && isWithinAbsorptionRange(e, radiusSqr))
+            || (e instanceof BlockClusterEntity cluster && cluster.isOwnedBy(getUUID())));
+
+      // Rough chunk loading: the Storm keeps its own area ticking so it does not freeze when players leave.
+      if (level() instanceof net.minecraft.server.level.ServerLevel server && tickCount % 20 == 1) {
+         server.getChunkSource().addRegionTicket(CHUNK_TICKET, chunkPosition(), 3, getUUID());
+      }
+      tickFormidibombInterest();
+      checkHeadProjectiles();
+      tickBlockDistractions();
+      tractorBeams();
+      headAttacks();
+
+
+
+      Vec3 center = absorptionCenter();
+      double eatDistance = getBbWidth() * 0.5 + 2.5;
+      for (Entity entity : nearby) {
+         Vec3 delta = center.subtract(entity.position());
+         double distance = delta.length();
+         if (distance < eatDistance || (getPhase() > 3 && entity instanceof BlockClusterEntity
+               && getBoundingBox().deflate(2.0).intersects(entity.getBoundingBox()))) {
+            if (entity instanceof ItemEntity item) {
+               addConsumed(item.getItem().getCount());
+               item.discard();
+            } else if (entity instanceof BlockClusterEntity cluster) {
+               if (cluster.countsAsConsumption()) addConsumed(cluster.getBlockCount());
+               cluster.consumeByStorm();
+            }
+         } else if (distance > 1.0E-4 && !(entity instanceof BlockClusterEntity shaking && shaking.isShaking())) {
+            double speed = entity instanceof BlockClusterEntity cluster
+               ? Math.min(1.0, 0.125 + cluster.tickCount * 0.005)
+               : 0.5;
+            entity.setDeltaMovement(delta.scale(speed / distance));
+            entity.hurtMarked = true;
+         }
+      }
+
+      // Original rule: strictly above the threshold; phases 5 and 7 never advance by consumption.
+      if (!isSegment() && getPhase() != 5 && getConsumedEntities() > scaledRequirement(getPhase())) {
+         evolve();
+      }
+   }
+
+   /**
+    * Reimplementation of the original flight controller. Nearby hunchback targets have
+    * priority before phase 4; otherwise the Storm travels toward its independent global
+    * target. Vertical motion is based on the highest nearby surface, not a fixed world Y.
+    */
+   private void applyStormFlightMovement() {
+      if (!isAlive() || isDeadOrPlayingDead() || getInvulnerableTicks() > 0) return;
+
+      boolean giant = getPhase() > 3;
+      Vec3 velocity = getDeltaMovement().multiply(1.0, 0.6, 1.0);
+      double flightHeight = giant ? 75.0 : 10.0; // original targetFlyingHeight default
+      double ascendSpeed = 0.02;
+
+      if (tickCount >= nextFlightHeightCheck || Double.isNaN(cachedFlightHeight)) {
+         double yToStart = Math.min(level().getMaxBuildHeight() - 1.0, getBoundingBox().getCenter().y);
+         int radius = Math.max(1, (int) (getBbWidth() * 1.5F));
+         Heightmap.Types heightmap = giant
+            ? Heightmap.Types.MOTION_BLOCKING_NO_LEAVES
+            : Heightmap.Types.WORLD_SURFACE;
+         double highest = Double.NEGATIVE_INFINITY;
+
+         for (int x = -radius; x < radius; x++) {
+            for (int z = -radius; z < radius; z++) {
+               int sampleX = x + getBlockX();
+               int sampleZ = z + getBlockZ();
+               BlockPos samplePos = new BlockPos(sampleX, getBlockY(), sampleZ);
+               if (!level().isLoaded(samplePos)) continue;
+
+               int surface;
+               if (giant) {
+                  surface = level().getHeight(heightmap, sampleX, sampleZ);
+               } else {
+                  // Original hunchback rule: scan down from the Storm, so roofs above are ignored.
+                  BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(sampleX, (int) Math.floor(yToStart), sampleZ);
+                  while (cursor.getY() > level().getMinBuildHeight() && level().getBlockState(cursor).isAir()) {
+                     cursor.move(0, -1, 0);
+                  }
+                  surface = cursor.getY();
+               }
+               surface = (int) Math.min(surface, yToStart);
+               highest = Math.max(highest, surface);
+            }
+         }
+
+         if (Double.isInfinite(highest)) highest = getBlockY();
+         cachedFlightHeight = highest + flightHeight;
+         nextFlightHeightCheck = tickCount + 20;
+      }
+
+      double desiredY = cachedFlightHeight;
+      if (getY() < desiredY || (!isPowered() && getY() < desiredY + 5.0)) {
+         velocity = new Vec3(velocity.x, (desiredY - getY()) * ascendSpeed, velocity.z);
+      }
+
+      LivingEntity mainTarget = getHeadTarget(0);
+      if (!giant) {
+         // Original: chase the main target beyond 20 blocks, otherwise drift to the distant target.
+         if (mainTarget != null) {
+            Vec3 toTarget = new Vec3(mainTarget.getX() - getX(), 0.0, mainTarget.getZ() - getZ());
+            if (toTarget.horizontalDistance() > 20.0) {
+               Vec3 direction = toTarget.normalize();
+               velocity = velocity.add(direction.x * 0.3 - velocity.x * 0.6, 0.0, direction.z * 0.3 - velocity.z * 0.6);
+            }
+         } else {
+            Vec3 distant = isNearbyTickingFormidibomb() ? null : getUltimateTargetPos();
+            if (distant != null) {
+               Vec3 toTarget = new Vec3(distant.x - getX(), 0.0, distant.z - getZ());
+               if (toTarget.lengthSqr() > 12000.0) {
+                  Vec3 direction = toTarget.normalize();
+                  // 0.02 is the original normalFlyingSpeed config default.
+                  velocity = velocity.add(direction.x * 0.02 - velocity.x * 0.6, 0.0, direction.z * 0.02 - velocity.z * 0.6);
+               }
+            }
+         }
+      } else {
+         Vec3 ultimateTarget = getUltimateTargetPos();
+         if (ultimateTarget != null) {
+            Vec3 toTarget = new Vec3(ultimateTarget.x - getX(), 0.0, ultimateTarget.z - getZ());
+            if (toTarget.lengthSqr() > 6000.0) {
+               Vec3 direction = toTarget.normalize();
+               double targetDistance = position().distanceTo(ultimateTarget);
+               // Original chasingFlyingSpeed 0.4 while chasing a target that settled down.
+               double speed = ultimateTargetManager.isTargetStationary() ? Math.min(0.4, targetDistance * 0.001) : targetDistance > 205.0 ? 0.05 : 0.02;
+               velocity = velocity.add(
+                  direction.x * speed - velocity.x * 0.6,
+                  0.0,
+                  direction.z * speed - velocity.z * 0.6
+               );
+            }
+         }
+      }
+
+      if (velocity.horizontalDistanceSqr() > 0.05) {
+         float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * (180.0 / Math.PI)) - 90.0F;
+         setYRot(yaw);
+         setYBodyRot(yaw);
+      } else if (giant) {
+         // Original body controller: turn toward the ultimate target at the rotationSpeed setting.
+         Vec3 face = isNearbyTickingFormidibomb() ? formidibomb.position() : getUltimateTargetPos();
+         if (face != null) {
+            float wanted = (float) (Mth.atan2(face.z - getZ(), face.x - getX()) * (180.0 / Math.PI)) - 90.0F;
+            float yaw = Mth.approachDegrees(getYRot(), wanted,
+               isNearbyTickingFormidibomb() ? 0.1F
+                  : nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.ROTATION_SPEED.get().floatValue());
+            setYRot(yaw);
+            setYBodyRot(yaw);
+         }
+      }
+      setDeltaMovement(velocity);
+   }
+
+   private void addConsumed(int amount) {
+      entityData.set(CONSUMED, getConsumedEntities() + amount);
+   }
+
+   /** Testing aid: a creative player with the Command Block Book can push the storm one phase forward. */
+   @Override
+   public void remove(Entity.RemovalReason reason) {
+      // Do not release clusters when their owner is merely being saved for a chunk unload.
+      if (!level().isClientSide && reason != Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+         AABB searchBounds = getBoundingBox().inflate(256.0);
+         for (BlockClusterEntity cluster : level().getEntitiesOfClass(BlockClusterEntity.class, searchBounds)) {
+            if (cluster.isOwnedBy(getUUID())) {
+               cluster.releaseFromStorm();
+            }
+         }
+      }
+      if (reason == Entity.RemovalReason.KILLED || reason == Entity.RemovalReason.DISCARDED) discardSegments();
+      super.remove(reason);
+   }
+
+   @Override
+   protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+      ItemStack stack = player.getItemInHand(hand);
+      if (stack.is(WitherStormModItems.COMMAND_BLOCK_BOOK.get()) && player.getAbilities().instabuild) {
+         if (!level().isClientSide && evolve()) {
+            player.displayClientMessage(Component.literal("Wither Storm phase " + getPhase()), true);
+         }
+         return InteractionResult.sidedSuccess(level().isClientSide);
+      }
+      return super.mobInteract(player, hand);
+   }
+
+   @Override
+   public void addAdditionalSaveData(CompoundTag tag) {
+      tag.putInt("PlayDeadState", getPlayDeadState().ordinal());
+      tag.putInt("PlayDeadStateTicks", stateTicks);
+      net.minecraft.nbt.ListTag pets = new net.minecraft.nbt.ListTag();
+      pets.addAll(consumedPets.values());
+      tag.put("ConsumedPets", pets);
+      tag.putBoolean("RecentlyRevived", recentlyRevived);
+      tag.putInt("RevivalTicks", revivalTicks);
+      if (podiumPos != null) tag.putLong("PodiumPos", podiumPos.asLong());
+      tag.putLongArray("PodiumBlocks", podiumBlocks);
+      if (commandBlockId != null) tag.putUUID("CommandBlock", commandBlockId);
+      for (int i = 0; i < 2; i++) if (segmentIds[i] != null) tag.putUUID("Segment" + i, segmentIds[i]);
+      tag.putInt("SymbiontCooldown", symbiontCooldown);
+      super.addAdditionalSaveData(tag);
+      tag.putInt("Phase", getPhase());
+      tag.putInt("ConsumedEntities", getConsumedEntities());
+      ultimateTargetManager.save(tag);
+      for (int head = 0; head < 3; head++) {
+         tag.putInt("HeadInjury" + head, entityData.get(headInjuryAccessor(head)));
+         tag.putInt("HeadHits" + head, headHits[head]);
+         tag.putInt("HeadRequiredHits" + head, requiredHeadHits[head]);
+         tag.putInt("HeadInjuryCooldown" + head, headInjuryCooldown[head]);
+         tag.putFloat("HeadYaw" + head, entityData.get(headYawAccessor(head)));
+         tag.putFloat("HeadPitch" + head, entityData.get(headPitchAccessor(head)));
+         tag.putFloat("HeadMouth" + head, entityData.get(headMouthAccessor(head)));
+      }
+   }
+
+   @Override
+   public void readAdditionalSaveData(CompoundTag tag) {
+      entityData.set(PLAY_DEAD, tag.getInt("PlayDeadState"));
+      stateTicks = tag.getInt("PlayDeadStateTicks");
+      consumedPets.clear();
+      for (var entry : tag.getList("ConsumedPets", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+         CompoundTag pet = (CompoundTag) entry;
+         if (pet.hasUUID("UUID")) consumedPets.put(pet.getUUID("UUID"), pet);
+      }
+      recentlyRevived = tag.getBoolean("RecentlyRevived");
+      revivalTicks = tag.getInt("RevivalTicks");
+      podiumPos = tag.contains("PodiumPos") ? BlockPos.of(tag.getLong("PodiumPos")) : null;
+      podiumBlocks = tag.getLongArray("PodiumBlocks");
+      commandBlockId = tag.hasUUID("CommandBlock") ? tag.getUUID("CommandBlock") : null;
+      for (int i = 0; i < 2; i++) segmentIds[i] = tag.hasUUID("Segment" + i) ? tag.getUUID("Segment" + i) : null;
+      symbiontCooldown = tag.getInt("SymbiontCooldown");
+      // Set the phase-dependent maximum before vanilla reads the saved health value.
+      if (tag.contains("Phase")) {
+         int savedPhase = Mth.clamp(tag.getInt("Phase"), 0, MAX_PHASE);
+         entityData.set(PHASE, savedPhase);
+         AttributeInstance maxHealth = getAttribute(Attributes.MAX_HEALTH);
+         if (maxHealth != null) {
+            maxHealth.setBaseValue(savedPhase >= 4 ? 1024.0 : 400.0);
+         }
+      }
+      super.readAdditionalSaveData(tag);
+      ultimateTargetManager.read(tag);
+      if (tag.contains("ConsumedEntities")) {
+         entityData.set(CONSUMED, Math.max(0, tag.getInt("ConsumedEntities")));
+      }
+      for (int head = 0; head < 3; head++) {
+         entityData.set(headInjuryAccessor(head), Math.max(0, tag.getInt("HeadInjury" + head)));
+         headHits[head] = Mth.clamp(tag.getInt("HeadHits" + head), 0, 5);
+         requiredHeadHits[head] = Mth.clamp(tag.getInt("HeadRequiredHits" + head),
+            getPhase() >= 4 ? 3 : 1, getPhase() >= 4 ? 5 : 2);
+         headInjuryCooldown[head] = Math.max(0, tag.getInt("HeadInjuryCooldown" + head));
+         entityData.set(headYawAccessor(head), tag.getFloat("HeadYaw" + head));
+         entityData.set(headPitchAccessor(head), tag.getFloat("HeadPitch" + head));
+         entityData.set(headMouthAccessor(head), tag.getFloat("HeadMouth" + head));
+      }
+      stormBossEvent.setName(getDisplayName());
+      refreshDimensions();
+      updateHeadParts();
+   }
+}

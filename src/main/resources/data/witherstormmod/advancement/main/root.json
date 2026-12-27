@@ -1,0 +1,24 @@
+{
+  "display": {
+    "icon": { "id": "witherstormmod:withered_nether_star" },
+    "title": { "translate": "advancements.witherstormmod.main.root.title" },
+    "description": { "translate": "advancements.witherstormmod.main.root.description" },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "witherstormmod:textures/block/tainted_flesh_block.png"
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:summoned_entity",
+      "conditions": {
+        "entity": [{
+          "condition": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": { "type": "witherstormmod:wither_storm" }
+        }]
+      }
+    }
+  }
+}
