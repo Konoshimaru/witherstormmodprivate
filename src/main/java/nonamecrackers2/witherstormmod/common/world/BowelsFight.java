@@ -30,6 +30,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -193,6 +194,8 @@ public final class BowelsFight {
 
    /** Finds this Storm's copy of the bowels structure. */
    private static StructureStart findStart(ServerLevel bowels, UUID storm) {
+      // Avoid scanning/generating thousands of chunks when this world disabled structures.
+      if (!bowels.getServer().getWorldData().worldGenOptions().generateStructures()) return null;
       var holder = bowels.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(STRUCTURE).orElse(null);
       if (holder == null) return null;
       RandomSpreadStructurePlacement placement = null;
@@ -247,6 +250,8 @@ public final class BowelsFight {
                   bowels.getSeed(),
                   sectionX + placement.spacing() * x,
                   sectionZ + placement.spacing() * z);
+               if (bowels.structureManager().checkStructurePresence(at, holder.value(), placement, false)
+                     == StructureCheckResult.START_NOT_PRESENT) continue;
                ChunkAccess chunk = bowels.getChunk(at.x, at.z, ChunkStatus.STRUCTURE_STARTS);
                StructureStart start = bowels.structureManager().getStartForStructure(
                   SectionPos.bottomOf(chunk), holder.value(), chunk);
