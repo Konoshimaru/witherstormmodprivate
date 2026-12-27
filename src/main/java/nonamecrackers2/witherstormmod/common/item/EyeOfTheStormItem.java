@@ -7,7 +7,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -17,7 +16,8 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
 /** The lower the wielder's health, the likelier a hit raises rings of tentacle spikes. */
 public class EyeOfTheStormItem extends SwordItem {
    public EyeOfTheStormItem(Properties properties) {
-      super(Tiers.NETHERITE, properties.attributes(SwordItem.createAttributes(Tiers.NETHERITE, 3, -2.4F)));
+      super(CommandToolTier.EYE_OF_THE_STORM, CommandToolTier.properties(properties)
+         .attributes(SwordItem.createAttributes(CommandToolTier.EYE_OF_THE_STORM, 3, -2.4F)));
    }
 
    @Override

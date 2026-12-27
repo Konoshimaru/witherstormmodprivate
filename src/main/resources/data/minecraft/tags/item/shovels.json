@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "witherstormmod:command_block_shovel",
+    "witherstormmod:wooden_command_block_shovel",
+    "witherstormmod:stone_command_block_shovel",
+    "witherstormmod:iron_command_block_shovel",
+    "witherstormmod:gold_command_block_shovel"
+  ]
+}

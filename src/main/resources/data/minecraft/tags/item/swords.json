@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "witherstormmod:command_block_sword",
+    "witherstormmod:wooden_command_block_sword",
+    "witherstormmod:stone_command_block_sword",
+    "witherstormmod:iron_command_block_sword",
+    "witherstormmod:gold_command_block_sword",
+    "witherstormmod:formidi_blade",
+    "witherstormmod:eye_of_the_storm"
+  ]
+}

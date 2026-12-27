@@ -153,33 +153,84 @@ public class WitherStormModItems {
       ITEMS.register("amulet", () -> new nonamecrackers2.witherstormmod.common.item.AmuletItem(
          new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
    public static final DeferredItem<Item> EYE_OF_THE_STORM = ITEMS.register("eye_of_the_storm", () -> new nonamecrackers2.witherstormmod.common.item.EyeOfTheStormItem(new Item.Properties().rarity(Rarity.EPIC)));
-   public static final DeferredItem<Item> FORMIDI_BLADE = ITEMS.registerSimpleItem("formidi_blade", new Item.Properties().rarity(Rarity.EPIC));
+   public static final DeferredItem<Item> FORMIDI_BLADE = ITEMS.register("formidi_blade",
+      () -> new nonamecrackers2.witherstormmod.common.item.FormidiBladeItem(new Item.Properties().rarity(Rarity.EPIC)));
    public static final DeferredItem<SpyglassItem> PHASOMETER = ITEMS.register("phasometer", () -> new nonamecrackers2.witherstormmod.common.item.PhasometerItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
-   public static final DeferredItem<Item> COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> COMMAND_BLOCK_SHOVEL = ITEMS.registerSimpleItem("command_block_shovel", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> COMMAND_BLOCK_HOE = ITEMS.registerSimpleItem("command_block_hoe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("wooden_command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("wooden_command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("wooden_command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_SHOVEL = ITEMS.registerSimpleItem("wooden_command_block_shovel", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_HOE = ITEMS.registerSimpleItem("wooden_command_block_hoe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> STONE_COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("stone_command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> STONE_COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("stone_command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> STONE_COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("stone_command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> STONE_COMMAND_BLOCK_SHOVEL = ITEMS.registerSimpleItem("stone_command_block_shovel", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> STONE_COMMAND_BLOCK_HOE = ITEMS.registerSimpleItem("stone_command_block_hoe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> IRON_COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("iron_command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> IRON_COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("iron_command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> IRON_COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("iron_command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> IRON_COMMAND_BLOCK_SHOVEL = ITEMS.registerSimpleItem("iron_command_block_shovel", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> IRON_COMMAND_BLOCK_HOE = ITEMS.registerSimpleItem("iron_command_block_hoe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_SWORD = ITEMS.registerSimpleItem("gold_command_block_sword", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_PICKAXE = ITEMS.registerSimpleItem("gold_command_block_pickaxe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_AXE = ITEMS.registerSimpleItem("gold_command_block_axe", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_SHOVEL = ITEMS.registerSimpleItem("gold_command_block_shovel", new Item.Properties().rarity(Rarity.UNCOMMON));
-   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_HOE = ITEMS.registerSimpleItem("gold_command_block_hoe", new Item.Properties().rarity(Rarity.UNCOMMON));
+   public static final DeferredItem<Item> COMMAND_BLOCK_SWORD = ITEMS.register("command_block_sword", () -> new net.minecraft.world.item.SwordItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.COMMAND_BLOCK,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.SwordItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.COMMAND_BLOCK, 3, -2.4F))));
+   public static final DeferredItem<Item> COMMAND_BLOCK_PICKAXE = ITEMS.register("command_block_pickaxe", () -> new net.minecraft.world.item.PickaxeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.COMMAND_BLOCK,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.COMMAND_BLOCK, 1.0F, -2.8F))));
+   public static final DeferredItem<Item> COMMAND_BLOCK_AXE = ITEMS.register("command_block_axe", () -> new net.minecraft.world.item.AxeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.COMMAND_BLOCK,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.COMMAND_BLOCK, 5.0F, -3.0F))));
+   public static final DeferredItem<Item> COMMAND_BLOCK_SHOVEL = ITEMS.register("command_block_shovel", () -> new net.minecraft.world.item.ShovelItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.COMMAND_BLOCK,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.COMMAND_BLOCK, 1.5F, -3.4F))));
+   public static final DeferredItem<Item> COMMAND_BLOCK_HOE = ITEMS.register("command_block_hoe", () -> new net.minecraft.world.item.HoeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.COMMAND_BLOCK,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.COMMAND_BLOCK, -4.0F, 0.0F))));
+   public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_SWORD = ITEMS.register("wooden_command_block_sword", () -> new net.minecraft.world.item.SwordItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.WOOD_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.SwordItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.WOOD_CMD, 3, -2.4F))));
+   public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_PICKAXE = ITEMS.register("wooden_command_block_pickaxe", () -> new net.minecraft.world.item.PickaxeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.WOOD_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.WOOD_CMD, 1.0F, -2.8F))));
+   public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_AXE = ITEMS.register("wooden_command_block_axe", () -> new net.minecraft.world.item.AxeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.WOOD_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.WOOD_CMD, 6.0F, -3.2F))));
+   public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_SHOVEL = ITEMS.register("wooden_command_block_shovel", () -> new net.minecraft.world.item.ShovelItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.WOOD_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.WOOD_CMD, 1.5F, -3.0F))));
+   public static final DeferredItem<Item> WOOD_COMMAND_BLOCK_HOE = ITEMS.register("wooden_command_block_hoe", () -> new net.minecraft.world.item.HoeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.WOOD_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.WOOD_CMD, -4.0F, 3.0F))));
+   public static final DeferredItem<Item> STONE_COMMAND_BLOCK_SWORD = ITEMS.register("stone_command_block_sword", () -> new net.minecraft.world.item.SwordItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.STONE_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.SwordItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.STONE_CMD, 3, -2.4F))));
+   public static final DeferredItem<Item> STONE_COMMAND_BLOCK_PICKAXE = ITEMS.register("stone_command_block_pickaxe", () -> new net.minecraft.world.item.PickaxeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.STONE_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.STONE_CMD, 1.0F, -2.8F))));
+   public static final DeferredItem<Item> STONE_COMMAND_BLOCK_AXE = ITEMS.register("stone_command_block_axe", () -> new net.minecraft.world.item.AxeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.STONE_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.STONE_CMD, 6.0F, -3.2F))));
+   public static final DeferredItem<Item> STONE_COMMAND_BLOCK_SHOVEL = ITEMS.register("stone_command_block_shovel", () -> new net.minecraft.world.item.ShovelItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.STONE_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.STONE_CMD, 1.5F, -2.0F))));
+   public static final DeferredItem<Item> STONE_COMMAND_BLOCK_HOE = ITEMS.register("stone_command_block_hoe", () -> new net.minecraft.world.item.HoeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.STONE_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.STONE_CMD, -3.0F, -3.0F))));
+   public static final DeferredItem<Item> IRON_COMMAND_BLOCK_SWORD = ITEMS.register("iron_command_block_sword", () -> new net.minecraft.world.item.SwordItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.IRON_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.SwordItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.IRON_CMD, 4, -2.8F))));
+   public static final DeferredItem<Item> IRON_COMMAND_BLOCK_PICKAXE = ITEMS.register("iron_command_block_pickaxe", () -> new net.minecraft.world.item.PickaxeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.IRON_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.IRON_CMD, 3.0F, -3.2F))));
+   public static final DeferredItem<Item> IRON_COMMAND_BLOCK_AXE = ITEMS.register("iron_command_block_axe", () -> new net.minecraft.world.item.AxeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.IRON_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.IRON_CMD, 6.0F, -3.1F))));
+   public static final DeferredItem<Item> IRON_COMMAND_BLOCK_SHOVEL = ITEMS.register("iron_command_block_shovel", () -> new net.minecraft.world.item.ShovelItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.IRON_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.IRON_CMD, 2.5F, -3.0F))));
+   public static final DeferredItem<Item> IRON_COMMAND_BLOCK_HOE = ITEMS.register("iron_command_block_hoe", () -> new net.minecraft.world.item.HoeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.IRON_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.IRON_CMD, 9.0F, -3.5F))));
+   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_SWORD = ITEMS.register("gold_command_block_sword", () -> new net.minecraft.world.item.SwordItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.GOLD_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.SwordItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.GOLD_CMD, -1, -1.2F))));
+   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_PICKAXE = ITEMS.register("gold_command_block_pickaxe", () -> new net.minecraft.world.item.PickaxeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.GOLD_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.GOLD_CMD, 1.0F, -2.8F))));
+   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_AXE = ITEMS.register("gold_command_block_axe", () -> new net.minecraft.world.item.AxeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.GOLD_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.GOLD_CMD, 6.0F, -3.0F))));
+   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_SHOVEL = ITEMS.register("gold_command_block_shovel", () -> new net.minecraft.world.item.ShovelItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.GOLD_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.GOLD_CMD, 1.5F, -3.0F))));
+   public static final DeferredItem<Item> GOLD_COMMAND_BLOCK_HOE = ITEMS.register("gold_command_block_hoe", () -> new net.minecraft.world.item.HoeItem(nonamecrackers2.witherstormmod.common.item.CommandToolTier.GOLD_CMD,
+      nonamecrackers2.witherstormmod.common.item.CommandToolTier.properties(new Item.Properties().fireResistant().rarity(Rarity.EPIC))
+         .attributes(net.minecraft.world.item.DiggerItem.createAttributes(nonamecrackers2.witherstormmod.common.item.CommandToolTier.GOLD_CMD, 0.0F, -3.0F))));
 
    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "witherstormmod");
    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
