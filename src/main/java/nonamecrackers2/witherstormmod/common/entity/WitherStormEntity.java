@@ -1040,6 +1040,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (state == PlayDead.NORMAL) return false;
 
       if (playDeadDisablesAi()) {
+         // The fall is a scripted play-dead transition, not lethal fall damage.
+         fallDistance = 0.0F;
          setDeltaMovement(getDeltaMovement().x * 0.9, onGround() ? 0.0 : Math.max(-0.8, getDeltaMovement().y - 0.04),
             getDeltaMovement().z * 0.9);
          boolean wasOnBack = isOnBack();
@@ -2015,8 +2017,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override
    public void aiStep() {
       super.aiStep();
-      if (level().isClientSide || !isAlive() || getInvulnerableTicks() > 0) return;
+      if (level().isClientSide || !isAlive()) return;
+      // The original PlayDeadManager keeps ticking during the invulnerability countdown.
+      // Process the Formidibomb fall first; only normal Storm AI is gated by invulnerability.
       if (tickPlayDead()) return;
+      if (getInvulnerableTicks() > 0) return;
       tickBowelsHole();
       if (!isSegment()) {
          tickSymbiontSummoning();
