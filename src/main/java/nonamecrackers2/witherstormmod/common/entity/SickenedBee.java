@@ -1,6 +1,5 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
-import net.minecraft.world.entity.MobType;
 import nonamecrackers2.witherstormmod.common.world.tainting.BlockTaintingReloadListener;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -11,8 +10,6 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.server.level.ServerLevel;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
-
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -38,13 +35,7 @@ public class SickenedBee extends Bee implements WitherSickened, Enemy {
    public SickenedBee(EntityType<? extends SickenedBee> type, Level level) {
       super(type, level);
    }
-
-   @Override
-   public MobType getMobType() {
-      return WitherStormModMobTypes.SICKENED;
-   }
-
-   public static AttributeSupplier.Builder createSickenedAttributes() {
+public static AttributeSupplier.Builder createSickenedAttributes() {
       return Monster.createMonsterAttributes()
          .add(Attributes.MOVEMENT_SPEED, 0.3)
          .add(Attributes.MAX_HEALTH, 15.0)

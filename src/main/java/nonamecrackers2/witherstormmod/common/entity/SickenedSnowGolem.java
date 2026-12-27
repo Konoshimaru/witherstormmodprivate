@@ -1,7 +1,6 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
-import net.minecraft.world.entity.MobType;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
 import net.neoforged.neoforge.common.IShearable;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -9,8 +8,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
 import java.util.List;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
-
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -32,13 +29,7 @@ public class SickenedSnowGolem extends SnowGolem implements WitherSickened, Enem
    public SickenedSnowGolem(EntityType<? extends SickenedSnowGolem> type, Level level) {
       super(type, level);
    }
-
-   @Override
-   public MobType getMobType() {
-      return WitherStormModMobTypes.SICKENED;
-   }
-
-   public static AttributeSupplier.Builder createSickenedAttributes() {
+public static AttributeSupplier.Builder createSickenedAttributes() {
       return Monster.createMonsterAttributes()
          .add(Attributes.MAX_HEALTH, 8.0)
          .add(Attributes.MOVEMENT_SPEED, 0.24);
@@ -78,7 +69,7 @@ public class SickenedSnowGolem extends SnowGolem implements WitherSickened, Enem
       this.level().playSound(null, this, SoundEvents.SNOW_GOLEM_SHEAR, source, 1.0F, 1.0F);
       if (!this.level().isClientSide) {
          this.setPumpkin(false);
-         this.spawnAtLocation(new ItemStack(WitherStormModItems.TAINTED_CARVED_PUMPKIN.get()), 1.7F);
+         this.spawnAtLocation(new ItemStack(WitherStormModBlocks.TAINTED_CARVED_PUMPKIN.get()), 1.7F);
       }
    }
 
