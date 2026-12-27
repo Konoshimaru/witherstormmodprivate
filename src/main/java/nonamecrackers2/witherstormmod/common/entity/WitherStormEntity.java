@@ -1871,9 +1871,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override public float getHeadYRotO(int head) { return head == 0 ? yHeadRotO : headYRotO[head]; }
    @Override public float getHeadXRot(int head) { return entityData.get(headPitchAccessor(head)); }
    @Override public float getHeadXRotO(int head) { return headXRotO[head]; }
-   // Minecraft 1.21.1 has no separate xBodyRot fields; the entity pitch is the body pitch.
-   @Override public float getXBodyRot() { return entityData.get(BODY_PITCH); }
-   @Override public float getXBodyRotO() { return xBodyRotO; }
    @Override public boolean areOtherHeadsDisabled() { return getPhase() == 6 && getConsumedEntities() <= getSubPhaseRequirement(6); }
 
    public static int getSubPhaseRequirement(int phase) {
@@ -2263,8 +2260,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       net.minecraft.nbt.ListTag pets = new net.minecraft.nbt.ListTag();
       pets.addAll(consumedPets.values());
       tag.put("ConsumedPets", pets);
-      tag.putBoolean("RecentlyRevived", playDeadManager.hasRecentlyBeenRevived());
-      tag.putInt("RevivalTicks", playDeadManager.getTicksSinceRevival());
       for (int i = 0; i < 2; i++) if (segmentIds[i] != null) tag.putUUID("Segment" + i, segmentIds[i]);
       tag.putInt("SymbiontCooldown", symbiontSummoning.getSummoningDelay());
       super.addAdditionalSaveData(tag);
@@ -2284,14 +2279,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    @Override
    public void readAdditionalSaveData(CompoundTag tag) {
-      playDeadManager.getTicks() = tag.getInt("PlayDeadStateTicks");
       consumedPets.clear();
       for (var entry : tag.getList("ConsumedPets", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
          CompoundTag pet = (CompoundTag) entry;
          if (pet.hasUUID("UUID")) consumedPets.put(pet.getUUID("UUID"), pet);
       }
-      playDeadManager.hasRecentlyBeenRevived() = tag.getBoolean("RecentlyRevived");
-      playDeadManager.getTicksSinceRevival() = tag.getInt("RevivalTicks");
       for (int i = 0; i < 2; i++) segmentIds[i] = tag.hasUUID("Segment" + i) ? tag.getUUID("Segment" + i) : null;
       symbiontSummoning.setSummoningDelay(tag.getInt("SymbiontCooldown"));
       // Set the phase-dependent maximum before vanilla reads the saved health value.
