@@ -235,6 +235,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    /** The original Storm ignores knockback, so hits never shove it or spin it around. */
+   /** Matches the original's no-op Entity.push implementation. */
+   @Override
+   public void push(double x, double y, double z) {
+   }
+
    @Override
    public void knockback(double strength, double x, double z) {
    }
