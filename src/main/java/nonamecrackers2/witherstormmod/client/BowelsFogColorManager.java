@@ -22,8 +22,6 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
    private static final Logger LOGGER = LoggerFactory.getLogger(BowelsFogColorManager.class);
    private static final Gson GSON = new GsonBuilder().create();
 
-   public static final BowelsFogColorManager INSTANCE = new BowelsFogColorManager();
-
    public record StormColors(
          Vec3 daySky,
          Vec3 dayClouds,
@@ -56,6 +54,8 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
       new Vec3(133.0D / 255.0D, 69.0D / 255.0D, 62.0D / 255.0D);
    private static final StormColors DEFAULT_STORM_COLORS =
       new StormColors(DEFAULT_SKY, DEFAULT_CLOUDS, DEFAULT_FOG, null, null, null);
+
+   public static final BowelsFogColorManager INSTANCE = new BowelsFogColorManager();
 
    private volatile Optional<Vec3> bowelsFogColor = Optional.empty();
    private volatile Map<Integer, StormColors> stormColors = defaultStormColors();
