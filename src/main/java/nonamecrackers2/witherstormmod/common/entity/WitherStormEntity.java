@@ -990,7 +990,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if(level() instanceof net.minecraft.server.level.ServerLevel server)
          for(java.util.UUID id:segmentIds)
             if(id!=null&&server.getEntity(id) instanceof WitherStormSegmentEntity segment)
-               segment.setPlayDeadStateRaw(state,playDeadManager.getTicks());
+               ((WitherStormEntity)segment).setPlayDeadStateRaw(state,playDeadManager.getTicks());
    }
 
    public void splitIntoSegmentsForPlayDead() { splitIntoSegments(); }
