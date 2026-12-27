@@ -1,8 +1,5 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
-import net.minecraft.world.entity.MobType;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
-
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -21,13 +18,7 @@ public class SickenedCreeper extends Creeper implements WitherSickened {
       super(type, level);
       explosionRadius = 5;
    }
-
-   @Override
-   public MobType getMobType() {
-      return WitherStormModMobTypes.SICKENED;
-   }
-
-   public static AttributeSupplier.Builder createSickenedAttributes() {
+public static AttributeSupplier.Builder createSickenedAttributes() {
       return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.255).add(Attributes.MAX_HEALTH, 26.0).add(Attributes.FOLLOW_RANGE, 18.0);
    }
 
