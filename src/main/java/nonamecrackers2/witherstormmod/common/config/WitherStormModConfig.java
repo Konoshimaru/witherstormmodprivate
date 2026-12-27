@@ -55,7 +55,6 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue DISTRACTION_MIN_DISTANCE;
    public static final ModConfigSpec.IntValue DISTRACTION_WAIT_MINUTES;
    public static final ModConfigSpec.IntValue BOATING_SECONDS;
-   public static final ModConfigSpec.BooleanValue AMULET_OVERRIDE;
    public static final ModConfigSpec.BooleanValue FOLLOW_BIGGER_STORMS;
    public static final ModConfigSpec.BooleanValue IGNORE_HIDDEN_TARGET;
    public static final ModConfigSpec.BooleanValue PHASE_DISTANCE_MULTIPLIER;

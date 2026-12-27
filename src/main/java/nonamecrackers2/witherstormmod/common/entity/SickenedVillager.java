@@ -51,10 +51,6 @@ public static AttributeSupplier.Builder createSickenedAttributes() {
       return SoundEvents.ZOMBIE_VILLAGER_DEATH;
    }
 
-   @Override
-   protected SoundEvent getStepSound() {
-      return SoundEvents.ZOMBIE_VILLAGER_STEP;
-   }
 
    /** Sickened Villager inherits the original Sickened Zombie pitch range. */
    @Override

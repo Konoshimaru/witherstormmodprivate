@@ -86,7 +86,7 @@ public static AttributeSupplier.Builder createSickenedAttributes() {
       this.gameEvent(GameEvent.SHEAR, player);
       if (!level.isClientSide) {
          this.setPumpkin(false);
-         return List.of(new ItemStack(WitherStormModItems.TAINTED_CARVED_PUMPKIN.get()));
+         return List.of(new ItemStack(WitherStormModBlocks.TAINTED_CARVED_PUMPKIN.get()));
       }
       return List.of();
    }
