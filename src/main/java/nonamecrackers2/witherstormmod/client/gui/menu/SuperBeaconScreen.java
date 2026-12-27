@@ -201,7 +201,9 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
                && relativeY >= EFFECT_LIST_Y) {
             int index = (int) ((relativeY - EFFECT_LIST_Y) / EFFECT_ROW_HEIGHT);
             if (index >= 0 && index < this.menu.getValidEffects().size()) {
-               this.sendMenuButton(2 + index);
+               if (this.menu.getEffectSetCooldown() <= 0) {
+                  this.sendMenuButton(2 + index);
+               }
                return true;
             }
          }

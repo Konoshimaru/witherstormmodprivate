@@ -35,6 +35,7 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
    protected boolean showWorkingArea;
    protected Holder<MobEffect> effect;
    protected int poweringUpAnimation;
+   protected int effectSetCooldown;
    protected int activationTime;
    protected int beamHeight;
    protected float activateAnim;
@@ -81,6 +82,9 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
             && this.level instanceof ServerLevel serverLevel) {
          // The original beacon refreshes its 205-tick effect every tick.
          this.applyEffect(serverLevel);
+      }
+      if (this.level != null && !this.level.isClientSide && this.effectSetCooldown > 0) {
+         this.effectSetCooldown--;
       }
 
       if (this.level instanceof ServerLevel serverLevel && this.ticks % 10 == 0) {
@@ -187,6 +191,15 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
       }
    }
 
+   public int getEffectSetCooldown() {
+      return this.effectSetCooldown;
+   }
+
+   public void setEffectSetCooldown(int ticks) {
+      this.effectSetCooldown = Math.max(0, ticks);
+      this.markUpdated();
+   }
+
    public Holder<MobEffect> getEffect() {
       return this.effect;
    }
@@ -245,6 +258,7 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
       tag.putBoolean("BeaconActive", this.isActive);
       tag.putBoolean("ShowWorkingArea", this.showWorkingArea);
       tag.putInt("PoweringUpTicks", this.poweringUpAnimation);
+      tag.putInt("EffectSetCooldown", this.effectSetCooldown);
       tag.putInt("ActivationTime", this.activationTime);
       tag.putInt("BeamHeight", this.beamHeight);
       tag.putFloat("ActivationAnim", this.activateAnim);
@@ -264,6 +278,7 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
       this.isActive = tag.getBoolean("BeaconActive");
       this.showWorkingArea = tag.getBoolean("ShowWorkingArea");
       this.poweringUpAnimation = tag.getInt("PoweringUpTicks");
+      this.effectSetCooldown = Math.max(0, tag.getInt("EffectSetCooldown"));
       this.activationTime = tag.getInt("ActivationTime");
       this.beamHeight = tag.getInt("BeamHeight");
       this.activateAnim = tag.getFloat("ActivationAnim");

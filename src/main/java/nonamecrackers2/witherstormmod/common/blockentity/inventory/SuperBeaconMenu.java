@@ -23,7 +23,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModMenuTypes;
  * are validated and applied by the server.
  */
 public class SuperBeaconMenu extends AbstractContainerMenu {
-   private static final int DATA_COUNT = 8;
+   private static final int DATA_COUNT = 9;
    private static final int EFFECT_BUTTON_START = 2;
    private static final int CLEAR_EFFECT_BUTTON = 30;
    private static final int TOGGLE_WORKING_AREA_BUTTON = 31;
@@ -75,6 +75,7 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
                case 5 -> beacon.getPoweringUpTicks();
                case 6 -> beacon.showWorkingArea() ? 1 : 0;
                case 7 -> beacon instanceof SuperSupportBeaconBlockEntity ? 1 : 0;
+               case 8 -> beacon.getEffectSetCooldown();
                default -> 0;
             };
          }
@@ -115,8 +116,10 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
 
       int effectIndex = buttonId - EFFECT_BUTTON_START;
       List<Holder<MobEffect>> effects = this.beacon.getValidEffects();
-      if (effectIndex >= 0 && effectIndex < effects.size()) {
+      if (effectIndex >= 0 && effectIndex < effects.size()
+            && this.beacon.getEffectSetCooldown() <= 0) {
          this.beacon.setEffect(effects.get(effectIndex));
+         this.beacon.setEffectSetCooldown(200);
          return true;
       }
       return false;
@@ -182,6 +185,10 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
 
    public int getEffectCount() {
       return this.data.get(4);
+   }
+
+   public int getEffectSetCooldown() {
+      return this.data.get(8);
    }
 
    public int getSupportColorId() {
