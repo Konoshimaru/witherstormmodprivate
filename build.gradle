@@ -27,7 +27,10 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    maven {
+        name = 'nonamecrackers2Maven'
+        url = 'https://maven.nonamecrackers2.dev/releases'
+    }
 }
 
 base {
@@ -118,7 +121,7 @@ configurations {
 dependencies {
     // Cracker's Lib: compile-time/runtime dependency plus NeoForge Jar-in-Jar packaging.
     implementation "nonamecrackers2:crackerslib-neoforge:${crackerslib_version}"
-    jarJar("nonamecrackers2:crackerslib-neoforge:${crackerslib_version}") {
+    jarJar("nonamecrackers2:crackerslib-neoforge:${crackerslib_version}:all") {
         jarJar.ranged(it, "[${crackerslib_version},)")
     }
 
