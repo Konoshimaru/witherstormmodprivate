@@ -44,7 +44,7 @@ public final class SymbiontSummoningManager {
 
    public int getSummoningDelay() { return delay; }
    public void setSummoningDelay(int value) { delay = value; }
-+   public void tick() {
+   public void tick() {
       if (delay > 0) delay--;
       if (!(storm.level() instanceof ServerLevel level) || !WitherStormModConfig.CAN_SUMMON_SYMBIONT.get()) return;
       if (storm.tickCount % (WitherStormModConfig.SYMBIONT_CHECK_SECONDS.get() * 20) != 0 || !canSummon(level)) return;
