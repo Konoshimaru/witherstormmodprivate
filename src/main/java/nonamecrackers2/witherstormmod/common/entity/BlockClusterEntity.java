@@ -31,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
 import nonamecrackers2.witherstormmod.common.blockentity.WitheredPhlegmBlockEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
 
 /**
  * A chunk of terrain torn out of the world and carried towards the storm. Blocks are stored relative to
@@ -487,13 +488,45 @@ public class BlockClusterEntity extends Entity {
 
    /** Junk shed by a falling Storm; it tumbles down and vanishes. */
    public void makeDebris(net.minecraft.util.RandomSource random) {
-      net.minecraft.world.level.block.Block[] junk = {net.minecraft.world.level.block.Blocks.DIRT,
-         net.minecraft.world.level.block.Blocks.COBBLESTONE, net.minecraft.world.level.block.Blocks.STONE,
-         net.minecraft.world.level.block.Blocks.OAK_PLANKS, net.minecraft.world.level.block.Blocks.OBSIDIAN};
+      // The original death-cluster JUNK table is weighted toward tainted terrain, not vanilla stone.
+      net.minecraft.world.level.block.Block[] junk = {
+         WitherStormModBlocks.TAINTED_FLESH_BLOCK.get(), WitherStormModBlocks.TAINTED_FLESH_BLOCK.get(),
+         WitherStormModBlocks.TAINTED_FLESH_BLOCK.get(), WitherStormModBlocks.TAINTED_FLESH_BLOCK.get(),
+         WitherStormModBlocks.TAINTED_FLESH_BLOCK.get(), WitherStormModBlocks.TAINTED_FLESH_BLOCK.get(),
+         WitherStormModBlocks.TAINTED_FLESH_BLOCK.get(), WitherStormModBlocks.TAINTED_FLESH_BLOCK.get(),
+         WitherStormModBlocks.TAINTED_SAND.get(), WitherStormModBlocks.TAINTED_SAND.get(),
+         WitherStormModBlocks.TAINTED_SAND.get(), WitherStormModBlocks.TAINTED_SAND.get(),
+         WitherStormModBlocks.TAINTED_SAND.get(),
+         WitherStormModBlocks.TAINTED_SANDSTONE.get(), WitherStormModBlocks.TAINTED_SANDSTONE.get(),
+         WitherStormModBlocks.TAINTED_SANDSTONE.get(),
+         WitherStormModBlocks.TAINTED_DIRT.get(), WitherStormModBlocks.TAINTED_DIRT.get(),
+         WitherStormModBlocks.TAINTED_DIRT.get(), WitherStormModBlocks.TAINTED_DIRT.get(),
+         WitherStormModBlocks.TAINTED_COBBLESTONE.get(), WitherStormModBlocks.TAINTED_COBBLESTONE.get(),
+         WitherStormModBlocks.TAINTED_COBBLESTONE.get(), WitherStormModBlocks.TAINTED_COBBLESTONE.get(),
+         WitherStormModBlocks.TAINTED_COBBLESTONE.get(), WitherStormModBlocks.TAINTED_COBBLESTONE.get(),
+         WitherStormModBlocks.TAINTED_STONE.get(), WitherStormModBlocks.TAINTED_STONE.get(),
+         WitherStormModBlocks.TAINTED_STONE.get(), WitherStormModBlocks.TAINTED_STONE.get(),
+         WitherStormModBlocks.TAINTED_STONE.get(), WitherStormModBlocks.TAINTED_STONE.get(),
+         WitherStormModBlocks.TAINTED_DUST_BLOCK.get(), WitherStormModBlocks.TAINTED_DUST_BLOCK.get(),
+         WitherStormModBlocks.TAINTED_GLASS.get(), WitherStormModBlocks.TAINTED_GLASS.get(),
+         WitherStormModBlocks.TAINTED_PUMPKIN.get(), WitherStormModBlocks.TAINTED_ZOMBIE_LYING.get(),
+         WitherStormModBlocks.TAINTED_BONE_PILE.get(),
+         WitherStormModBlocks.TAINTED_WOOD.get(), WitherStormModBlocks.TAINTED_WOOD.get(),
+         WitherStormModBlocks.TAINTED_WOOD.get(), WitherStormModBlocks.TAINTED_WOOD.get(),
+         WitherStormModBlocks.TAINTED_PLANKS.get(), WitherStormModBlocks.TAINTED_PLANKS.get(),
+         WitherStormModBlocks.TAINTED_PLANKS.get(), WitherStormModBlocks.TAINTED_PLANKS.get(),
+         WitherStormModBlocks.TAINTED_PLANKS.get(), WitherStormModBlocks.TAINTED_PLANKS.get(),
+         WitherStormModBlocks.TAINTED_LOG.get(), WitherStormModBlocks.TAINTED_LOG.get(),
+         WitherStormModBlocks.TAINTED_LOG.get(), WitherStormModBlocks.TAINTED_LOG.get(),
+         WitherStormModBlocks.TAINTED_LOG.get(), WitherStormModBlocks.TAINTED_LOG.get(),
+         WitherStormModBlocks.TAINTED_LEAVES.get(), WitherStormModBlocks.TAINTED_LEAVES.get(),
+         WitherStormModBlocks.TAINTED_LEAVES.get(), WitherStormModBlocks.TAINTED_LEAVES.get()
+      };
       Map<BlockPos, BlockState> states = new HashMap<>();
       for (BlockPos pos : BlockPos.betweenClosed(-1, -1, -1, 0, 0, 0)) {
          states.put(pos.immutable(), junk[random.nextInt(junk.length)].defaultBlockState());
       }
+      setClusterDiameter(3);
       setBlocks(states);
       debris = true;
       setRotationDelta(random.nextInt(90) * 0.15F, random.nextInt(90) * 0.15F);
