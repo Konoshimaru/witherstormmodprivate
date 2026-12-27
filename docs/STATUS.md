@@ -2,6 +2,19 @@
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
 
+## 2026-12-27 crash fix and Formidibomb audit
+
+- [~] **Withered Symbiont constructor crash:** fixed the null `bossFightGoals` list during `Mob` construction. Java invokes the overridden `registerGoals()` from the superclass constructor before subclass field initializers run; the list is now allocated at the start of `registerGoals()` rather than by a field initializer. Commit: `6bcb165`. Needs CI and in-game confirmation, especially Storm-triggered Symbiont summoning.
+- [~] **Formidibomb acquisition/response audit:** the port does have a server-side acquisition path: every 10 Storm ticks it searches a phase-dependent AABB for the nearest visible Formidibomb, then pulls it toward the main head when eligible. The explosion path searches nearby Storms and calls `canBeFormidibombed(true)`, which requires the Storm's cached Formidibomb reference; accepted hits call `onFormidibombed()` and enter `PlayDead.FALLING`. This is broadly the original flow (original `FindNearestFormidibombGoal` also caches a target and original `PlayDeadManager.explode()` enters FALLING), but the port is not yet verified 1:1. Notable timing difference: original target goal checks on its goal cadence; port only refreshes its cached target every 10 ticks and uses the Storm's generic line-of-sight check rather than the original main-head visibility check. A bomb that detonates before being acquired, or a scene with multiple bombs, needs testing. No Formidibomb behavior changes were made in this audit.
+
+Test checklist:
+- [ ] Spawn a Withered Symbiont through Storm summoning in phase 5+ and confirm no constructor crash.
+- [ ] Verify the Symbiont goals work after spawning and it transitions through its boss-fight stages.
+- [ ] Test a Formidibomb placed within view of a phase-5+ Storm: confirm acquisition, roar, levitation/pull toward the main head, and FALLING/play-dead after detonation.
+- [ ] Test a bomb that detonates shortly after appearing and multiple nearby bombs; verify which Storm is affected.
+- [ ] Verify phases below 5 and ineligible/dead/playing-dead Storms do not enter the Formidibomb fall state.
+
+
 ## 2026-12-27 continuation (claude-v4)
 
 Current code commit: `7315aae86a7f0194ebcec095c08b8c56968c04c8`. GitHub Actions build for this commit was still running when this note was prepared. No in-game validation is claimed.
