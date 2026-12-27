@@ -1,5 +1,6 @@
 package nonamecrackers2.witherstormmod.common.world;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -18,6 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -35,6 +37,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity;
@@ -54,13 +57,18 @@ public final class BowelsFight {
    private static final String RETURN_X_KEY = "WitherStormBowelsReturnX";
    private static final String RETURN_Y_KEY = "WitherStormBowelsReturnY";
    private static final String RETURN_Z_KEY = "WitherStormBowelsReturnZ";
+   private static final TicketType<ChunkPos> BOWELS_TICKET = TicketType.create(
+      "witherstormmod:bowels", Comparator.comparingLong(ChunkPos::toLong));
 
    private BowelsFight() {
    }
 
    private static final class Arenas extends SavedData {
       final Set<UUID> prepared = new HashSet<>();
+      final Set<UUID> completed = new HashSet<>();
       final Map<UUID, BlockPos> reservedCenters = new LinkedHashMap<>();
+      // Runtime-only mirror of tickets applied to the chunk source.
+      final Map<UUID, ChunkPos> forcedTickets = new LinkedHashMap<>();
       // The arena centre and the chunk containing its StructureStart are not
       // guaranteed to be the same chunk. Persist both so reloads resolve exactly.
       final Map<UUID, ChunkPos> reservedStartChunks = new LinkedHashMap<>();
@@ -74,6 +82,13 @@ public final class BowelsFight {
          for (Tag entry : tag.getList("Storms", Tag.TAG_STRING)) {
             try {
                data.prepared.add(UUID.fromString(entry.getAsString()));
+            } catch (IllegalArgumentException ignored) {
+               // Ignore malformed legacy entries without discarding valid arena data.
+            }
+         }
+         for (Tag entry : tag.getList("Completed", Tag.TAG_STRING)) {
+            try {
+               data.completed.add(UUID.fromString(entry.getAsString()));
             } catch (IllegalArgumentException ignored) {
                // Ignore malformed legacy entries without discarding valid arena data.
             }
@@ -95,6 +110,10 @@ public final class BowelsFight {
          ListTag preparedList = new ListTag();
          for (UUID id : prepared) preparedList.add(net.minecraft.nbt.StringTag.valueOf(id.toString()));
          tag.put("Storms", preparedList);
+
+         ListTag completedList = new ListTag();
+         for (UUID id : completed) completedList.add(net.minecraft.nbt.StringTag.valueOf(id.toString()));
+         tag.put("Completed", completedList);
 
          ListTag reservations = new ListTag();
          for (Map.Entry<UUID, BlockPos> reservation : reservedCenters.entrySet()) {
@@ -127,6 +146,48 @@ public final class BowelsFight {
          boolean changed = !normalized.equals(reservedCenters.put(storm, normalized));
          changed |= !startChunk.equals(reservedStartChunks.put(storm, startChunk));
          if (changed) setDirty();
+      }
+   }
+
+   /** Adds/removes the original radius-three arena ticket, including forced ticking. */
+   private static void forceChunks(ServerLevel level, UUID storm, BlockPos center, boolean force) {
+      Arenas arenas = Arenas.get(level);
+      ChunkPos chunk = new ChunkPos(center);
+      ChunkPos previous = arenas.forcedTickets.get(storm);
+      if (force) {
+         if (chunk.equals(previous)) return;
+         if (previous != null) {
+            level.getChunkSource().removeRegionTicket(BOWELS_TICKET, previous, 3, previous, true);
+         }
+         level.getChunkSource().addRegionTicket(BOWELS_TICKET, chunk, 3, chunk, true);
+         arenas.forcedTickets.put(storm, chunk);
+      } else if (previous != null) {
+         level.getChunkSource().removeRegionTicket(BOWELS_TICKET, previous, 3, previous, true);
+         arenas.forcedTickets.remove(storm);
+      }
+   }
+
+   /** Finds a loaded Storm in any server dimension, as the original manager did. */
+   private static WitherStormEntity findStorm(ServerLevel bowels, UUID id) {
+      for (ServerLevel level : bowels.getServer().getAllLevels()) {
+         Entity entity = level.getEntity(id);
+         if (entity instanceof WitherStormEntity storm) return storm;
+      }
+      return null;
+   }
+
+   /** Rebuilds the active arena tickets after startup and releases completed instances. */
+   private static void refreshArenaTickets(ServerLevel bowels) {
+      Arenas arenas = Arenas.get(bowels);
+      for (Map.Entry<UUID, BlockPos> entry : arenas.reservedCenters.entrySet()) {
+         UUID id = entry.getKey();
+         WitherStormEntity storm = findStorm(bowels, id);
+         if (storm != null && storm.isAlive() && !arenas.completed.contains(id)) {
+            forceChunks(bowels, id, entry.getValue(), true);
+         } else {
+            forceChunks(bowels, id, entry.getValue(), false);
+            if (arenas.completed.add(id)) arenas.setDirty();
+         }
       }
    }
 
@@ -321,6 +382,7 @@ public final class BowelsFight {
 
    private static void prepare(ServerLevel bowels, UUID storm, BlockPos center, Rotation rotation) {
       Arenas arenas = Arenas.get(bowels);
+      forceChunks(bowels, storm, center, true);
       if (arenas.prepared.contains(storm)) return;
       // Original Command Block position: 110 up, 3 back along the structure.
       BlockPos pos = center.above(110).offset(new BlockPos(-3, 0, 0).rotate(rotation));
@@ -413,6 +475,15 @@ public final class BowelsFight {
       }
       player.getPersistentData().putLong("WitherStormEscapeUntil", target.getGameTime() + 2400L);
       clearReturnData(player);
+   }
+
+   /** Keeps each live Storm's arena loaded and releases tickets for completed instances. */
+   @SubscribeEvent
+   public static void onBowelsLevelTick(LevelTickEvent.Post event) {
+      if (event.getLevel() instanceof ServerLevel level && level.dimension() == BOWELS
+            && level.getGameTime() % 20L == 0L) {
+         refreshArenaTickets(level);
+      }
    }
 
    /** Refreshes the exit fallback while inside; falling below Y 50 still exits. */
