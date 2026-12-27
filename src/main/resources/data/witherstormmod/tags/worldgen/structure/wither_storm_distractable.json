@@ -1,10 +1,4 @@
-
 {
   "replace": false,
-  "values": [
-    "#minecraft:village",
-    "minecraft:mansion",
-    "minecraft:pillager_outpost",
-    "minecraft:monument"
-  ]
+  "values": ["#minecraft:village", "minecraft:mansion", "minecraft:pillager_outpost", "minecraft:monument"]
 }

@@ -620,7 +620,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             updateHeadTargets();
          }
          if (tickCount % 100 == 0) {
-            LivingEntity hunted = ultimateTargetManager.getUltimateTarget();
+            LivingEntity hunted = ultimateTargetManager.isDistracted() ? null : ultimateTargetManager.getUltimateTarget();
             com.mojang.logging.LogUtils.getLogger().info("[StormDebug] phase={} invul={} heads={} / {} / {} hunted={} distance={}",
                getPhase(), getInvulnerableTicks(), getHeadTarget(0), getHeadTarget(1), getHeadTarget(2),
                hunted, hunted == null ? -1.0F : distanceTo(hunted));
@@ -2131,7 +2131,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                velocity = velocity.add(direction.x * 0.3 - velocity.x * 0.6, 0.0, direction.z * 0.3 - velocity.z * 0.6);
             }
          } else {
-            Vec3 distant = isNearbyTickingFormidibomb() ? null : getUltimateTargetPos();
+            Vec3 distant = isNearbyTickingFormidibomb() ? null : ultimateTargetManager.getTravelPos();
             if (distant != null) {
                Vec3 toTarget = new Vec3(distant.x - getX(), 0.0, distant.z - getZ());
                if (toTarget.lengthSqr() > 12000.0) {
@@ -2142,7 +2142,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             }
          }
       } else {
-         Vec3 ultimateTarget = getUltimateTargetPos();
+         Vec3 ultimateTarget = ultimateTargetManager.getTravelPos();
          if (ultimateTarget != null) {
             Vec3 toTarget = new Vec3(ultimateTarget.x - getX(), 0.0, ultimateTarget.z - getZ());
             if (toTarget.lengthSqr() > 6000.0) {
@@ -2165,7 +2165,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          setYBodyRot(yaw);
       } else if (giant) {
          // Original body controller: turn toward the ultimate target at the rotationSpeed setting.
-         Vec3 face = isNearbyTickingFormidibomb() ? formidibomb.position() : getUltimateTargetPos();
+         Vec3 face = isNearbyTickingFormidibomb() ? formidibomb.position() : ultimateTargetManager.getTravelPos();
          if (face != null) {
             float wanted = (float) (Mth.atan2(face.z - getZ(), face.x - getX()) * (180.0 / Math.PI)) - 90.0F;
             float yaw = Mth.approachDegrees(getYRot(), wanted,

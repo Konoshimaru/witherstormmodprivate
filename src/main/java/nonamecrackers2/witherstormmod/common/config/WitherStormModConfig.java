@@ -41,6 +41,32 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue REVIVAL_TIMER;
    public static final ModConfigSpec.IntValue REVIVAL_TIME_MINUTES;
    public static final ModConfigSpec.IntValue REVIVAL_PLAYER_PROTECTION;
+   public static final ModConfigSpec.IntValue TARGET_FARTHEST_MINUTES;
+   public static final ModConfigSpec.IntValue TARGET_RANDOMIZED_MINUTES;
+   public static final ModConfigSpec.IntValue TARGET_STROLL_RADIUS;
+   public static final ModConfigSpec.IntValue TARGET_CHUNK_RADIUS;
+   public static final ModConfigSpec.IntValue TARGET_STATIONARY_MINUTES;
+   public static final ModConfigSpec.IntValue TARGET_RUNAWAY_MINUTES;
+   public static final ModConfigSpec.IntValue TARGET_RUNAWAY_ATTEMPT_MINUTES;
+   public static final ModConfigSpec.IntValue TARGET_RUNAWAY_ATTEMPTS_REQUIRED;
+   public static final ModConfigSpec.IntValue TARGET_RUNAWAY_DIMINISH_MINUTES;
+   public static final ModConfigSpec.IntValue DISTRACTION_MINUTES;
+   public static final ModConfigSpec.IntValue DISTRACTION_MAX_DISTANCE;
+   public static final ModConfigSpec.IntValue DISTRACTION_MIN_DISTANCE;
+   public static final ModConfigSpec.IntValue DISTRACTION_WAIT_MINUTES;
+   public static final ModConfigSpec.IntValue BOATING_SECONDS;
+   public static final ModConfigSpec.BooleanValue AMULET_OVERRIDE;
+   public static final ModConfigSpec.BooleanValue FOLLOW_BIGGER_STORMS;
+   public static final ModConfigSpec.BooleanValue IGNORE_HIDDEN_TARGET;
+   public static final ModConfigSpec.BooleanValue PHASE_DISTANCE_MULTIPLIER;
+   public static final ModConfigSpec.BooleanValue TARGET_RUNAWAY_ATTEMPTS;
+   public static final ModConfigSpec.BooleanValue DISTRACTIONS;
+   public static final ModConfigSpec.BooleanValue RANDOM_DISTRACTIONS;
+   public static final ModConfigSpec.BooleanValue BOATING_DISTRACTIONS;
+   public static final ModConfigSpec.BooleanValue STROLL_WHEN_HIDDEN;
+   public static final ModConfigSpec.BooleanValue RANDOM_SPEED_UP;
+   public static final ModConfigSpec.EnumValue<nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.TargetingType> TARGETING_TYPE;
+   public static final ModConfigSpec.DoubleValue DISTANCE_MULTIPLIER;
    public static final ModConfigSpec SPEC;
 
    static {
@@ -142,6 +168,35 @@ public final class WitherStormModConfig {
       REVIVAL_TIME_MINUTES = BUILDER.comment("Minutes before it revives.").defineInRange("revivalTimeMinutes", 60, 1, 120);
       REVIVAL_PLAYER_PROTECTION = BUILDER.comment("Minutes after reviving during which players are ignored.")
          .defineInRange("revivalPlayerProtection", 3, 1, 40);
+      BUILDER.pop();
+
+      BUILDER.push("targeting");
+      TARGETING_TYPE = BUILDER.defineEnum("ultimateTargetingType", nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.TargetingType.NEAREST);
+      DISTANCE_MULTIPLIER = BUILDER.defineInRange("distanceMultiplier", 1.0, 0.1, 24.0);
+      TARGET_FARTHEST_MINUTES = BUILDER.defineInRange("farthestTargetingTime", 15, 1, 60);
+      TARGET_RANDOMIZED_MINUTES = BUILDER.defineInRange("randomizedTargetingTime", 15, 1, 60);
+      TARGET_STROLL_RADIUS = BUILDER.defineInRange("maxRandomStrollTargetingTypeRadius", 500, 200, 5000);
+      TARGET_CHUNK_RADIUS = BUILDER.defineInRange("targetStationaryChunkRadius", 8, 0, 16);
+      TARGET_STATIONARY_MINUTES = BUILDER.defineInRange("targetStationaryMinutes", 30, 1, 120);
+      TARGET_RUNAWAY_MINUTES = BUILDER.defineInRange("targetRunawayMinutes", 10, 1, 90);
+      TARGET_RUNAWAY_ATTEMPT_MINUTES = BUILDER.defineInRange("targetRunawayAttemptMinutes", 2, 1, 20);
+      TARGET_RUNAWAY_ATTEMPTS_REQUIRED = BUILDER.defineInRange("targetRunawayAttemptsRequired", 5, 1, 32);
+      TARGET_RUNAWAY_DIMINISH_MINUTES = BUILDER.defineInRange("minutesTillRunawayAttemptDiminish", 16, 1, 48);
+      DISTRACTION_MINUTES = BUILDER.defineInRange("distractionTimeMinutes", 25, 1, 60);
+      DISTRACTION_MAX_DISTANCE = BUILDER.defineInRange("maximumDistractionDistance", 1000, 100, 3000);
+      DISTRACTION_MIN_DISTANCE = BUILDER.defineInRange("minimumDistractionDistance", 50, 0, 500);
+      DISTRACTION_WAIT_MINUTES = BUILDER.defineInRange("distractionWaitTime", 2, 1, 20);
+      BOATING_SECONDS = BUILDER.defineInRange("boatingForTooLongSeconds", 60, 30, 300);
+      AMULET_OVERRIDE = BUILDER.define("amuletOverride", true);
+      FOLLOW_BIGGER_STORMS = BUILDER.define("witherStormsFollowBiggerStorms", true);
+      IGNORE_HIDDEN_TARGET = BUILDER.define("ignoreUltimateTargetIfHidden", true);
+      PHASE_DISTANCE_MULTIPLIER = BUILDER.define("usePhaseAsDistanceMultiplier", true);
+      TARGET_RUNAWAY_ATTEMPTS = BUILDER.define("targetRunawayAttempts", true);
+      DISTRACTIONS = BUILDER.define("targettingDistractionsEnabled", true);
+      RANDOM_DISTRACTIONS = BUILDER.define("randomDistractionChances", true);
+      BOATING_DISTRACTIONS = BUILDER.define("boatingForTooLongDistractions", true);
+      STROLL_WHEN_HIDDEN = BUILDER.define("randomStrollingWhenTargetHidden", true);
+      RANDOM_SPEED_UP = BUILDER.define("randomlySpeedUpWithTargetChange", false);
       BUILDER.pop();
 
       SPEC = BUILDER.build();
