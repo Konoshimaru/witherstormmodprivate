@@ -65,7 +65,7 @@ public class SickenedEvents {
       target.setNoGravity(source.isNoGravity());
       target.setSilent(source.isSilent());
       target.setNoAi(source.isNoAi());
-      target.setYBodyRot(source.getYRot());
+      target.setYBodyRot(source.yBodyRot);
       target.setYHeadRot(source.getYHeadRot());
 
       if (source.isPersistenceRequired()) {

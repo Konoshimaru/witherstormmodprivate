@@ -1,5 +1,7 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -49,6 +51,12 @@ public static AttributeSupplier.Builder createSickenedAttributes() {
    @Override
    protected SoundEvent getDeathSound() {
       return SoundEvents.ZOMBIE_VILLAGER_DEATH;
+   }
+
+   /** Preserve the original zombie-villager footstep sound on the 1.21.1 hook. */
+   @Override
+   protected void playStepSound(BlockPos pos, BlockState state) {
+      this.playSound(SoundEvents.ZOMBIE_VILLAGER_STEP, 0.15F, 1.0F);
    }
 
 
