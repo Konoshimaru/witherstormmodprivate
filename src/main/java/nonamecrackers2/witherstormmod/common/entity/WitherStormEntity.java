@@ -981,7 +981,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    /** Original storePet: a tamed animal the Storm eats is given back when it falls. */
    private void storePet(Entity entity) {
       if (!(entity instanceof net.minecraft.world.entity.TamableAnimal pet) || pet.getOwnerUUID() == null) return;
-      String id = pet.getEncodeId();
+      String id = net.minecraft.world.entity.EntityType.getKey(pet.getType()).toString();
       if (id == null) return;
       consumedPets.computeIfAbsent(pet.getUUID(), key -> {
          CompoundTag tag = new CompoundTag();
