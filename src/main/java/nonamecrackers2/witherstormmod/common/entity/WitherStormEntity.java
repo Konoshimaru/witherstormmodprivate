@@ -621,6 +621,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.tick();
       updateHeadParts();
       if (!level().isClientSide) {
+         // Keep distant visual replicas synchronized while vanilla entity tracking is out of range.
+         // The client interpolates between these two-tick snapshots and never ticks the replica.
+         if (!isSegment() && tickCount % 2 == 0
+               && level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            nonamecrackers2.witherstormmod.common.network.DistantStormSnapshotPayload.sendSnapshot(serverLevel, this);
+         }
          if (!isSegment()) ultimateTargetManager.tick();
          tickHeadInjuries();
          if (tickCount % 5 == 0) {
