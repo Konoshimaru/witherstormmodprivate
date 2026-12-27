@@ -353,7 +353,7 @@ class BowelsBossFight {
 
    private void summonSymbiont(ServerLevel level) {
       EntityType<WitheredSymbiontEntity> type = WitherStormModEntityTypes.WITHERED_SYMBIONT.get();
-      BlockPos pos = nearbyPos(level, type, 50);
+      BlockPos pos = randomPosAroundPlayer(level, type, block.blockPosition(), 8, 50, 20);
       if (pos == null) pos = block.blockPosition().above();
       WitheredSymbiontEntity symbiont = type.spawn(level, pos, MobSpawnType.EVENT);
       if (symbiont == null) return;

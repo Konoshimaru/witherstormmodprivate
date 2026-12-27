@@ -19,7 +19,7 @@ public abstract class SymbiontSpell {
    public abstract void cast(LivingEntity target);
    public void finish() {
       for (Entity projectile : projectiles) {
-         if (projectile.isAlive()) projectile.setNoPhysics(false);
+         if (projectile.isAlive()) projectile.noPhysics = false;
       }
       projectiles.clear();
    }

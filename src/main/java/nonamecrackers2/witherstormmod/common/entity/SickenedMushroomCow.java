@@ -74,7 +74,7 @@ public class SickenedMushroomCow extends SickenedCow implements IShearable {
             cow.setSilent(this.isSilent());
             cow.setNoAi(this.isNoAi());
             cow.setAge(this.getAge());
-            cow.setYBodyRot(this.getYBodyRot());
+            cow.setYBodyRot(this.getYRot());
             cow.setYHeadRot(this.getYHeadRot());
             if (this.isPersistenceRequired()) {
                cow.setPersistenceRequired();

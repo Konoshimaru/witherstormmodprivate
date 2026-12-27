@@ -371,7 +371,7 @@ public class WitheredSymbiontEntity extends Monster {
 
       // setStage initializes the stage's goal set and resets its clock. Restore
       // the saved values only after that initialization to avoid erasing them.
-      if (level().isServerSide()) setStage(loadedStage);
+      if (!level().isClientSide) setStage(loadedStage);
       else {
          stage = loadedStage;
          entityData.set(BOSSFIGHT_STAGE, loadedStage.ordinal());
