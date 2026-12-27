@@ -119,10 +119,12 @@ configurations {
 }
 
 dependencies {
-    // Cracker's Lib: compile-time/runtime dependency plus NeoForge Jar-in-Jar packaging.
-    implementation "nonamecrackers2:crackerslib-neoforge:${crackerslib_version}"
-    jarJar("nonamecrackers2:crackerslib-neoforge:${crackerslib_version}:all") {
-        jarJar.ranged(it, "[${crackerslib_version},)")
+    // Cracker's Lib: compile-time/runtime dependency, embedded in the distributable JAR.
+    jarJar(implementation("nonamecrackers2:crackerslib-neoforge:${crackerslib_version}:all")) {
+        version {
+            strictly "[${crackerslib_version},)"
+            prefer crackerslib_version
+        }
     }
 
     // Example optional mod dependency with JEI
