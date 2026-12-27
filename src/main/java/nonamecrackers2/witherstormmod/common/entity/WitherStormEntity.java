@@ -577,7 +577,14 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override
    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
       super.onSyncedDataUpdated(accessor);
-      if (PLAY_DEAD.equals(accessor)) auraTicks = 0;
+       if (PLAY_DEAD.equals(accessor)) {
+          auraTicks = 0;
+          // Mouth-open state is local animation data, not synced entity data.
+          // Recreate the original 40-tick roar pose when FALLING syncs to clients.
+          if (level().isClientSide && getPlayDeadState() == PlayDead.FALLING) {
+             for (int head = 0; head < 3; head++) roarOpenUntil[head] = tickCount + 40;
+          }
+       }
       if (PHASE.equals(accessor) || PLAY_DEAD.equals(accessor)) {
          refreshDimensions();
          if (this.headParts != null) {

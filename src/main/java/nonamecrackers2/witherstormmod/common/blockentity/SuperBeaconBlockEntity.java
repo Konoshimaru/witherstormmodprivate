@@ -99,7 +99,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
    }
 
    private void tryCraftItem() {
-      if (!(this.level instanceof ServerLevel serverLevel) || !this.isActive || this.isEmpty() || this.isPoweringUp() || this.resummonTicks > 0) {
+      if (!(this.level instanceof ServerLevel serverLevel) || this.isEmpty() || this.isPoweringUp() || this.resummonTicks > 0) {
          return;
       }
 

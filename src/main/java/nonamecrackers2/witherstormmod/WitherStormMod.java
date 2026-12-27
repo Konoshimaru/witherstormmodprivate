@@ -6,6 +6,9 @@ import net.neoforged.fml.config.ModConfig;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import nonamecrackers2.witherstormmod.common.recipe.BeaconItemCraftingReloadListener;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity;
 import nonamecrackers2.witherstormmod.common.entity.SickenedCow;
@@ -25,6 +28,9 @@ public class WitherStormMod {
    public static final String MODID = "witherstormmod";
 
    public WitherStormMod(IEventBus modBus, ModContainer modContainer) {
+      // Load the custom recipes consumed by the beacon's 16-slot inventory.
+      NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) ->
+         event.addListener(BeaconItemCraftingReloadListener.INSTANCE));
       modContainer.registerConfig(ModConfig.Type.SERVER, WitherStormModConfig.SPEC);
       modContainer.registerConfig(ModConfig.Type.CLIENT, nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig.SPEC);
       modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
