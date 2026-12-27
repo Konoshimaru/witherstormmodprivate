@@ -1387,7 +1387,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
       // Original passive regeneration: 10 health every 20 ticks while the
       // witherStormInvulnerability option is enabled.
-      if (!isDeadOrDying() && tickCount % 20 == 0 && isCompletelyInvulnerable()) {
+      if (!isDeadOrDying() && isAddedToWorld() && tickCount % 20 == 0 && isCompletelyInvulnerable()) {
          heal(10.0F);
       }
       stormBossEvent.setProgress(getMaxHealth() <= 0.0F ? 0.0F : Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));

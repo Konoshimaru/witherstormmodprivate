@@ -1,7 +1,7 @@
 package nonamecrackers2.witherstormmod.common.world;
 
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -60,7 +60,7 @@ public final class BowelsFight {
 
    private static final class Arenas extends SavedData {
       final Set<UUID> prepared = new HashSet<>();
-      final Map<UUID, BlockPos> reservedCenters = new HashMap<>();
+      final Map<UUID, BlockPos> reservedCenters = new LinkedHashMap<>();
 
       static Arenas get(ServerLevel level) {
          return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Arenas::new, Arenas::load), "witherstorm_bowels");
@@ -127,21 +127,51 @@ public final class BowelsFight {
       if (placement == null) return null;
       Arenas arenas = Arenas.get(bowels);
       BlockPos reservedCenter = arenas.reservedCenters.get(storm);
-      int slot = Math.floorMod(storm.hashCode(), 500);
-      for (int offset = 0; offset < 50; offset++) {
-         ChunkPos at = placement.getPotentialStructureChunk(bowels.getSeed(), (slot + offset) * placement.spacing(), 0);
-         ChunkAccess chunk = bowels.getChunk(at.x, at.z, ChunkStatus.STRUCTURE_STARTS);
-         StructureStart start = bowels.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), holder.value(), chunk);
-         if (start == null || !start.isValid() || start.getPieces().isEmpty()) continue;
-         BlockPos middle = start.getPieces().get(0).getBoundingBox().getCenter();
-         BlockPos center = new BlockPos(middle.getX(), 0, middle.getZ());
-         if (reservedCenter != null) {
-            if (reservedCenter.equals(center)) return start;
-            continue;
+      // Re-resolve this Storm's saved arena first. This keeps the assignment stable
+      // across restarts even if other Storms have reserved arenas in the meantime.
+      if (reservedCenter != null) {
+         ChunkPos savedChunk = new ChunkPos(reservedCenter);
+         ChunkAccess savedAccess = bowels.getChunk(savedChunk.x, savedChunk.z, ChunkStatus.STRUCTURE_STARTS);
+         StructureStart savedStart = bowels.structureManager().getStartForStructure(
+            SectionPos.bottomOf(savedAccess), holder.value(), savedAccess);
+         if (savedStart != null && savedStart.isValid() && !savedStart.getPieces().isEmpty()) {
+            BlockPos middle = savedStart.getPieces().get(0).getBoundingBox().getCenter();
+            if (reservedCenter.getX() == middle.getX() && reservedCenter.getZ() == middle.getZ()) {
+               return savedStart;
+            }
          }
-         if (arenas.isReservedByOther(storm, center)) continue;
-         arenas.reserve(storm, center);
-         return start;
+         // Never silently move a Storm to a different arena if its saved arena
+         // cannot be resolved; that could split an encounter across two structures.
+         return null;
+      }
+
+      // Match the original manager: search outward in square rings from the last
+      // allocated arena instead of assigning each Storm an arbitrary X-axis slot.
+      BlockPos origin = arenas.reservedCenters.isEmpty()
+         ? BlockPos.ZERO
+         : arenas.reservedCenters.values().stream().reduce((first, second) -> second).orElse(BlockPos.ZERO);
+      int sectionX = origin.getX() >> 4;
+      int sectionZ = origin.getZ() >> 4;
+      for (int area = 0; area <= 100; area++) {
+         for (int x = -area; x <= area; x++) {
+            boolean edgeX = x == -area || x == area;
+            for (int z = -area; z <= area; z++) {
+               if (!edgeX && z != -area && z != area) continue;
+               ChunkPos at = placement.getPotentialStructureChunk(
+                  bowels.getSeed(),
+                  sectionX + placement.spacing() * x,
+                  sectionZ + placement.spacing() * z);
+               ChunkAccess chunk = bowels.getChunk(at.x, at.z, ChunkStatus.STRUCTURE_STARTS);
+               StructureStart start = bowels.structureManager().getStartForStructure(
+                  SectionPos.bottomOf(chunk), holder.value(), chunk);
+               if (start == null || !start.isValid() || start.getPieces().isEmpty()) continue;
+               BlockPos middle = start.getPieces().get(0).getBoundingBox().getCenter();
+               BlockPos center = new BlockPos(middle.getX(), 0, middle.getZ());
+               if (arenas.isReservedByOther(storm, center)) continue;
+               arenas.reserve(storm, center);
+               return start;
+            }
+         }
       }
       return null;
    }
