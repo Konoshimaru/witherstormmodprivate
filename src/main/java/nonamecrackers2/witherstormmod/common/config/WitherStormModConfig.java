@@ -11,6 +11,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue KEEP_SICKNESS_AFTER_RESPAWN;
    public static final ModConfigSpec.BooleanValue PRESERVE_DROPS_FOR_ALL_MOBS;
    public static final ModConfigSpec.BooleanValue WITHER_STORM_INVULNERABILITY;
+   public static final ModConfigSpec.BooleanValue HEAL_FROM_CHOMP;
    public static final ModConfigSpec.IntValue REQUIRED_CONTACTS;
    public static final ModConfigSpec.IntValue REQUIRED_PROXIMITY_SECONDS;
    public static final ModConfigSpec.IntValue APPLICATION_DELAY;
@@ -128,6 +129,9 @@ public final class WitherStormModConfig {
       WITHER_STORM_INVULNERABILITY = BUILDER
          .comment("Whether the Wither Storm regenerates 10 health every second.")
          .define("witherStormInvulnerability", true);
+      HEAL_FROM_CHOMP = BUILDER
+         .comment("Whether the Wither Storm heals for half of a consumed mob maximum health when it successfully eats that mob.")
+         .define("healFromChomp", false);
       BUILDER.pop();
 
       BUILDER.push("auto_spawn");

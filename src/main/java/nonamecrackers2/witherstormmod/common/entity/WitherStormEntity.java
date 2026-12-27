@@ -1728,7 +1728,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          if (target.isAlive()) consumedPets.remove(target.getUUID());
          if (damaged && !target.isAlive()) {
             addConsumed(1);
-            heal(target.getMaxHealth() / 2.0F);
+            if (WitherStormModConfig.HEAL_FROM_CHOMP.get()) {
+               heal(target.getMaxHealth() / 2.0F);
+            }
          }
       }
    }
