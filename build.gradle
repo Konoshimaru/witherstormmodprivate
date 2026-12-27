@@ -116,6 +116,12 @@ configurations {
 }
 
 dependencies {
+    // Cracker's Lib: compile-time/runtime dependency plus NeoForge Jar-in-Jar packaging.
+    implementation "nonamecrackers2:crackerslib-neoforge:${crackerslib_version}"
+    jarJar("nonamecrackers2:crackerslib-neoforge:${crackerslib_version}") {
+        jarJar.ranged(it, "[${crackerslib_version},)")
+    }
+
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
@@ -189,6 +195,3 @@ idea {
     }
 }
 
-dependencies {
-    implementation files("libs/crackerslib-1.21.1-0.4.6.jar")
-}
