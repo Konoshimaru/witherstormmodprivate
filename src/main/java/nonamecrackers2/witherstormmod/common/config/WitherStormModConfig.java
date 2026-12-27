@@ -142,13 +142,20 @@ public final class WitherStormModConfig {
       BUILDER.pop();
 
       BUILDER.push("formidibomb");
-      LOWER_BLOCK_RESISTANCE = BUILDER.define("lowerBlockResistance", true);
-      FORMIDIBOMB_FUSE_ENABLED = BUILDER.define("formidibombFuseEnabled", true);
-      FORMIDIBOMB_DROPS = BUILDER.define("shouldDropFromInventory", true);
-      FORMIDIBOMB_DROP_INTERVAL = BUILDER.defineInRange("dropInterval", 4, 1, 8);
-      CRAFT_FUSE_TICKS = BUILDER.defineInRange("craftFuseTicks", 12000, 1, 12000);
-      CATCH_FIRE_FUSE_TICKS = BUILDER.defineInRange("catchFireFuseTicks", 1200, 1, 12000);
-      PHASE_FIVE_END_ONLY = BUILDER.define("endOfPhaseFiveBombableExclusively", false);
+      LOWER_BLOCK_RESISTANCE = BUILDER.comment("Lowers the resistance of blocks in the path of the Formidibomb, allowing it to destroy stronger blocks.").
+         define("lowerBlockResistance", true);
+      FORMIDIBOMB_FUSE_ENABLED = BUILDER.comment("Specifies if a Formidibomb's automatic detonation fuse should be enabled.").
+         define("formidibombFuseEnabled", true);
+      FORMIDIBOMB_DROPS = BUILDER.comment("Specifies if a Formidibomb item should drop out of the inventory holding it after the configured interval.").
+         define("shouldDropFromInventory", true);
+      FORMIDIBOMB_DROP_INTERVAL = BUILDER.comment("Interval divisor used to calculate when a Formidibomb drops from an inventory.").
+         defineInRange("dropInterval", 4, 1, 8);
+      CRAFT_FUSE_TICKS = BUILDER.comment("Fuse duration, in ticks, assigned when the Formidibomb is crafted.").
+         defineInRange("craftFuseTicks", 12000, 1, 12000);
+      CATCH_FIRE_FUSE_TICKS = BUILDER.comment("Fuse duration, in ticks, used when a Formidibomb is manually set on fire.").
+         defineInRange("catchFireFuseTicks", 1200, 1, 12000);
+      PHASE_FIVE_END_ONLY = BUILDER.comment("Restricts Formidibomb use to the end of phase five.").
+         define("endOfPhaseFiveBombableExclusively", false);
       BUILDER.pop();
 
       BUILDER.push("bowels");
@@ -170,31 +177,56 @@ public final class WitherStormModConfig {
       BUILDER.pop();
 
       BUILDER.push("targeting");
-      TARGETING_TYPE = BUILDER.defineEnum("ultimateTargetingType", nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.TargetingType.NEAREST);
-      DISTANCE_MULTIPLIER = BUILDER.defineInRange("distanceMultiplier", 1.0, 0.1, 24.0);
-      TARGET_FARTHEST_MINUTES = BUILDER.defineInRange("farthestTargetingTime", 15, 1, 60);
-      TARGET_RANDOMIZED_MINUTES = BUILDER.defineInRange("randomizedTargetingTime", 15, 1, 60);
-      TARGET_STROLL_RADIUS = BUILDER.defineInRange("maxRandomStrollTargetingTypeRadius", 500, 200, 5000);
-      TARGET_CHUNK_RADIUS = BUILDER.defineInRange("targetStationaryChunkRadius", 8, 0, 16);
-      TARGET_STATIONARY_MINUTES = BUILDER.defineInRange("targetStationaryMinutes", 30, 1, 120);
-      TARGET_RUNAWAY_MINUTES = BUILDER.defineInRange("targetRunawayMinutes", 10, 1, 90);
-      TARGET_RUNAWAY_ATTEMPT_MINUTES = BUILDER.defineInRange("targetRunawayAttemptMinutes", 2, 1, 20);
-      TARGET_RUNAWAY_ATTEMPTS_REQUIRED = BUILDER.defineInRange("targetRunawayAttemptsRequired", 5, 1, 32);
-      TARGET_RUNAWAY_DIMINISH_MINUTES = BUILDER.defineInRange("minutesTillRunawayAttemptDiminish", 16, 1, 48);
-      DISTRACTION_MINUTES = BUILDER.defineInRange("distractionTimeMinutes", 25, 1, 60);
-      DISTRACTION_MAX_DISTANCE = BUILDER.defineInRange("maximumDistractionDistance", 1000, 100, 3000);
-      DISTRACTION_MIN_DISTANCE = BUILDER.defineInRange("minimumDistractionDistance", 50, 0, 500);
-      DISTRACTION_WAIT_MINUTES = BUILDER.defineInRange("distractionWaitTime", 2, 1, 20);
-      BOATING_SECONDS = BUILDER.defineInRange("boatingForTooLongSeconds", 60, 30, 300);
-      FOLLOW_BIGGER_STORMS = BUILDER.define("witherStormsFollowBiggerStorms", true);
-      IGNORE_HIDDEN_TARGET = BUILDER.define("ignoreUltimateTargetIfHidden", true);
-      PHASE_DISTANCE_MULTIPLIER = BUILDER.define("usePhaseAsDistanceMultiplier", true);
-      TARGET_RUNAWAY_ATTEMPTS = BUILDER.define("targetRunawayAttempts", true);
-      DISTRACTIONS = BUILDER.define("targettingDistractionsEnabled", true);
-      RANDOM_DISTRACTIONS = BUILDER.define("randomDistractionChances", true);
-      BOATING_DISTRACTIONS = BUILDER.define("boatingForTooLongDistractions", true);
-      STROLL_WHEN_HIDDEN = BUILDER.define("randomStrollingWhenTargetHidden", true);
-      RANDOM_SPEED_UP = BUILDER.define("randomlySpeedUpWithTargetChange", false);
+      TARGETING_TYPE = BUILDER.comment("Determines the Wither Storm's ultimate target selection mode.").
+         defineEnum("ultimateTargetingType", nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.TargetingType.NEAREST);
+      DISTANCE_MULTIPLIER = BUILDER.comment("Multiplier applied to the distance used by the Wither Storm's targeting behaviour.").
+         defineInRange("distanceMultiplier", 1.0, 0.1, 24.0);
+      TARGET_FARTHEST_MINUTES = BUILDER.comment("Time, in minutes, between farthest-target selection updates.").
+         defineInRange("farthestTargetingTime", 15, 1, 60);
+      TARGET_RANDOMIZED_MINUTES = BUILDER.comment("Time, in minutes, between randomized target selection updates.").
+         defineInRange("randomizedTargetingTime", 15, 1, 60);
+      TARGET_STROLL_RADIUS = BUILDER.comment("Maximum radius used when selecting a random strolling target.").
+         defineInRange("maxRandomStrollTargetingTypeRadius", 500, 200, 5000);
+      TARGET_CHUNK_RADIUS = BUILDER.comment("Chunk radius used when searching for a target while the Storm is stationary.").
+         defineInRange("targetStationaryChunkRadius", 8, 0, 16);
+      TARGET_STATIONARY_MINUTES = BUILDER.comment("Duration, in minutes, for which the Storm remains in its stationary targeting behaviour.").
+         defineInRange("targetStationaryMinutes", 30, 1, 120);
+      TARGET_RUNAWAY_MINUTES = BUILDER.comment("Duration, in minutes, of the target runaway behaviour.").
+         defineInRange("targetRunawayMinutes", 10, 1, 90);
+      TARGET_RUNAWAY_ATTEMPT_MINUTES = BUILDER.comment("Interval, in minutes, between runaway attempts.").
+         defineInRange("targetRunawayAttemptMinutes", 2, 1, 20);
+      TARGET_RUNAWAY_ATTEMPTS_REQUIRED = BUILDER.comment("Number of runaway attempts required.").
+         defineInRange("targetRunawayAttemptsRequired", 5, 1, 32);
+      TARGET_RUNAWAY_DIMINISH_MINUTES = BUILDER.comment("Time, in minutes, before runaway attempts begin to diminish.").
+         defineInRange("minutesTillRunawayAttemptDiminish", 16, 1, 48);
+      DISTRACTION_MINUTES = BUILDER.comment("Duration, in minutes, for which a distraction target is pursued.").
+         defineInRange("distractionTimeMinutes", 25, 1, 60);
+      DISTRACTION_MAX_DISTANCE = BUILDER.comment("Maximum distance at which a distraction can be considered.").
+         defineInRange("maximumDistractionDistance", 1000, 100, 3000);
+      DISTRACTION_MIN_DISTANCE = BUILDER.comment("Minimum distance at which a distraction can be considered.").
+         defineInRange("minimumDistractionDistance", 50, 0, 500);
+      DISTRACTION_WAIT_MINUTES = BUILDER.comment("Wait time, in minutes, before another distraction is considered.").
+         defineInRange("distractionWaitTime", 2, 1, 20);
+      BOATING_SECONDS = BUILDER.comment("Time, in seconds, a target may remain boating before the Storm considers it a distraction.").
+         defineInRange("boatingForTooLongSeconds", 60, 30, 300);
+      FOLLOW_BIGGER_STORMS = BUILDER.comment("Allows smaller Wither Storms to follow larger Wither Storms.").
+         define("witherStormsFollowBiggerStorms", true);
+      IGNORE_HIDDEN_TARGET = BUILDER.comment("Prevents the Storm from pursuing its ultimate target while that target is hidden.").
+         define("ignoreUltimateTargetIfHidden", true);
+      PHASE_DISTANCE_MULTIPLIER = BUILDER.comment("Uses the current phase as part of the targeting distance multiplier.").
+         define("usePhaseAsDistanceMultiplier", true);
+      TARGET_RUNAWAY_ATTEMPTS = BUILDER.comment("Enables runaway attempts during target selection.").
+         define("targetRunawayAttempts", true);
+      DISTRACTIONS = BUILDER.comment("Enables distraction-based target selection.").
+         define("targettingDistractionsEnabled", true);
+      RANDOM_DISTRACTIONS = BUILDER.comment("Enables randomized chances for distraction behaviour.").
+         define("randomDistractionChances", true);
+      BOATING_DISTRACTIONS = BUILDER.comment("Enables distractions for targets that remain boating too long.").
+         define("boatingForTooLongDistractions", true);
+      STROLL_WHEN_HIDDEN = BUILDER.comment("Allows the Storm to stroll randomly while its target is hidden.").
+         define("randomStrollingWhenTargetHidden", true);
+      RANDOM_SPEED_UP = BUILDER.comment("Allows the Storm to randomly speed up when its target changes.").
+         define("randomlySpeedUpWithTargetChange", false);
       BUILDER.pop();
 
       SPEC = BUILDER.build();
