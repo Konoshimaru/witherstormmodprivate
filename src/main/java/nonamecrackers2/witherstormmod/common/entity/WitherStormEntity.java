@@ -965,10 +965,21 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          recentlyRevived = false;
          dropCarriedClusters();
          for (int head = 0; head < 3; head++) entityData.set(headTargetAccessor(head), -1);
-      } else {
-         for (int head = 0; head < 3; head++) roarOpenUntil[head] = tickCount + 40;
       }
       if (state == PlayDead.FALLING) {
+         // Original State$2.init: each head roars as the Storm begins its fall,
+         // with a randomized roar/hurt variant and a 40-tick mouth animation.
+         if (!isSegment()) {
+            for (int head = 0; head < 3; head++) {
+               roarOpenUntil[head] = tickCount + 40;
+               SoundEvent roar = random.nextBoolean()
+                  ? WitherStormModSoundEvents.WITHER_STORM_HURT.get()
+                  : WitherStormModSoundEvents.WITHER_STORM_ROAR.get();
+               Vec3 headPos = getHeadPos(head);
+               level().playSound(null, headPos.x, headPos.y, headPos.z, roar,
+                  SoundSource.HOSTILE, Math.max(6.0F, getSoundVolume() + 2.5F), 1.0F);
+            }
+         }
          // Mobs forget a Storm that has been blown out of the sky.
          for (net.minecraft.world.entity.Mob mob : server.getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
                getBoundingBox().inflate(150.0))) {

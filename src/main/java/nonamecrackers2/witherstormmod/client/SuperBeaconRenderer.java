@@ -48,7 +48,9 @@ public final class SuperBeaconRenderer implements BlockEntityRenderer<SuperBeaco
          int blue = Mth.floor(Mth.lerp(activation, 0.5F, (float) rgb[2] / 255.0F) * 255.0F);
          int color = FastColor.ARGB32.color(255, red, green, blue);
          poseStack.pushPose();
-         poseStack.translate(0.5D, 0.0D, 0.5D);
+         // Match the original AbstractSuperBeaconRenderer.renderBeam:
+         // the vanilla beam is already horizontally centred; only lift it by half a block.
+         poseStack.translate(0.0D, 0.5D, 0.0D);
          BeaconRenderer.renderBeaconBeam(poseStack, bufferSource, BeaconRenderer.BEAM_LOCATION,
             partialTick, 1.0F, level.getGameTime(), 0, beacon.getBeamHeight(), color,
             beacon.getThickness(), beacon.getOuterThickness());
