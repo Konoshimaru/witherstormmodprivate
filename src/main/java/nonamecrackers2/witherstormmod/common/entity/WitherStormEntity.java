@@ -940,6 +940,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public void setPlayDeadStateData(PlayDead state) { entityData.set(PLAY_DEAD, state.ordinal()); }
    public int getPlayDeadTicksData() { return entityData.get(PLAY_DEAD_TICKS); }
    public void setPlayDeadTicksData(int ticks) { entityData.set(PLAY_DEAD_TICKS, Math.max(0, ticks)); }
+   protected final void syncConsumedEntitiesFromParent(int consumed) {
+      entityData.set(CONSUMED, Math.max(0, consumed));
+   }
    protected final void syncPlayDeadStateFrom(WitherStormEntity parent) {
       playDeadManager.setStateRaw(parent.getPlayDeadState(), parent.getPlayDeadManager().getTicks());
    }
@@ -1879,7 +1882,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override public float getHeadYRotO(int head) { return head == 0 ? yHeadRotO : headYRotO[head]; }
    @Override public float getHeadXRot(int head) { return entityData.get(headPitchAccessor(head)); }
    @Override public float getHeadXRotO(int head) { return headXRotO[head]; }
-   @Override public boolean areOtherHeadsDisabled() { return getPhase() == 6 && getConsumedEntities() <= getSubPhaseRequirement(6); }
+   @Override public boolean areOtherHeadsDisabled() { return getPhase() == 6 && getConsumedEntities() < getSubPhaseRequirement(6); }
 
    public static int getSubPhaseRequirement(int phase) {
       int amount = getConsumptionAmountForPhase(phase - 1);

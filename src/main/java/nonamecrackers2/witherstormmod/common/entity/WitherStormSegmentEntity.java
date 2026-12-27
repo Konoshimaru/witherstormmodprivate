@@ -42,6 +42,7 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
 
    private void copyParent(WitherStormEntity parent) {
       if (getPhase() != parent.getPhase()) setPhase(parent.getPhase());
+      syncConsumedEntitiesFromParent(parent.getConsumedEntities());
       syncPlayDeadStateFrom(parent);
    }
 
