@@ -856,8 +856,13 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             continue;
          }
 
+         // Original SegmentsManager used index 0 for the unmirrored rear (slot 2)
+         // and index 1 for the mirrored rear (slot 1).
+         int desiredSegmentIndex = i == 0 ? 2 : 1;
          Vec3 desired = new Vec3(
-            getDesiredSegmentX(i + 1), getDesiredSegmentY(i + 1), getDesiredSegmentZ(i + 1));
+            getDesiredSegmentX(desiredSegmentIndex),
+            getDesiredSegmentY(desiredSegmentIndex),
+            getDesiredSegmentZ(desiredSegmentIndex));
          BlockPos at = BlockPos.containing(desired);
          if (!server.isPositionEntityTicking(at)) {
             server.getChunkSource().addRegionTicket(CHUNK_TICKET, new net.minecraft.world.level.ChunkPos(at), 3, getUUID());
@@ -867,7 +872,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          WitherStormSegmentEntity segment = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.WITHER_STORM_SEGMENT.get().create(server);
          if (segment == null) continue;
          segment.setParent(this, i);
-         segment.moveTo(desired.x, desired.y, desired.z, getYRot(), 0.0F);
+         segment.moveTo(desired.x, desired.y, desired.z, yBodyRot, 0.0F);
+         segment.setYBodyRot(yBodyRot);
          if (!server.addFreshEntity(segment)) continue;
 
          segmentIds[i] = segment.getUUID();

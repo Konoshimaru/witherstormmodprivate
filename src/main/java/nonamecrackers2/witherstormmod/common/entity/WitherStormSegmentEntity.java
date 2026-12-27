@@ -41,16 +41,21 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
       }
       orphanedTicks = 0;
       copyParent(parent);
-      Vec3 wanted = new Vec3(parent.getDesiredSegmentX(index + 1), parent.getDesiredSegmentY(index + 1) - getBbHeight() * 0.5,
-         parent.getDesiredSegmentZ(index + 1));
+      Vec3 wanted = new Vec3(parent.getDesiredSegmentX(getOriginalSegmentIndex()),
+         parent.getDesiredSegmentY(getOriginalSegmentIndex()), parent.getDesiredSegmentZ(getOriginalSegmentIndex()));
       Vec3 offset = wanted.subtract(position());
       if (offset.horizontalDistance() > 200.0) {
          setPos(wanted.x, wanted.y, wanted.z);
          return;
       }
       setDeltaMovement(offset.length() > 1.0 ? offset.normalize().scale(Math.min(0.4, offset.length() * 0.02)) : Vec3.ZERO);
-      setYRot(parent.getYRot());
-      setYBodyRot(parent.getYRot());
+      setYRot(parent.yBodyRot);
+      setYBodyRot(parent.yBodyRot);
+   }
+
+   /** The original mirrored flag maps the first created segment to desired slot 2. */
+   private int getOriginalSegmentIndex() {
+      return index == 0 ? 2 : 1;
    }
 
    @Override
