@@ -219,8 +219,10 @@ public final class BowelsFight {
                return savedStart;
             }
          }
-         // If the centre is not in the structure's start chunk, continue the
-         // deterministic ring search below, but only accept this saved centre.
+         // This reservation already identifies the exact start chunk. Do not
+         // silently bind the Storm to a different generated structure if that
+         // saved start is missing or no longer matches its saved arena centre.
+         return null;
       }
 
       // Match the original manager: search outward in square rings from the last
