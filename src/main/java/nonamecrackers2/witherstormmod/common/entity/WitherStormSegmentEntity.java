@@ -53,9 +53,9 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
       setYBodyRot(parent.yBodyRot);
    }
 
-   /** The original mirrored flag maps the first created segment to desired slot 2. */
+   /** Original mirrored mapping: created index 0 follows desired slot 1; index 1 follows slot 2. */
    private int getOriginalSegmentIndex() {
-      return index == 0 ? 2 : 1;
+      return index == 0 ? 1 : 2;
    }
 
    @Override

@@ -856,9 +856,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             continue;
          }
 
-         // Original SegmentsManager used index 0 for the unmirrored rear (slot 2)
-         // and index 1 for the mirrored rear (slot 1).
-         int desiredSegmentIndex = i == 0 ? 2 : 1;
+         // Original createSegment(0) sets mirrored=true, mapping it to desired slot 1.
+         // Created index 1 is unmirrored and maps to desired slot 2.
+         int desiredSegmentIndex = i == 0 ? 1 : 2;
          Vec3 desired = new Vec3(
             getDesiredSegmentX(desiredSegmentIndex),
             getDesiredSegmentY(desiredSegmentIndex),
@@ -1096,13 +1096,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          fallDistance = 0.0F;
          setDeltaMovement(getDeltaMovement().x * 0.9, onGround() ? 0.0 : Math.max(-0.8, getDeltaMovement().y - 0.04),
             getDeltaMovement().z * 0.9);
-         boolean wasOnBack = isOnBack();
-         setXRot(Math.min(90.0F, getXRot() + 2.0F));
-         if (!wasOnBack && isOnBack()) {
-            stormSound(WitherStormModSoundEvents.WITHER_STORM_THUMP.get(), getSoundVolume() + 3.0F, getSoundVolume() + 3.0F);
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(this,
-               new nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload(30.0F, 12.0F));
-         }
+
       }
       if (state == PlayDead.FALLING) {
          if (stateTicks % 8 == 0 && !isSegment()) for (int i = 0; i < 3; i++) dropDebrisCluster(server);
@@ -1115,8 +1109,23 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          } else {
             setPlayDeadState(PlayDead.PLAYING_DEAD);
          }
-      } else if (state == PlayDead.PLAYING_DEAD && !isSegment()) {
-         if (isOnBack()) {
+      } else if (state == PlayDead.PLAYING_DEAD) {
+         // Original WitherStormBodyController: accelerating 4%-per-tick body roll,
+         // only after the Storm has landed and entered PLAYING_DEAD.
+         if (getXRot() < 90.0F) {
+            float nextPitch = getXRot() + (getXRot() * 0.04F + 0.05F);
+            if (nextPitch >= 90.0F) {
+               setXRot(90.0F);
+               if (!isSegment()) {
+                  stormSound(WitherStormModSoundEvents.WITHER_STORM_THUMP.get(), getSoundVolume() + 3.0F, 1.0F);
+                  net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(this,
+                     new nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload(30.0F, 12.0F));
+               }
+            } else {
+               setXRot(nextPitch);
+            }
+         }
+         if (!isSegment() && isOnBack()) {
             placePodium(server);
             if (podiumPos != null && !consumedPets.isEmpty()) {
                spawnConsumedPets(server, new Vec3(podiumPos.getX() + 0.5, podiumPos.getY() + 12.0, podiumPos.getZ() + 0.5));
@@ -1141,7 +1150,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          removePodium(server);
       }
       if (getPlayDeadState() == PlayDead.NORMAL || getPlayDeadState() == PlayDead.REVIVING) {
-         setXRot(Math.max(0.0F, getXRot() - 2.0F));
+         setXRot(Math.max(0.0F, getXRot() - getXRot() * 0.015F - 0.02F));
       }
       return playDeadDisablesAi();
    }
