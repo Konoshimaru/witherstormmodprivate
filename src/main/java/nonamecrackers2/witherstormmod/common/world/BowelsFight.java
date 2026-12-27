@@ -221,19 +221,21 @@ public final class BowelsFight {
 
       // Match the original manager: search outward in square rings from the last
       // allocated arena instead of assigning each Storm an arbitrary X-axis slot.
-      BlockPos origin = reservedCenter != null
-         ? new BlockPos(
-            (arenas.reservedStartChunks.getOrDefault(storm, new ChunkPos(reservedCenter)).x << 4) + 8,
-            0,
-            (arenas.reservedStartChunks.getOrDefault(storm, new ChunkPos(reservedCenter)).z << 4) + 8)
-         : arenas.reservedStartChunks.isEmpty()
-            ? arenas.reservedCenters.isEmpty()
-               ? BlockPos.ZERO
-               : arenas.reservedCenters.values().stream().reduce((first, second) -> second).orElse(BlockPos.ZERO)
-            : new BlockPos(
-               (arenas.reservedStartChunks.values().stream().reduce((first, second) -> second).orElse(ChunkPos.ZERO).x << 4) + 8,
-               0,
-               (arenas.reservedStartChunks.values().stream().reduce((first, second) -> second).orElse(ChunkPos.ZERO).z << 4) + 8);
+      BlockPos origin;
+      if (reservedCenter != null) {
+         ChunkPos originChunk = arenas.reservedStartChunks.get(storm);
+         if (originChunk == null) originChunk = new ChunkPos(reservedCenter);
+         origin = new BlockPos((originChunk.x << 4) + 8, 0, (originChunk.z << 4) + 8);
+      } else if (!arenas.reservedStartChunks.isEmpty()) {
+         ChunkPos originChunk = arenas.reservedStartChunks.values().stream()
+            .reduce((first, second) -> second).orElse(new ChunkPos(0, 0));
+         origin = new BlockPos((originChunk.x << 4) + 8, 0, (originChunk.z << 4) + 8);
+      } else if (!arenas.reservedCenters.isEmpty()) {
+         origin = arenas.reservedCenters.values().stream()
+            .reduce((first, second) -> second).orElse(BlockPos.ZERO);
+      } else {
+         origin = BlockPos.ZERO;
+      }
       int sectionX = origin.getX() >> 4;
       int sectionZ = origin.getZ() >> 4;
       for (int area = 0; area <= 100; area++) {
