@@ -36,6 +36,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -343,9 +344,27 @@ public final class BowelsFight {
       storeReturnPosition(player, (ServerLevel)player.level(), player.blockPosition());
       rememberReturnPosition(player, storm);
 
-      BlockPos pos = findEntrance(bowels, center, rotation);
-      player.teleportTo(bowels, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0.0F);
+      BlockPos locatePos = getLocatePosition(bowels, start);
+      BlockPos pos = findEntrance(bowels, locatePos, rotation);
+      player.teleportTo(bowels, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
+         player.getYRot(), player.getXRot());
+      player.setDeltaMovement(Vec3.ZERO);
+      player.fallDistance = 0.0F;
       playTransportSound(player);
+   }
+
+   /** Reproduces the locate position used by the original BowelsInstance. */
+   private static BlockPos getLocatePosition(ServerLevel bowels, StructureStart start) {
+      var holder = bowels.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(STRUCTURE).orElse(null);
+      if (holder != null) {
+         for (var candidate : bowels.getChunkSource().getGeneratorState().getPlacementsForStructure(holder)) {
+            if (candidate instanceof RandomSpreadStructurePlacement spread) {
+               return spread.getLocatePos(start.getChunkPos());
+            }
+         }
+      }
+      return start.getPieces().isEmpty() ? BlockPos.ZERO
+         : start.getPieces().get(0).getBoundingBox().getCenter();
    }
 
    /**
@@ -353,7 +372,7 @@ public final class BowelsFight {
     * structure-aligned entrance remains the fallback when random entrances are
     * disabled or no suitable underground position is found.
     */
-   private static BlockPos findEntrance(ServerLevel bowels, BlockPos center, Rotation rotation) {
+   private static BlockPos findEntrance(ServerLevel bowels, BlockPos locatePos, Rotation rotation) {
       if (WitherStormModConfig.RANDOM_BOWELS_ENTRANCE.get()) {
          BlockPos selected = null;
          for (int radius = 96; radius > 35; radius -= 10) {
@@ -361,9 +380,9 @@ public final class BowelsFight {
             for (int i = 0; i < 360 / 20; i++) {
                double angle = Math.toRadians(startAngle + 20 * i);
                BlockPos candidate = new BlockPos(
-                  center.getX() + (int)(Math.sin(angle) * radius),
+                  locatePos.getX() + (int)(Math.sin(angle) * radius),
                   112,
-                  center.getZ() + (int)(Math.cos(angle) * radius));
+                  locatePos.getZ() + (int)(Math.cos(angle) * radius));
                bowels.getChunk(candidate);
                for (int scan = 0; scan < 30; scan++) {
                   if (!bowels.getBlockState(candidate.below()).isAir()) break;
@@ -381,7 +400,7 @@ public final class BowelsFight {
       }
 
       // Original static entrance: 112 blocks out along the structure, then down to the floor.
-      BlockPos pos = center.above(120).offset(new BlockPos(-112, 0, 0).rotate(rotation));
+      BlockPos pos = locatePos.above(120).offset(new BlockPos(-112, 0, 0).rotate(rotation));
       bowels.getChunk(pos);
       while (bowels.getBlockState(pos).isAir() && pos.getY() > 0) pos = pos.below();
       return pos.above();
@@ -476,6 +495,7 @@ public final class BowelsFight {
       }
 
       playTransportSound(player);
+      player.setDeltaMovement(Vec3.ZERO);
       player.fallDistance = 0.0F;
       if (WitherStormModConfig.BOWELS_FALL_RESISTANCE.get()) {
          player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 255, false, false, false));
