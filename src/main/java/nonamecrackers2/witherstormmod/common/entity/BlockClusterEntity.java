@@ -526,7 +526,7 @@ public class BlockClusterEntity extends Entity {
       for (BlockPos pos : BlockPos.betweenClosed(-1, -1, -1, 0, 0, 0)) {
          states.put(pos.immutable(), junk[random.nextInt(junk.length)].defaultBlockState());
       }
-      setClusterDiameter(3);
+      setClusterDiameter(2);
       setBlocks(states);
       debris = true;
       setRotationDelta(random.nextInt(90) * 0.15F, random.nextInt(90) * 0.15F);
