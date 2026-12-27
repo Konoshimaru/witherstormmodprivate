@@ -46,7 +46,7 @@ public final class WitheredSymbiontMusic {
       }
 
       if (active != null) {
-         if (candidate == active.entity && !active.isFadingOut() && !active.isFinished()) {
+         if (candidate == active.entity && active.intense == candidate.shouldIncreaseDifficulty() && !active.isFadingOut() && !active.isFinished()) {
             return;
          }
 
@@ -67,11 +67,14 @@ public final class WitheredSymbiontMusic {
       private final WitheredSymbiontEntity entity;
       private boolean fadingOut;
       private boolean finished;
+      private final boolean intense;
 
       private MusicLoop(WitheredSymbiontEntity entity) {
-         super(WitherStormModSoundEvents.WITHERED_SYMBIONT_THEME.get(),
+         super(entity.shouldIncreaseDifficulty() ? WitherStormModSoundEvents.WITHERED_SYMBIONT_INTENSE_THEME.get()
+               : WitherStormModSoundEvents.WITHERED_SYMBIONT_THEME.get(),
             SoundSource.MUSIC, SoundInstance.createUnseededRandom());
          this.entity = entity;
+         this.intense = entity.shouldIncreaseDifficulty();
          this.looping = true;
          this.delay = 0;
          this.attenuation = SoundInstance.Attenuation.NONE;

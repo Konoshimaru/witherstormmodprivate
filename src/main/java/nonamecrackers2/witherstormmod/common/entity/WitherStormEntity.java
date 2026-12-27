@@ -897,7 +897,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          if (id != null && server.getEntity(id) instanceof WitherStormSegmentEntity segment) segment.discard();
       }
    }
-   private int symbiontCooldown;
+   private final nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.SymbiontSummoningManager symbiontSummoning =
+      new nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.SymbiontSummoningManager(this);
+
+   public boolean hasRecentlyBeenRevived() { return recentlyRevived; }
+   @javax.annotation.Nullable public java.util.UUID getCommandBlockId() { return commandBlockId; }
 
    /** The entrance hole: a 16 block box at the original offset (-3, 34, -24) from the body. */
    public AABB bowelsHoleBox() {
@@ -1229,26 +1233,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       commandBlockMissing = 0;
    }
 
-   /** Original conditions: phase 5 fully fed or later, a player nearby, and no Symbiont already about. */
-   private void tickSymbiontSummoning() {
-      if (symbiontCooldown > 0) symbiontCooldown--;
-      if (symbiontCooldown > 0 || tickCount % 600 != 0 || isNearbyTickingFormidibomb() || isDeadOrPlayingDead() || getPhase() < 5
-            || getConsumedEntities() < getConsumptionAmountForPhase(5)
-            || !(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
-      AABB search = getBoundingBox().inflate(150.0);
-      if (!server.getEntitiesOfClass(WitheredSymbiontEntity.class, search).isEmpty()) return;
-      Player player = server.getNearestPlayer(this, 150.0);
-      if (player == null || player.isCreative() || player.isSpectator()) return;
-      WitheredSymbiontEntity symbiont = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.WITHERED_SYMBIONT.get().create(server);
-      if (symbiont == null) return;
-      int x = Mth.floor(player.getX()) + random.nextInt(17) - 8;
-      int z = Mth.floor(player.getZ()) + random.nextInt(17) - 8;
-      symbiont.moveTo(x + 0.5, server.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 0.0F, 0.0F);
-      symbiont.setTarget(player);
-      server.addFreshEntity(symbiont);
-      symbiontCooldown = 6000;
-   }
-
    @javax.annotation.Nullable
    private FormidibombEntity formidibomb;
 
@@ -1344,7 +1328,89 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    private boolean isHeadTargetEligible(LivingEntity entity) {
-      return isPullTarget(entity);
+      if (!isPullTarget(entity) || isInIgnoredRegion(entity)) return false;
+      if (entity instanceof Player player && nonamecrackers2.witherstormmod.common.entity.ai.witherstorm
+            .SymbiontPlayerData.hasKilledRecently(player)) return false;
+      if (getPhase() > 3 && entity.isInvisible()) return false;
+      if (getPhase() > 3 && isBehindBack(entity)) return false;
+      // Original: nothing directly under or against the body is targeted.
+      return !getBoundingBox().inflate(10.0, 255.0, 10.0).intersects(entity.getBoundingBox());
+   }
+
+   /** Original isPosBehindBack: more than 80 degrees away from where the body faces. */
+   private boolean isBehindBack(Entity entity) {
+      float angle = (float) (Mth.atan2(entity.getX() - getX(), entity.getZ() - getZ()) * (180.0 / Math.PI));
+      float difference = (Mth.wrapDegrees(-yBodyRot) - angle + 180.0F + 360.0F) % 360.0F - 180.0F;
+      return difference > 80.0F || difference < -80.0F;
+   }
+
+   private final Vec3[] lastHeadTargetPos = new Vec3[3];
+   private final LivingEntity[] lastHeadTarget = new LivingEntity[3];
+
+   /** Original canContinueToUse checks: creative switch, behind the back, teleports and teams. */
+   private boolean mustDropTarget(int head, LivingEntity target) {
+      Vec3 previous = lastHeadTarget[head] == target ? lastHeadTargetPos[head] : null;
+      lastHeadTarget[head] = target;
+      lastHeadTargetPos[head] = target.position();
+      return target instanceof Player player && player.getAbilities().invulnerable
+         || getPhase() > 3 && isBehindBack(target)
+         || previous != null && previous.distanceTo(target.position()) > 20.0
+         || getTeam() != null && target.getTeam() == getTeam();
+   }
+
+   private final List<AABB> ignoredRegions = new ArrayList<>();
+   private long ignoredRegionsTime = Long.MIN_VALUE;
+
+   /** Original search box: the hunchback phases look 40 blocks out, later ones use the follow range. */
+   public AABB getSearchBox() {
+      double range = getAttributeValue(Attributes.FOLLOW_RANGE);
+      if (getPhase() > 3) return getBoundingBox().inflate(range, range + 255.0, range);
+      range = Math.min(range, 40.0);
+      return getBoundingBox().inflate(range, range * 2.0, range);
+   }
+
+   private void rebuildIgnoredRegions() {
+      ignoredRegions.clear();
+      AABB box = getSearchBox();
+      for (Entity other : level().getEntitiesOfClass(Entity.class, box)) {
+         double size = -1.0;
+         if (other instanceof FormidibombEntity bomb) {
+            if (bomb.isAlive() && bomb.getStartFuse() > 0) size = 20.0;
+         } else if (other instanceof Player player) {
+            for (var stack : player.getInventory().items) {
+               if (stack.getItem() instanceof nonamecrackers2.witherstormmod.common.item.FormidibombItem
+                     && nonamecrackers2.witherstormmod.common.item.FormidibombItem.getStartFuse(stack) > 0) size = 20.0;
+            }
+         } else if (other instanceof WitheredSymbiontEntity) {
+            size = 50.0;
+         }
+         if (size > 0.0) ignoredRegions.add(new AABB(other.blockPosition()).inflate(size));
+      }
+      // Placed bombs are block entities; only already loaded chunks are inspected.
+      for (int x = Mth.floor(box.minX / 16.0); x < Mth.ceil(box.maxX / 16.0); x++) {
+         for (int z = Mth.floor(box.minZ / 16.0); z < Mth.ceil(box.maxZ / 16.0); z++) {
+            var chunk = level().getChunkSource().getChunk(x, z, false);
+            if (chunk == null) continue;
+            for (BlockPos pos : chunk.getBlockEntitiesPos()) {
+               if (box.contains(Vec3.atBottomCenterOf(pos)) && chunk.getBlockEntity(pos)
+                     instanceof nonamecrackers2.witherstormmod.common.blockentity.FormidibombBlockEntity bomb
+                     && bomb.getStartFuse() > 0) {
+                  ignoredRegions.add(new AABB(pos).inflate(20.0));
+               }
+            }
+         }
+      }
+   }
+
+   /** Original IgnoredTargetsManager: live bombs, their carriers and Symbionts shelter their surroundings. */
+   private boolean isInIgnoredRegion(Entity entity) {
+      if (level().getGameTime() - ignoredRegionsTime >= 5L || ignoredRegionsTime == Long.MIN_VALUE) {
+         ignoredRegionsTime = level().getGameTime();
+         rebuildIgnoredRegions();
+      }
+      Vec3 eyes = entity.getEyePosition();
+      for (AABB region : ignoredRegions) if (region.contains(eyes)) return true;
+      return false;
    }
 
    private boolean canHeadSee(int head, LivingEntity target) {
@@ -1642,7 +1708,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             boolean withinFollowRange = distanceToSqr(current) <= keep * keep;
             boolean alreadyTaken = isAlreadyTargetedByAnotherHead(head, current);
 
-            if (!withinFollowRange || alreadyTaken) {
+            if (!withinFollowRange || alreadyTaken || mustDropTarget(head, current)) {
                current = null;
             } else if (canHeadSee(head, current)) {
                headTargetUnseenTicks[head] = 0;
@@ -1694,7 +1760,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          }
 
          if (tickCount < distractedUntil[head] || isAttractingFormidibomb()
-               || (current != null && isRestrictedByFormidibomb(current))) current = null;
+               || (current != null && (isRestrictedByFormidibomb(current) || isInIgnoredRegion(current)
+                  || current instanceof Player holder && nonamecrackers2.witherstormmod.common.entity.ai.witherstorm
+                     .SymbiontPlayerData.hasKilledRecently(holder)))) current = null;
          entityData.set(headTargetAccessor(head), current == null ? -1 : current.getId());
       }
    }
@@ -1884,7 +1952,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          Vec3 headPos = getHeadPos(head);
          for (LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(200.0))) {
             if (living == this || living instanceof WitherBoss || living instanceof WitherSickened || !living.isAlive()
-                  || !canAttack(living) || handled.contains(living.getId()) || !insideBeam(living, head)
+                  || !canAttack(living) || isInIgnoredRegion(living) || handled.contains(living.getId()) || !insideBeam(living, head)
                   || hasEscaped(living) || living instanceof Player holder && holder.isBlocking()) continue;
             if (level().clip(new ClipContext(headPos, living.getEyePosition(), ClipContext.Block.COLLIDER,
                   ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) continue;
@@ -1909,7 +1977,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          Vec3 headPos = getHeadPos(head);
          for (LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(100.0))) {
             if (living == this || living instanceof WitherBoss || living instanceof WitherSickened
-                  || !living.isAlive() || !canAttack(living) || pulled.contains(living.getId())
+                  || !living.isAlive() || !canAttack(living) || isInIgnoredRegion(living) || pulled.contains(living.getId())
                   || hasEscaped(living) || living instanceof Player holder && holder.isBlocking()) continue;
             double distance = living.position().distanceTo(headPos);
             double offBeam = living.position().distanceTo(closestBeamPoint(head, living.position(), 0.0));
@@ -2127,7 +2195,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (getInvulnerableTicks() > 0) return;
       tickBowelsHole();
       if (!isSegment()) {
-         tickSymbiontSummoning();
+         symbiontSummoning.tick();
          maintainSegments();
       }
 
@@ -2349,7 +2417,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       tag.putLongArray("PodiumBlocks", podiumBlocks);
       if (commandBlockId != null) tag.putUUID("CommandBlock", commandBlockId);
       for (int i = 0; i < 2; i++) if (segmentIds[i] != null) tag.putUUID("Segment" + i, segmentIds[i]);
-      tag.putInt("SymbiontCooldown", symbiontCooldown);
+      tag.putInt("SymbiontCooldown", symbiontSummoning.getSummoningDelay());
       super.addAdditionalSaveData(tag);
       tag.putInt("Phase", getPhase());
       tag.putInt("ConsumedEntities", getConsumedEntities());
@@ -2380,7 +2448,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       podiumBlocks = tag.getLongArray("PodiumBlocks");
       commandBlockId = tag.hasUUID("CommandBlock") ? tag.getUUID("CommandBlock") : null;
       for (int i = 0; i < 2; i++) segmentIds[i] = tag.hasUUID("Segment" + i) ? tag.getUUID("Segment" + i) : null;
-      symbiontCooldown = tag.getInt("SymbiontCooldown");
+      symbiontSummoning.setSummoningDelay(tag.getInt("SymbiontCooldown"));
       // Set the phase-dependent maximum before vanilla reads the saved health value.
       if (tag.contains("Phase")) {
          int savedPhase = Mth.clamp(tag.getInt("Phase"), 0, MAX_PHASE);

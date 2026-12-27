@@ -19,7 +19,11 @@ public final class UseSpellGoal extends Goal {
       return target != null && target.isAlive() && !entity.isCastingSpell() && entity.hasSpell()
          && entity.getSpellInstance() != null && entity.tickCount > nextAttackTickCount;
    }
-   @Override public boolean canContinueToUse() { return entity.isCastingSpell(); }
+   @Override public boolean canContinueToUse() {
+      LivingEntity target = entity.getTarget();
+      return target != null && target.isAlive() && entity.hasSpell() && entity.tickCount >= nextAttackTickCount
+         || entity.isCastingSpell();
+   }
    @Override public void start() {
       float effectiveDifficulty = entity.level().getCurrentDifficultyAt(entity.blockPosition()).getEffectiveDifficulty();
       int delay = entity.getSpellInstance().getDelay(entity.getRandom(),

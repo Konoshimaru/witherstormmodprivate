@@ -1,5 +1,11 @@
 # Port status (update this in every change)
 
+## Withered Symbiont parity pass (not built or tested)
+- Fixed: spell instance was discarded after a cast, so no spell could be cast until a new one was picked.
+- Restored: back-tear hit rule, retaliatory smash, half-health cap, explosion reduction, vulnerability ending on a hit, smash slam and explosion, casting knockback and particles, target predicates, mob targeting option, melee, despawn, spawn health scaling, 320 tick death and loot hand-out, sickened conversion on kill, intense theme, and the original Storm summoning manager with per-player cooldowns.
+- Second pass: summoned mobs use the original placement, armour and effects; the Storm ignores players protected after a kill, anything within 50 blocks of a Symbiont, invisible targets from phase 4 and anything under its body.
+- Third pass: placed bombs shelter their surroundings; phase 4+ heads ignore and drop targets behind the back; creative, teleporting and team targets are dropped; shared 40 block hunchback search box.
+
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
 
 ## 2026-12-27 Formidibomb detection follow-up

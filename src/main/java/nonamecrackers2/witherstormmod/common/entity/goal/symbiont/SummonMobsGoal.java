@@ -1,5 +1,14 @@
 package nonamecrackers2.witherstormmod.common.entity.goal.symbiont;
 
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
+import nonamecrackers2.witherstormmod.common.entity.SickenedZombie;
+import nonamecrackers2.witherstormmod.common.entity.SickenedSkeleton;
+import nonamecrackers2.witherstormmod.common.entity.SickenedVillager;
+import nonamecrackers2.witherstormmod.common.entity.SickenedPillager;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -9,7 +18,6 @@ import net.minecraft.util.random.SimpleWeightedRandomList;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -73,44 +81,67 @@ public final class SummonMobsGoal extends Goal {
       time--;
       if (time % 10 == 0 && entity.level() instanceof ServerLevel level) {
          summonRandomMob(level, entity.blockPosition(), entity.getRandom(), 16,
-            entity.shouldIncreaseDifficulty() ? HARDER : NORMAL);
+            entity.shouldIncreaseDifficulty() ? HARDER : NORMAL,
+            entity.shouldIncreaseDifficulty());
       }
    }
    @Override public void stop() {
       if (!entity.isTransitioning() && entity.getStage() == WitheredSymbiontEntity.BossfightStage.SUMMONING) entity.nextStage();
    }
    public static Mob summonRandomMob(ServerLevel level, BlockPos center, RandomSource random, int radius,
-         SimpleWeightedRandomList<EntityType<? extends Mob>> types) {
+         SimpleWeightedRandomList<EntityType<? extends Mob>> types, boolean advanced) {
       EntityType<? extends Mob> type = types.getRandomValue(random).orElse(null);
       if (type == null) return null;
       Mob mob = type.create(level);
       if (mob == null) return null;
       BlockPos spawn = null;
-      for (int attempt = 0; attempt < 10; attempt++) {
-         BlockPos candidate = center.offset(random.nextInt(radius * 2 + 1) - radius,
-            random.nextInt(radius + 1), random.nextInt(radius * 2 + 1) - radius);
-         for (int down = 0; down < 30 && level.getBlockState(candidate.below()).isAir(); down++) candidate = candidate.below();
-         if (!SpawnPlacements.isSpawnPositionOk(type, level, candidate)) continue;
-         mob.moveTo(candidate.getX() + 0.5D, candidate.getY() + 1.0D, candidate.getZ() + 0.5D,
-            random.nextFloat() * 360.0F, 0.0F);
-         if (!level.noCollision(mob)) continue;
-         spawn = candidate;
-         break;
+      for (int attempt = 0; attempt < 5; attempt++) {
+         int x = center.getX() + random.nextInt(radius) - radius / 2;
+         int z = center.getZ() + random.nextInt(radius) - radius / 2;
+         BlockPos candidate = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
+         if (SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, candidate, type) && candidate.distSqr(center) > 6.0D) {
+            spawn = candidate;
+            break;
+         }
       }
-      if (spawn == null) { mob.discard(); return null; }
-      EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(spawn), MobSpawnType.EVENT, null);
+      if (spawn == null || !hasSpace(level, type, spawn)) { mob.discard(); return null; }
+      mob.moveTo(spawn.getX() + 0.5D, spawn.getY() + 1.0D, spawn.getZ() + 0.5D, random.nextFloat() * 360.0F, 0.0F);
+      EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(spawn), MobSpawnType.TRIGGERED, null);
+      // Matches WitherSickened.CAN_WEAR_ARMOR.
+      if (mob instanceof SickenedZombie || mob instanceof SickenedSkeleton
+            || mob instanceof SickenedVillager || mob instanceof SickenedPillager) {
+         SymbiontSummonEquipment.apply(mob, level.getCurrentDifficultyAt(spawn),
+            advanced);
+      }
       AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
       if (health != null) {
-         health.addOrUpdateTransientModifier(new AttributeModifier(ResourceLocation.fromNamespaceAndPath("witherstormmod", "symbiont_summon_health"),
+         health.addOrReplacePermanentModifier(new AttributeModifier(ResourceLocation.fromNamespaceAndPath("witherstormmod", "symbiont_summon_health"),
             -(random.nextDouble() + 0.5D) * 2.0D, AttributeModifier.Operation.ADD_VALUE));
          mob.setHealth(mob.getMaxHealth());
       }
       AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
-      if (speed != null) speed.addOrUpdateTransientModifier(new AttributeModifier(
+      if (speed != null) speed.addOrReplacePermanentModifier(new AttributeModifier(
          ResourceLocation.fromNamespaceAndPath("witherstormmod", "symbiont_summon_speed"), -0.08D, AttributeModifier.Operation.ADD_VALUE));
       mob.setPersistenceRequired();
+      mob.playAmbientSound();
       mob.spawnAnim();
+      puff(level, mob, WitherStormModParticleTypes.COMMAND_BLOCK.get(), 0.2D);
+      puff(level, mob, ParticleTypes.LARGE_SMOKE, 0.01D);
       level.addFreshEntityWithPassengers(mob);
       return mob;
+   }
+
+   private static boolean hasSpace(ServerLevel level, EntityType<?> type, BlockPos pos) {
+      var size = type.getDimensions();
+      for (BlockPos block : BlockPos.betweenClosed(pos,
+            pos.offset(BlockPos.containing(size.width(), size.height(), size.width())))) {
+         if (!level.getBlockState(block).getCollisionShape(level, block).isEmpty()) return false;
+      }
+      return true;
+   }
+
+   private static void puff(ServerLevel level, Mob mob, ParticleOptions particle, double speed) {
+      level.sendParticles(particle, mob.getX(), mob.getEyeY(), mob.getZ(), 20,
+         mob.getRandom().nextGaussian(), mob.getRandom().nextGaussian(), mob.getRandom().nextGaussian(), speed);
    }
 }

@@ -245,7 +245,8 @@ public class SickenedEvents {
    @SubscribeEvent
    public static void onDeath(LivingDeathEvent event) {
       if (event.getEntity().level().isClientSide
-            || !(event.getSource().getEntity() instanceof WitherSickened)
+            || !(event.getSource().getEntity() instanceof WitherSickened
+               || event.getSource().getEntity() instanceof nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity)
             || !(event.getEntity() instanceof Mob victim)) return;
       EntityType<?> originalType = victim.getType();
       EntityType<? extends Mob> type = sickenedOf(originalType);

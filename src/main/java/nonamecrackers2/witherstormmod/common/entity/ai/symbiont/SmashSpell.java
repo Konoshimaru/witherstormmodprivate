@@ -16,14 +16,22 @@ public final class SmashSpell extends SymbiontSpell {
    @Override public void cast(LivingEntity target) { if (!entity.getBlockStateOn().isAir()) stomp(target); }
    private void stomp(LivingEntity target) {
       if (entity.getBlockStateOn().isAir()) return;
+      float jump = entity.getJumpPower() * 5.0F;
+      var boost = entity.getEffect(net.minecraft.world.effect.MobEffects.JUMP);
+      if (boost != null) jump += 0.1F * (boost.getAmplifier() + 1);
       double x = entity.getX() - target.getX();
       double z = entity.getZ() - target.getZ();
       double scale = Math.min(0.2D, entity.distanceTo(target) * 0.05D);
-      Vec3 previous = entity.getDeltaMovement();
-      entity.setDeltaMovement(new Vec3(-x * scale + previous.x, 1.0D, -z * scale + previous.z));
+      entity.setDeltaMovement(new Vec3(-x * scale, jump, -z * scale));
       entity.setSmashing(true);
+      entity.playSound(entity.getBlockStateOn().getSoundType().getBreakSound(), 4.0F, 1.0F);
    }
    @Override public void doCasting(LivingEntity target) {
+      if (entity.shouldIncreaseDifficulty() && entity.level() instanceof net.minecraft.server.level.ServerLevel level) {
+         level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
+            entity.getX() + entity.getRandom().nextFloat(), entity.getY(),
+            entity.getZ() + entity.getRandom().nextFloat(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+      }
       if (stomps > 0 && cooldown <= 0) {
          stomp(target);
          stomps--;

@@ -36,6 +36,16 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue CRAFT_FUSE_TICKS;
    public static final ModConfigSpec.IntValue CATCH_FIRE_FUSE_TICKS;
    public static final ModConfigSpec.BooleanValue PHASE_FIVE_END_ONLY;
+   public static final ModConfigSpec.BooleanValue CAN_SUMMON_SYMBIONT;
+   public static final ModConfigSpec.BooleanValue SHOULD_SYMBIONT_ATTACK_MOBS;
+   public static final ModConfigSpec.BooleanValue ATTACKABLE_WHEN_NOT_VULNERABLE;
+   public static final ModConfigSpec.BooleanValue BOOK_DROPS_IN_INVENTORY;
+   public static final ModConfigSpec.IntValue SYMBIONT_CHECK_SECONDS;
+   public static final ModConfigSpec.IntValue STORM_SUMMONING_MINUTES;
+   public static final ModConfigSpec.IntValue PLAYER_SUMMONING_MINUTES;
+   public static final ModConfigSpec.IntValue PLAYER_SUMMONING_MINUTES_ON_KILL;
+   public static final ModConfigSpec.IntValue PLAYER_INVULNERABLE_TIME;
+   public static final ModConfigSpec.DoubleValue HEALTH_SCALE_PER_PLAYER;
    public static final ModConfigSpec.BooleanValue LOWER_BLOCK_RESISTANCE;
    public static final ModConfigSpec.BooleanValue SHOULD_SHOW_HOLE;
    public static final ModConfigSpec.BooleanValue RANDOM_BOWELS_ENTRANCE;
@@ -235,6 +245,19 @@ public final class WitherStormModConfig {
          define("randomStrollingWhenTargetHidden", true);
       RANDOM_SPEED_UP = BUILDER.comment("Allows the Storm to randomly speed up when its target changes.").
          define("randomlySpeedUpWithTargetChange", false);
+      BUILDER.pop();
+
+      BUILDER.push("withered_symbiont");
+      CAN_SUMMON_SYMBIONT = BUILDER.define("canSummonSymbiont", true);
+      SHOULD_SYMBIONT_ATTACK_MOBS = BUILDER.define("shouldSymbiontAttackMobs", false);
+      ATTACKABLE_WHEN_NOT_VULNERABLE = BUILDER.define("attackableWhenNotVulnerable", false);
+      BOOK_DROPS_IN_INVENTORY = BUILDER.define("bookDropsInInventory", true);
+      SYMBIONT_CHECK_SECONDS = BUILDER.defineInRange("minimumSpawnCheckInterval", 60, 1, 240);
+      STORM_SUMMONING_MINUTES = BUILDER.defineInRange("witherStormSummoningDelay", 10, 1, 20);
+      PLAYER_SUMMONING_MINUTES = BUILDER.defineInRange("playerSummoningDelay", 10, 1, 60);
+      PLAYER_SUMMONING_MINUTES_ON_KILL = BUILDER.defineInRange("playerSummoningDelayOnKill", 40, 1, 60);
+      PLAYER_INVULNERABLE_TIME = BUILDER.defineInRange("playerInvulnerableTime", 5, 1, 10);
+      HEALTH_SCALE_PER_PLAYER = BUILDER.defineInRange("healthScalePerPlayer", 20.0, 0.0, 100.0);
       BUILDER.pop();
 
       SPEC = BUILDER.build();

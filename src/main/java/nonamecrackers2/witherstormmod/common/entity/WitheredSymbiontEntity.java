@@ -1,5 +1,7 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
+import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
+import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.SymbiontPlayerData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -18,6 +20,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -48,12 +51,23 @@ public class WitheredSymbiontEntity extends Monster {
    public enum BossfightStage { ATTACKING, SUMMONING, VULNERABLE }
 
    public static final java.util.function.Predicate<LivingEntity> TARGET_PREDICATE =
-      target -> target.isAlive() && !target.isSpectator()
-         && (!(target instanceof Player player) || !player.isCreative());
+      target -> target.isAttackable() && target instanceof Player;
    public static final java.util.function.Predicate<LivingEntity> MOB_TARGET_PREDICATE =
-      target -> TARGET_PREDICATE.test(target) && !(target instanceof WitherSickened);
+      target -> target.isAttackable()
+         && !(target instanceof WitherSickened) && !(target instanceof WitheredSymbiontEntity)
+         && !(target instanceof WitherStormEntity) && !(target instanceof WitherStormHeadEntity)
+         && !(target instanceof TentacleEntity) && !(target instanceof net.minecraft.world.entity.monster.EnderMan)
+         && !(target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)
+         && !(target instanceof net.minecraft.world.entity.boss.wither.WitherBoss)
+         && !(target instanceof net.minecraft.world.entity.monster.WitherSkeleton)
+         && (target instanceof net.minecraft.world.entity.npc.AbstractVillager
+            || target instanceof net.minecraft.world.entity.animal.AbstractGolem || target instanceof Monster
+            || target instanceof net.minecraft.world.entity.animal.Animal
+            || target instanceof net.minecraft.world.entity.NeutralMob || target instanceof Player);
    public static final java.util.function.Predicate<LivingEntity> PULSE_PREDICATE =
-      target -> MOB_TARGET_PREDICATE.test(target) && !(target instanceof WitheredSymbiontEntity);
+      target -> target.isAttackable() && !(target instanceof WitheredSymbiontEntity)
+         && !(target instanceof WitherStormEntity) && !(target instanceof WitherStormHeadEntity)
+         && !(target instanceof TentacleEntity) && !(target instanceof CommandBlockEntity);
 
    private static final EntityDataAccessor<Integer> BOSSFIGHT_STAGE =
       SynchedEntityData.defineId(WitheredSymbiontEntity.class, EntityDataSerializers.INT);
@@ -85,6 +99,12 @@ public class WitheredSymbiontEntity extends Monster {
    private int nextSpellPickCount;
    private int spellsUsed;
    private boolean smashing;
+   private int smashAirTime;
+   private int attackDelay;
+   private int specialDeathTime;
+   private final List<LivingEntity> entitiesToThrow = new ArrayList<>();
+   private final List<UUID> fightContributors = new ArrayList<>();
+   private final List<net.minecraft.world.item.ItemStack> dropItems = new ArrayList<>();
    private boolean halfHealthLimit = true;
    private float tearAlpha;
    private float oldTearAlpha;
@@ -95,6 +115,12 @@ public class WitheredSymbiontEntity extends Monster {
 
    public WitheredSymbiontEntity(EntityType<? extends WitheredSymbiontEntity> type, Level level) {
       super(type, level);
+      this.xpReward = 150;
+      this.lookControl = new net.minecraft.world.entity.ai.control.LookControl(this) {
+         @Override protected boolean resetXRotOnTick() {
+            return !isVulnerable() && !isDeadOrDying();
+         }
+      };
    }
 
    public static AttributeSupplier.Builder createAttributes() {
@@ -103,6 +129,7 @@ public class WitheredSymbiontEntity extends Monster {
          .add(Attributes.MOVEMENT_SPEED, 0.15D)
          .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
          .add(Attributes.ATTACK_DAMAGE, 16.0D)
+         .add(Attributes.STEP_HEIGHT, 1.0D)
          .add(Attributes.FOLLOW_RANGE, 45.0D);
    }
 
@@ -127,8 +154,11 @@ public class WitheredSymbiontEntity extends Monster {
       goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7D));
       goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
       goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-      targetSelector.addGoal(1, new HurtByTargetGoal(this));
+      targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
       targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, TARGET_PREDICATE::test));
+      if (WitherStormModConfig.SHOULD_SYMBIONT_ATTACK_MOBS.get()) {
+         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, MOB_TARGET_PREDICATE::test));
+      }
    }
 
    private void clearBossFightGoals() {
@@ -206,11 +236,18 @@ public class WitheredSymbiontEntity extends Monster {
    public boolean shouldNotGoOverHalfHealth() { return !isNonBossMode() && halfHealthLimit; }
    public boolean shouldIncreaseDifficulty() { return isRushMode() || getHealth() / getMaxHealth() <= 0.5F; }
    public boolean isNonBossMode() { return entityData.get(NON_BOSS_MODE); }
-   public void setNonBossMode(boolean mode) { entityData.set(NON_BOSS_MODE, mode); }
+   public void setNonBossMode(boolean mode) {
+      entityData.set(NON_BOSS_MODE, mode);
+      xpReward = mode ? 25 : 150;
+   }
    public boolean isRushMode() { return entityData.get(RUSH_MODE); }
    public void setRushMode(boolean mode) { entityData.set(RUSH_MODE, mode); }
    public boolean isSmashing() { return smashing; }
-   public void setSmashing(boolean value) { smashing = value; }
+   public void setSmashing(boolean value) {
+      smashing = value;
+      if (value) smashAirTime = 20;
+   }
+   @Override public float getJumpPower() { return super.getJumpPower(); }
    public float getVulnerableAnim(float partialTick) { return Mth.lerp(partialTick, oldCrouchAnim, crouchAnim); }
 
    public SpellType getSpell() { return WitherStormModSymbiontSpellTypes.byId(entityData.get(SPELL_TYPE)); }
@@ -247,7 +284,9 @@ public class WitheredSymbiontEntity extends Monster {
       LivingEntity target = getTarget();
       if (target != null && target.isAlive()) spellInstance.cast(target);
       spellInstance.finish();
-      spellInstance = null;
+      ((net.minecraft.server.level.ServerLevel) level()).sendParticles(
+         nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes.COMMAND_BLOCK.get(),
+         getX(), getEyeY(), getZ(), 10, 0.1D, 0.1D, 0.1D, 0.5D);
    }
 
    public void breakSpell() {
@@ -255,7 +294,6 @@ public class WitheredSymbiontEntity extends Monster {
       spellCastingTime = 0;
       entityData.set(SPELL_CASTING_TICKS, 0);
       if (spellInstance != null) spellInstance.finish();
-      spellInstance = null;
    }
 
    public void setAndCastSpell(SpellType type) {
@@ -269,15 +307,17 @@ public class WitheredSymbiontEntity extends Monster {
    }
 
    public Stream<LivingEntity> getNearbyTargets(java.util.function.Predicate<LivingEntity> predicate) {
-      return level().getEntitiesOfClass(LivingEntity.class,
-         getBoundingBox().inflate(getAttributeValue(Attributes.FOLLOW_RANGE)),
-         target -> target != this && predicate.test(target)).stream();
+      double range = getAttributeValue(Attributes.FOLLOW_RANGE);
+      return level().getNearbyEntities(LivingEntity.class,
+         net.minecraft.world.entity.ai.targeting.TargetingConditions.forCombat().range(range).selector(predicate::test),
+         this, getBoundingBox().inflate(range)).stream().filter(target -> target != this);
    }
 
    public LivingEntity getRandomNearbyTargetOrFallback(LivingEntity fallback,
          java.util.function.Predicate<LivingEntity> predicate) {
-      List<LivingEntity> nearby = getNearbyTargets(predicate).toList();
-      return nearby.isEmpty() ? fallback : nearby.get(random.nextInt(nearby.size()));
+      List<LivingEntity> nearby = getNearbyTargets(predicate).filter(target -> target != fallback).toList();
+      if (nearby.isEmpty() || random.nextInt(nearby.size() + 1) == 0) return fallback;
+      return nearby.get(random.nextInt(nearby.size()));
    }
 
    public void setOwner(WitherStormEntity storm) {
@@ -297,41 +337,300 @@ public class WitheredSymbiontEntity extends Monster {
       super.tick();
       oldCrouchAnim = crouchAnim;
       if (isVulnerable()) crouchAnim = Math.min(0.6F, crouchAnim + ((1.0F - crouchAnim) * 0.1F + 0.02F));
-      else crouchAnim = Math.max(0.0F, crouchAnim - 0.1F);
+      else crouchAnim = Math.max(0.0F, crouchAnim + (-crouchAnim * 0.4F - 0.1F));
       oldTearAlpha = tearAlpha;
-      float targetAlpha = isVulnerable() ? 1.0F : 0.0F;
-      tearAlpha = Mth.clamp(tearAlpha + (targetAlpha - tearAlpha) * 0.05F, 0.0F, 1.0F);
-
+      boolean tearShown = isVulnerable() || WitherStormModConfig.ATTACKABLE_WHEN_NOT_VULNERABLE.get();
+      tearAlpha = Mth.clamp(tearAlpha + (tearShown ? 0.05F : -0.05F), 0.0F, 1.0F);
       if (!level().isClientSide) {
          bossInfo.setName(getDisplayName());
          bossInfo.setProgress(getMaxHealth() <= 0.0F ? 0.0F : getHealth() / getMaxHealth());
-         stageTicks++;
-         if (nextSpellPickCount > 0) nextSpellPickCount--;
-         if (spellCastingTime > 0) {
-            spellCastingTime--;
-            entityData.set(SPELL_CASTING_TICKS, spellCastingTime);
-            doSpellCasting();
-            if (spellCastingTime <= 0) castSpell();
-         }
-         if (getStage() == BossfightStage.ATTACKING && getTarget() != null && spellsUsed > 5
-               && !isCastingSpell() && stageTicks % 80 == 0) {
-            setStage(BossfightStage.SUMMONING);
-         } else if (getStage() == BossfightStage.VULNERABLE && stageTicks > 4800) {
-            setStage(BossfightStage.ATTACKING);
+      }
+   }
+
+   @Override
+   public void aiStep() {
+      super.aiStep();
+      stageTicks++;
+      if (!level().isClientSide) tickCombat();
+      else if (getSyncedCastingTicks() > 0 || isSummoningMobs()) spawnCastingParticles();
+      if (getDeltaMovement().horizontalDistanceSqr() > 2.5E-7D && random.nextInt(5) == 0) {
+         BlockPos below = BlockPos.containing(getX(), getY() - 0.2D, getZ());
+         BlockState state = level().getBlockState(below);
+         if (!state.isAir()) {
+            level().addParticle(new net.minecraft.core.particles.BlockParticleOption(
+                  net.minecraft.core.particles.ParticleTypes.BLOCK, state).setPos(below),
+               getX() + (random.nextFloat() - 0.5D) * getBbWidth(), getY() + 0.1D,
+               getZ() + (random.nextFloat() - 0.5D) * getBbWidth(),
+               4.0D * (random.nextFloat() - 0.5D), 0.5D, (random.nextFloat() - 0.5D) * 4.0D);
          }
       }
    }
 
-   public void setTearsVisible(boolean visible) {
-      if (visible && !isVulnerable()) setStage(BossfightStage.VULNERABLE);
-      else if (!visible && isVulnerable()) setStage(BossfightStage.ATTACKING);
+   private void spawnCastingParticles() {
+      for (int i = 0; i < 5; i++) {
+         double x = getX() + random.nextGaussian() * 2.0D;
+         double y = getEyeY() + random.nextGaussian() * 2.0D;
+         double z = getZ() + random.nextGaussian() * 2.0D;
+         net.minecraft.world.phys.Vec3 delta = getEyePosition(1.0F).subtract(x, y, z).normalize().scale(0.2D);
+         level().addParticle(nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes.COMMAND_BLOCK.get(),
+            x, y, z, delta.x, delta.y, delta.z);
+      }
    }
+
+   private void tickCombat() {
+      if (spellCastingTime > 0) {
+         spellCastingTime--;
+         entityData.set(SPELL_CASTING_TICKS, spellCastingTime);
+         doSpellCasting();
+         if (spellCastingTime <= 0) castSpell();
+         tickProtection(getSpell());
+      }
+      if (nextSpellPickCount > 0) nextSpellPickCount--;
+      tickSmash();
+      if (getStage() == BossfightStage.ATTACKING && getTarget() != null && spellsUsed > 5
+            && !isCastingSpell() && stageTicks % 80 == 0) {
+         nextStage();
+      } else if (getStage() == BossfightStage.VULNERABLE && stageTicks > 4800) {
+         nextStage();
+      }
+      if (attackDelay > 0 && --attackDelay <= 0 && isVulnerable()) setStage(BossfightStage.ATTACKING);
+   }
+
+   /** Players who get close while a protected spell is being cast are thrown back. */
+   private void tickProtection(SpellType type) {
+      if (!type.doProtection()) return;
+      var conditions = net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat()
+         .range(type.protectionRadius()).selector(target -> target instanceof Player);
+      for (Player player : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(type.protectionRadius()))) {
+         if (!entitiesToThrow.contains(player) && conditions.test(this, player)) {
+            entitiesToThrow.add(player);
+            playSound(WitherStormModSoundEvents.WITHERED_SYMBIONT_LAUNCH_MOB.get(), 16.0F, 1.0F);
+         }
+      }
+      for (var iterator = entitiesToThrow.iterator(); iterator.hasNext(); ) {
+         LivingEntity target = iterator.next();
+         if (conditions.test(this, target)) {
+            target.setDeltaMovement(position().subtract(target.position()).normalize().add(0.0D, -0.5D, 0.0D)
+               .scale(-type.protectionThrowStrength()));
+            target.hurtMarked = true;
+         } else {
+            iterator.remove();
+         }
+      }
+   }
+
+   /** A smash hangs for 20 ticks, slams down, and explodes on landing. */
+   private void tickSmash() {
+      if (!smashing) return;
+      if (smashAirTime > 0) {
+         if (--smashAirTime <= 0) setDeltaMovement(getDeltaMovement().x, -5.0D, getDeltaMovement().z);
+      } else if (onGround()) {
+         smashing = false;
+         level().explode(this, getX(), getY(), getZ(), shouldIncreaseDifficulty() ? 2.5F : 1.5F,
+            net.minecraft.world.level.Level.ExplosionInteraction.MOB);
+      }
+   }
+
    public float getTearAlpha(float partialTick) { return Mth.lerp(partialTick, oldTearAlpha, tearAlpha); }
 
+   /** Only the tear on its back can be hurt. */
    @Override
    public boolean hurt(DamageSource source, float amount) {
-      if (!isVulnerable() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-      return super.hurt(source, amount);
+      net.minecraft.world.entity.Entity direct = source.getDirectEntity();
+      if (direct instanceof net.minecraft.world.entity.projectile.AbstractHurtingProjectile
+            || direct instanceof net.minecraft.world.entity.projectile.AbstractArrow) {
+         var owner = ((net.minecraft.world.entity.projectile.Projectile) direct).getOwner();
+         if (owner instanceof WitherSickened || owner instanceof WitheredSymbiontEntity) return false;
+      }
+      if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
+      boolean needsVulnerable = isCastingSpell() || !WitherStormModConfig.ATTACKABLE_WHEN_NOT_VULNERABLE.get();
+      if (needsVulnerable && !isVulnerable()) return false;
+      net.minecraft.world.entity.Entity attacker = source.getEntity();
+      if (attacker == null) return false;
+      double angle = Math.atan2(attacker.getX() - getX(), attacker.getZ() - getZ()) * Mth.RAD_TO_DEG;
+      // positiveModulo: the original's plain % lets large body yaws count as a hit from any side.
+      double difference = Mth.positiveModulo(-yBodyRot - angle + 540.0D, 360.0D);
+      if (difference > 40.0D && difference < 320.0D) return false;
+      if (level().isClientSide) return super.hurt(source, amount);
+      if (isVulnerable() && attackDelay <= 0) attackDelay = 20;
+      if (!isVulnerable() && attacker instanceof LivingEntity living && !isDeadOrDying()) {
+         WitherStormModSymbiontSpellTypes.SMASH.makeSpell(this).cast(living);
+      }
+      if (source.is(DamageTypeTags.IS_EXPLOSION)) amount /= 4.0F;
+      if (shouldNotGoOverHalfHealth()) {
+         float predicted = getHealth() - amount;
+         amount = Math.min(amount - (getMaxHealth() / 2.0F - predicted), amount);
+      }
+      float before = getHealth();
+      boolean hurt = super.hurt(source, amount);
+      if (before - getHealth() >= 5.0F && attacker instanceof Player && !fightContributors.contains(attacker.getUUID())) {
+         fightContributors.add(attacker.getUUID());
+      }
+      return hurt;
+   }
+
+   @Override
+   public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+      float base = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
+      float amount = (int) base > 0 ? base / 2.0F + random.nextInt((int) base) : base;
+      DamageSource source = damageSources().mobAttack(this);
+      boolean hurt = target.hurt(source, amount);
+      if (hurt) {
+         target.setDeltaMovement(target.getDeltaMovement().add(0.0D, 0.8D, 0.0D));
+         target.hurtMarked = true;
+         if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+            net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(server, target, source);
+         }
+         setLastHurtMob(target);
+      }
+      return hurt;
+   }
+
+   @Override
+   protected void doPush(net.minecraft.world.entity.Entity entity) {
+      if (net.minecraft.world.entity.EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(entity)
+            && entity instanceof LivingEntity living && TARGET_PREDICATE.test(living) && random.nextInt(20) == 0) {
+         setTarget(living);
+      }
+      super.doPush(entity);
+   }
+
+   @Override public int decreaseAirSupply(int air) { return air; }
+   @Override public boolean canBeLeashed() { return false; }
+   @Override protected float getSoundVolume() { return isDeadOrDying() ? 1.0F : super.getSoundVolume(); }
+   @Override public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+      return super.getBoundingBoxForCulling().inflate(3.0D);
+   }
+
+   @Override
+   protected boolean canRide(net.minecraft.world.entity.Entity vehicle) {
+      return super.canRide(vehicle) && !(vehicle instanceof net.minecraft.world.entity.vehicle.Boat)
+         && !(vehicle instanceof net.minecraft.world.entity.vehicle.AbstractMinecart);
+   }
+
+   /** Never despawns while a Wither Storm is within 400 blocks. */
+   @Override
+   public void checkDespawn() {
+      if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && shouldDespawnInPeaceful()) {
+         discard();
+      } else if (!isPersistenceRequired() && !requiresCustomPersistence()
+            && level().getEntitiesOfClass(WitherStormEntity.class, getBoundingBox().inflate(400.0D)).isEmpty()) {
+         super.checkDespawn();
+      } else {
+         noActionTime = 0;
+      }
+   }
+
+   @Override
+   public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
+         net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType spawnType,
+         net.minecraft.world.entity.SpawnGroupData data) {
+      int players = level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(150.0D),
+         player -> player.isAlive() && !player.isSpectator()).size();
+      double bonus = players * WitherStormModConfig.HEALTH_SCALE_PER_PLAYER.get();
+      var health = getAttribute(Attributes.MAX_HEALTH);
+      if (players > 1 && bonus > 0.0D && health != null) {
+         health.addOrReplacePermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("witherstormmod", "health_scaling"),
+            bonus, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+         setHealth(getMaxHealth());
+      }
+      return super.finalizeSpawn(level, difficulty, spawnType, data);
+   }
+
+   /** The loot is rolled at death but only handed out when the long death animation ends. */
+   @Override
+   protected void dropFromLootTable(DamageSource source, boolean attackedRecently) {
+      if (isNonBossMode()) {
+         super.dropFromLootTable(source, attackedRecently);
+         return;
+      }
+      var server = (net.minecraft.server.level.ServerLevel) level();
+      var table = server.getServer().reloadableRegistries().getLootTable(getLootTable());
+      var builder = new net.minecraft.world.level.storage.loot.LootParams.Builder(server)
+         .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, this)
+         .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, position())
+         .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, source)
+         .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ATTACKING_ENTITY, source.getEntity())
+         .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DIRECT_ATTACKING_ENTITY, source.getDirectEntity());
+      if (attackedRecently && lastHurtByPlayer != null) {
+         builder.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER, lastHurtByPlayer)
+            .withLuck(lastHurtByPlayer.getLuck());
+      }
+      dropItems.clear();
+      dropItems.addAll(table.getRandomItems(
+         builder.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY), getLootTableSeed()));
+   }
+
+   @Override
+   protected void tickDeath() {
+      if (isNonBossMode()) {
+         super.tickDeath();
+         return;
+      }
+      specialDeathTime++;
+      if (level().isClientSide) {
+         for (int i = 0; i < (320 - specialDeathTime) / 40; i++) {
+            deathParticle(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE);
+         }
+      }
+      setXRot(getXRot() + Mth.clamp(Mth.degreesDifference(getXRot(), -50.0F), -3.0F, 3.0F));
+      if (specialDeathTime != 320) return;
+      if (level().isClientSide) {
+         for (int i = 0; i < 20; i++) deathParticle(net.minecraft.core.particles.ParticleTypes.POOF);
+      } else {
+         handOutDrops();
+      }
+      remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+   }
+
+   private void deathParticle(net.minecraft.core.particles.ParticleOptions particle) {
+      level().addParticle(particle, getRandomX(1.0D), getRandomY(), getRandomZ(1.0D),
+         random.nextGaussian() * 0.02D, random.nextGaussian() * 0.02D, random.nextGaussian() * 0.02D);
+   }
+
+   /** With several players nearby each contributor gets a copy; otherwise the loot floats where it died. */
+   private void handOutDrops() {
+      List<Player> players = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(20.0D),
+         player -> !player.isSpectator());
+      if (players.size() > 1 && !fightContributors.isEmpty() && WitherStormModConfig.BOOK_DROPS_IN_INVENTORY.get()) {
+         for (UUID id : fightContributors) {
+            for (Player player : players) {
+               if (!player.getUUID().equals(id)) continue;
+               for (var stack : dropItems) {
+                  var copy = stack.copy();
+                  if (!copy.isEmpty() && !player.getInventory().add(copy)) {
+                     var item = spawnAtLocation(copy);
+                     if (item != null) {
+                        item.moveTo(player.position());
+                        item.setTarget(id);
+                     }
+                  }
+               }
+            }
+         }
+      } else {
+         for (var stack : dropItems) {
+            net.minecraft.world.entity.item.ItemEntity item = stack.isEmpty() ? null : spawnAtLocation(stack, 8.0F);
+            if (item != null) {
+               item.setDeltaMovement(0.0D, -0.08D, 0.0D);
+               item.setNoGravity(true);
+            }
+         }
+      }
+      dropItems.clear();
+   }
+
+   @Override
+   public void die(DamageSource source) {
+      super.die(source);
+      if (level().isClientSide) return;
+      WitherStormEntity owner = getOwner();
+      if (getKillCredit() instanceof Player player && owner != null) SymbiontPlayerData.markKilled(player, owner);
+      for (Player player : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(20.0D))) {
+         SymbiontPlayerData.makeInvulnerable(player,
+            WitherStormModConfig.PLAYER_INVULNERABLE_TIME.get() * 1200 + player.getRandom().nextInt(1200));
+      }
    }
 
    @Override
@@ -377,6 +676,18 @@ public class WitheredSymbiontEntity extends Monster {
       entityData.set(SHOULD_NOT_GO_OVER_HALF, halfHealthLimit);
       summoner = tag.hasUUID("Summoner") ? tag.getUUID("Summoner") : null;
 
+      attackDelay = tag.getInt("AttackDelay");
+      smashing = tag.getBoolean("Smashing");
+      smashAirTime = tag.getInt("SmashAirTime");
+      setNonBossMode(tag.getBoolean("NonBossMode"));
+      fightContributors.clear();
+      for (var entry : tag.getList("FightContributors", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
+         fightContributors.add(net.minecraft.nbt.NbtUtils.loadUUID(entry));
+      }
+      dropItems.clear();
+      for (var entry : tag.getList("DropItems", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+         net.minecraft.world.item.ItemStack.parse(registryAccess(), entry).ifPresent(dropItems::add);
+      }
       // setStage initializes the stage's goal set and resets its clock. Restore
       // the saved values only after that initialization to avoid erasing them.
       if (!level().isClientSide) setStage(loadedStage);
@@ -402,6 +713,15 @@ public class WitheredSymbiontEntity extends Monster {
       tag.putBoolean("NonBossMode", isNonBossMode());
       tag.putBoolean("RushMode", isRushMode());
       tag.putBoolean("HalfHealthLimit", halfHealthLimit);
+      tag.putInt("AttackDelay", attackDelay);
+      tag.putBoolean("Smashing", smashing);
+      tag.putInt("SmashAirTime", smashAirTime);
+      var contributors = new net.minecraft.nbt.ListTag();
+      for (UUID id : fightContributors) contributors.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+      tag.put("FightContributors", contributors);
+      var drops = new net.minecraft.nbt.ListTag();
+      for (var stack : dropItems) if (!stack.isEmpty()) drops.add(stack.save(registryAccess()));
+      tag.put("DropItems", drops);
       tag.putString("Spell", WitherStormModSymbiontSpellTypes.nameOf(getSpell()));
       if (summoner != null) tag.putUUID("Summoner", summoner);
    }
@@ -416,7 +736,8 @@ public class WitheredSymbiontEntity extends Monster {
    }
    @Override
    protected SoundEvent getDeathSound() {
-      return WitherStormModSoundEvents.WITHERED_SYMBIONT_DEATH.get();
+      return isNonBossMode() ? WitherStormModSoundEvents.WITHERED_SYMBIONT_NORMAL_DEATH.get()
+         : WitherStormModSoundEvents.WITHERED_SYMBIONT_DEATH.get();
    }
    @Override
    protected void playStepSound(BlockPos pos, BlockState state) {
