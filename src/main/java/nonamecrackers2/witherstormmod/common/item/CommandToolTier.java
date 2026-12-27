@@ -1,5 +1,7 @@
 package nonamecrackers2.witherstormmod.common.item;
 
+import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
+
 import java.util.function.Supplier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
@@ -20,7 +22,7 @@ public enum CommandToolTier implements Tier {
    IRON_CMD(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 8.0F, 6.5F, 10, () -> Ingredient.of(Items.IRON_INGOT)),
    GOLD_CMD(BlockTags.INCORRECT_FOR_STONE_TOOL, 32.0F, 2.5F, 64, () -> Ingredient.of(Items.GOLD_INGOT)),
    COMMAND_BLOCK(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 14.0F, 6.0F, 15, () -> Ingredient.of(Items.DIAMOND)),
-   EYE_OF_THE_STORM(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 12.0F, 7.5F, 25, () -> Ingredient.of(WitherStormModItems.TAINTED_DUST.get())),
+   EYE_OF_THE_STORM(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 12.0F, 7.5F, 25, () -> Ingredient.of(WitherStormModBlocks.TAINTED_DUST.get().asItem())),
    FORMIDI_BLADE(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 12.0F, 6.0F, 15, () -> Ingredient.of(WitherStormModItems.FORMIDIBOMB.get()));
 
    private final TagKey<Block> incorrect;

@@ -187,7 +187,6 @@ public final class WitherStormModConfig {
       DISTRACTION_MIN_DISTANCE = BUILDER.defineInRange("minimumDistractionDistance", 50, 0, 500);
       DISTRACTION_WAIT_MINUTES = BUILDER.defineInRange("distractionWaitTime", 2, 1, 20);
       BOATING_SECONDS = BUILDER.defineInRange("boatingForTooLongSeconds", 60, 30, 300);
-      AMULET_OVERRIDE = BUILDER.define("amuletOverride", true);
       FOLLOW_BIGGER_STORMS = BUILDER.define("witherStormsFollowBiggerStorms", true);
       IGNORE_HIDDEN_TARGET = BUILDER.define("ignoreUltimateTargetIfHidden", true);
       PHASE_DISTANCE_MULTIPLIER = BUILDER.define("usePhaseAsDistanceMultiplier", true);

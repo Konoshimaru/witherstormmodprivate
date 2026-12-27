@@ -1,5 +1,8 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
+
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.network.chat.Component;
@@ -347,7 +350,7 @@ public class CommandBlockEntity extends Mob {
    }
 
    @Override
-   protected void readAdditionalSaveData(CompoundTag tag) {
+   public void readAdditionalSaveData(CompoundTag tag) {
       owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
       State state = State.PLAYING_DEAD;
       if (tag.contains("State")) state = State.values()[Math.floorMod(tag.getInt("State"), State.values().length)];
@@ -364,7 +367,7 @@ public class CommandBlockEntity extends Mob {
    }
 
    @Override
-   protected void addAdditionalSaveData(CompoundTag tag) {
+   public void addAdditionalSaveData(CompoundTag tag) {
       if (owner != null) tag.putUUID("Owner", owner);
       tag.putInt("State", getState().ordinal());
       tag.putInt("StateTicks", stateTicks);

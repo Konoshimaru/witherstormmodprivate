@@ -1,5 +1,7 @@
 package nonamecrackers2.witherstormmod.client;
 
+import java.util.stream.StreamSupport;
+
 import java.util.Comparator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -34,7 +36,7 @@ public final class WitheredSymbiontMusic {
       WitheredSymbiontEntity candidate = null;
       if (minecraft.level != null && minecraft.player != null
             && FormidibombClientConfig.PLAY_SYMBIONT_THEME.get()) {
-         candidate = minecraft.level.entitiesForRendering().stream()
+         candidate = StreamSupport.stream(minecraft.level.entitiesForRendering().spliterator(), false)
             .filter(WitheredSymbiontEntity.class::isInstance)
             .map(WitheredSymbiontEntity.class::cast)
             .filter(WitheredSymbiontEntity::isAlive)

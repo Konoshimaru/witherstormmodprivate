@@ -33,7 +33,7 @@ public final class WitherSkullsSpell extends SymbiontSpell {
       double y = entity.getEyeY() + rawY;
       double z = entity.getZ() + zOffset + rawZ;
       Vec3 delta = new Vec3(x, y, z).subtract(target.getEyePosition()).normalize().scale(-2.5D);
-      WitherSkull skull = new WitherSkull(level, entity, delta.x, delta.y, delta.z);
+      WitherSkull skull = new WitherSkull(level, entity, delta);
       skull.setPos(x, y, z);
       if (entity.getRandom().nextInt(11) == 1) skull.setDangerous(true);
       level.addFreshEntity(skull);
