@@ -140,16 +140,17 @@ public final class BowelsFight {
                return savedStart;
             }
          }
-         // Never silently move a Storm to a different arena if its saved arena
-         // cannot be resolved; that could split an encounter across two structures.
-         return null;
+         // If the centre is not in the structure's start chunk, continue the
+         // deterministic ring search below, but only accept this saved centre.
       }
 
       // Match the original manager: search outward in square rings from the last
       // allocated arena instead of assigning each Storm an arbitrary X-axis slot.
-      BlockPos origin = arenas.reservedCenters.isEmpty()
-         ? BlockPos.ZERO
-         : arenas.reservedCenters.values().stream().reduce((first, second) -> second).orElse(BlockPos.ZERO);
+      BlockPos origin = reservedCenter != null
+         ? reservedCenter
+         : arenas.reservedCenters.isEmpty()
+            ? BlockPos.ZERO
+            : arenas.reservedCenters.values().stream().reduce((first, second) -> second).orElse(BlockPos.ZERO);
       int sectionX = origin.getX() >> 4;
       int sectionZ = origin.getZ() >> 4;
       for (int area = 0; area <= 100; area++) {
@@ -167,6 +168,7 @@ public final class BowelsFight {
                if (start == null || !start.isValid() || start.getPieces().isEmpty()) continue;
                BlockPos middle = start.getPieces().get(0).getBoundingBox().getCenter();
                BlockPos center = new BlockPos(middle.getX(), 0, middle.getZ());
+               if (reservedCenter != null && !reservedCenter.equals(center)) continue;
                if (arenas.isReservedByOther(storm, center)) continue;
                arenas.reserve(storm, center);
                return start;
