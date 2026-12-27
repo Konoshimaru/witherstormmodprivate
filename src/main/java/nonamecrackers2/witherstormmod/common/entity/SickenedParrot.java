@@ -3,9 +3,6 @@ package nonamecrackers2.witherstormmod.common.entity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.entity.MobType;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
-
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -27,13 +24,7 @@ public class SickenedParrot extends Parrot implements WitherSickened, Enemy {
    public SickenedParrot(EntityType<? extends SickenedParrot> type, Level level) {
       super(type, level);
    }
-
-   @Override
-   public MobType getMobType() {
-      return WitherStormModMobTypes.SICKENED;
-   }
-
-   public static AttributeSupplier.Builder createSickenedAttributes() {
+public static AttributeSupplier.Builder createSickenedAttributes() {
       return Monster.createMonsterAttributes()
          .add(Attributes.MOVEMENT_SPEED, 0.4)
          .add(Attributes.MAX_HEALTH, 16.0)

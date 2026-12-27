@@ -1,8 +1,5 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
-import net.minecraft.world.entity.MobType;
-import nonamecrackers2.witherstormmod.common.init.WitherStormModMobTypes;
-
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -29,13 +26,7 @@ public class SickenedChicken extends Chicken implements WitherSickened, Enemy {
    public SickenedChicken(EntityType<? extends SickenedChicken> type, Level level) {
       super(type, level);
    }
-
-   @Override
-   public MobType getMobType() {
-      return WitherStormModMobTypes.SICKENED;
-   }
-
-   public static AttributeSupplier.Builder createSickenedAttributes() {
+public static AttributeSupplier.Builder createSickenedAttributes() {
       return Monster.createMonsterAttributes()
          .add(Attributes.MOVEMENT_SPEED, 0.25D)
          .add(Attributes.MAX_HEALTH, 16.0D)
