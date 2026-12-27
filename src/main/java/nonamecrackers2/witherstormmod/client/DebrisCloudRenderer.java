@@ -23,7 +23,7 @@ public final class DebrisCloudRenderer {
    }
 
    public static void render(WitherStormEntity storm, float pt, PoseStack stack, MultiBufferSource buffer, int light) {
-      if (storm.getPhase() < 4) return;
+      if (storm.getPhase() < 4 || storm.isSegmentEntity()) return;
       // Original: clumps drop out of the cloud over the 360 ticks of its death.
       float remaining = Math.max(0.0F, (360.0F - storm.deathTime) / 360.0F);
       RandomSource random = RandomSource.create(storm.getUUID().getLeastSignificantBits());
@@ -43,7 +43,7 @@ public final class DebrisCloudRenderer {
          }
          boolean glowing = random.nextInt(20) == 0 && storm.getPhase() > 5;
          int phase = radius > 80.0F ? 6 : height < 60.0F ? 4 : height < 80.0F ? 5 : 6;
-         if (phase > storm.getPhase() || i >= remaining * 100.0F) continue;
+         if (phase > storm.getPhase() || i >= remaining * 100.0F || !storm.isDebrisClusterEnabled(i)) continue;
          float u = glowing ? 0.3125F : 0.9F, v = glowing ? 0.3125F : 0.8F;
          float u2 = glowing ? 0.375F : 1.0F, v2 = glowing ? 0.375F : 0.9F;
          stack.pushPose();

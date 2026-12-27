@@ -98,6 +98,10 @@ public final class PlayDeadManager {
          if(revivalTicks>WitherStormModConfig.REVIVAL_PLAYER_PROTECTION.get()*1200)recentlyRevived=false;
       }
       WitherStormEntity.PlayDead state=getState();
+      if(!entity.isSegmentEntity()){
+         if(disablesAi()&&ticksSinceInit%5==0)entity.tickPlayDeadDebrisClusters(true);
+         else if(!disablesAi()&&ticksSinceInit%10==0)entity.tickPlayDeadDebrisClusters(false);
+      }
       if(state==WitherStormEntity.PlayDead.NORMAL)return false;
       if(disablesAi()){
          entity.fallDistance=0.0F;

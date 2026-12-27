@@ -345,6 +345,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.defineSynchedData(builder);
       builder.define(PLAY_DEAD, 0);
       builder.define(PLAY_DEAD_TICKS, 0);
+      builder.define(DEBRIS_MASK_A, -1);
+      builder.define(DEBRIS_MASK_B, -1);
+      builder.define(DEBRIS_MASK_C, -1);
+      builder.define(DEBRIS_MASK_D, 15);
       builder.define(BODY_PITCH, 0.0F);
       builder.define(PHASE, 0);
       builder.define(CONSUMED, 0);
@@ -398,6 +402,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       tag.putInt("PlayDeadState", entityData.get(PLAY_DEAD));
       tag.putInt("PlayDeadTicks", playDeadManager.getTicks());
       tag.putFloat("BodyPitch", getXBodyRot());
+      tag.putInt("DebrisMaskA", entityData.get(DEBRIS_MASK_A));
+      tag.putInt("DebrisMaskB", entityData.get(DEBRIS_MASK_B));
+      tag.putInt("DebrisMaskC", entityData.get(DEBRIS_MASK_C));
+      tag.putInt("DebrisMaskD", entityData.get(DEBRIS_MASK_D));
       for (int head = 0; head < 3; head++) {
          tag.putInt("HeadInjury" + head, entityData.get(headInjuryAccessor(head)));
          tag.putFloat("HeadYaw" + head, getHeadYRot(head));
@@ -426,6 +434,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       playDeadManager.applySnapshot(PlayDead.values()[Mth.clamp(tag.getInt("PlayDeadState"), 0, PlayDead.values().length - 1)],
          Math.max(0, tag.getInt("PlayDeadTicks")), Math.max(0, tag.getInt("RevivalTicks")), tag.getBoolean("RecentlyRevived"));
       entityData.set(BODY_PITCH, Mth.clamp(tag.getFloat("BodyPitch"), 0.0F, 90.0F));
+      entityData.set(DEBRIS_MASK_A, tag.contains("DebrisMaskA") ? tag.getInt("DebrisMaskA") : -1);
+      entityData.set(DEBRIS_MASK_B, tag.contains("DebrisMaskB") ? tag.getInt("DebrisMaskB") : -1);
+      entityData.set(DEBRIS_MASK_C, tag.contains("DebrisMaskC") ? tag.getInt("DebrisMaskC") : -1);
+      entityData.set(DEBRIS_MASK_D, tag.contains("DebrisMaskD") ? tag.getInt("DebrisMaskD") : 15);
       setDeltaMovement(tag.getDouble("MotionX"), tag.getDouble("MotionY"), tag.getDouble("MotionZ"));
 
       setDistantRenderTransform(
@@ -809,6 +821,14 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       net.minecraft.network.syncher.SynchedEntityData.defineId(WitherStormEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> PLAY_DEAD_TICKS =
       SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> DEBRIS_MASK_A =
+      SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> DEBRIS_MASK_B =
+      SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> DEBRIS_MASK_C =
+      SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> DEBRIS_MASK_D =
+      SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Float> BODY_PITCH =
       SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.FLOAT);
    private final PlayDeadManager playDeadManager = new PlayDeadManager(this);
@@ -940,6 +960,44 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public void setPlayDeadStateData(PlayDead state) { entityData.set(PLAY_DEAD, state.ordinal()); }
    public int getPlayDeadTicksData() { return entityData.get(PLAY_DEAD_TICKS); }
    public void setPlayDeadTicksData(int ticks) { entityData.set(PLAY_DEAD_TICKS, Math.max(0, ticks)); }
+
+   /** Original: the 100 orbital debris clumps are independently disabled as the Storm falls. */
+   public boolean isDebrisClusterEnabled(int index) {
+      if (index < 0 || index >= 100) return false;
+      int mask = switch (index >>> 5) {
+         case 0 -> entityData.get(DEBRIS_MASK_A);
+         case 1 -> entityData.get(DEBRIS_MASK_B);
+         case 2 -> entityData.get(DEBRIS_MASK_C);
+         default -> entityData.get(DEBRIS_MASK_D);
+      };
+      return (mask & (1 << (index & 31))) != 0;
+   }
+
+   /** Runs the original five/ten-tick random disable/restore pass over the orbiting clumps. */
+   public void tickPlayDeadDebrisClusters(boolean disable) {
+      int[] masks = {
+         entityData.get(DEBRIS_MASK_A), entityData.get(DEBRIS_MASK_B),
+         entityData.get(DEBRIS_MASK_C), entityData.get(DEBRIS_MASK_D)
+      };
+      int passes = Math.max(10, random.nextInt(15));
+      for (int pass = 0; pass < passes; pass++) {
+         for (int index = 0; index < 100; index++) {
+            int word = index >>> 5;
+            int bit = 1 << (index & 31);
+            boolean enabled = (masks[word] & bit) != 0;
+            if ((disable && !enabled) || (!disable && enabled)) continue;
+            if (random.nextInt(100) == 0) {
+               if (disable) masks[word] &= ~bit;
+               else masks[word] |= bit;
+            }
+         }
+      }
+      entityData.set(DEBRIS_MASK_A, masks[0]);
+      entityData.set(DEBRIS_MASK_B, masks[1]);
+      entityData.set(DEBRIS_MASK_C, masks[2]);
+      entityData.set(DEBRIS_MASK_D, masks[3]);
+   }
+
    protected final void syncConsumedEntitiesFromParent(int consumed) {
       entityData.set(CONSUMED, Math.max(0, consumed));
    }
@@ -2268,6 +2326,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public void addAdditionalSaveData(CompoundTag tag) {
       playDeadManager.save(tag);
       tag.putFloat("BodyPitch",getXBodyRot());
+      tag.putInt("DebrisMaskA", entityData.get(DEBRIS_MASK_A));
+      tag.putInt("DebrisMaskB", entityData.get(DEBRIS_MASK_B));
+      tag.putInt("DebrisMaskC", entityData.get(DEBRIS_MASK_C));
+      tag.putInt("DebrisMaskD", entityData.get(DEBRIS_MASK_D));
       net.minecraft.nbt.ListTag pets = new net.minecraft.nbt.ListTag();
       pets.addAll(consumedPets.values());
       tag.put("ConsumedPets", pets);
@@ -2308,6 +2370,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
       super.readAdditionalSaveData(tag);
       playDeadManager.load(tag);
+      entityData.set(DEBRIS_MASK_A, tag.contains("DebrisMaskA") ? tag.getInt("DebrisMaskA") : -1);
+      entityData.set(DEBRIS_MASK_B, tag.contains("DebrisMaskB") ? tag.getInt("DebrisMaskB") : -1);
+      entityData.set(DEBRIS_MASK_C, tag.contains("DebrisMaskC") ? tag.getInt("DebrisMaskC") : -1);
+      entityData.set(DEBRIS_MASK_D, tag.contains("DebrisMaskD") ? tag.getInt("DebrisMaskD") : 15);
       if(tag.contains("BodyPitch")) entityData.set(BODY_PITCH,Mth.clamp(tag.getFloat("BodyPitch"),0.0F,90.0F));
       ultimateTargetManager.read(tag);
       if (tag.contains("ConsumedEntities")) {

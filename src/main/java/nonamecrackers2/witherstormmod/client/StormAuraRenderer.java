@@ -30,6 +30,7 @@ public final class StormAuraRenderer {
    }
 
    public static void render(WitherStormEntity storm, float pt, PoseStack stack, MultiBufferSource buffer, int light) {
+      if (storm.isSegmentEntity()) return;
       float fade = storm.getAuraAlpha(pt);
       if (fade <= 0.0F) return;
       renderRings(storm, pt, fade, stack, buffer, light);
