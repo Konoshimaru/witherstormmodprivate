@@ -1218,8 +1218,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          AABB search = getPhase() > 3 ? getBoundingBox().inflate(range, range + 255.0, range) : getBoundingBox().inflate(40.0, 20.0, 40.0);
          double best = range * range;
          for (FormidibombEntity bomb : level().getEntitiesOfClass(FormidibombEntity.class, search)) {
+            if (!bomb.isAlive()) continue;
             double distance = distanceToSqr(bomb);
-            if (distance <= best && hasLineOfSight(bomb)) {
+            // Match the original FindNearestFormidibombGoal: visibility is checked from
+            // the main head, not from the Storm's body/eye position.
+            if (distance <= best && canHeadSeeEntity(0, bomb)) {
                formidibomb = bomb;
                best = distance;
             }
@@ -1273,6 +1276,14 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       // Storm's own geometry. Use the owning Mob's LOS routine so its own body cannot
       // occlude every candidate before the head has acquired one.
       return hasLineOfSight(target);
+   }
+
+   private boolean canHeadSeeEntity(int head, Entity target) {
+      if (target.level() != level()) return false;
+      Vec3 headPosition = getHeadPos(head);
+      Vec3 targetPosition = target.getEyePosition();
+      return level().clip(new ClipContext(headPosition, targetPosition,
+         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
    }
 
    private boolean isAlreadyTargetedByAnotherHead(int head, LivingEntity target) {
