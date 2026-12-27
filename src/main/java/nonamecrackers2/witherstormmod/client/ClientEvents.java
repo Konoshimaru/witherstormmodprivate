@@ -145,6 +145,7 @@ public class ClientEvents {
    public static void registerMenuScreens(RegisterMenuScreensEvent event) {
       event.register(WitherStormModMenuTypes.WITHERED_PHLEGM.get(), WitheredPhlegmScreen::new);
       event.register(WitherStormModMenuTypes.SUPER_BEACON.get(), SuperBeaconScreen::new);
+      event.register(WitherStormModMenuTypes.SUPER_SUPPORT_BEACON.get(), SuperBeaconScreen::new);
    }
 
    @SubscribeEvent

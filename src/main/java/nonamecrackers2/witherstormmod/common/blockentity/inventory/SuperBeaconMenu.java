@@ -22,7 +22,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModMenuTypes;
  * container. Its data slots keep the client display in sync while all changes
  * are validated and applied by the server.
  */
-public final class SuperBeaconMenu extends AbstractContainerMenu {
+public class SuperBeaconMenu extends AbstractContainerMenu {
    private static final int DATA_COUNT = 8;
    private static final int EFFECT_BUTTON_START = 2;
    private static final int CLEAR_EFFECT_BUTTON = 30;
@@ -32,15 +32,21 @@ public final class SuperBeaconMenu extends AbstractContainerMenu {
    private final ContainerData data;
 
    public SuperBeaconMenu(int id, Inventory inventory) {
-      this(id, inventory, null, new SimpleContainerData(DATA_COUNT));
+      this(id, inventory, null, new SimpleContainerData(DATA_COUNT), WitherStormModMenuTypes.SUPER_BEACON.get());
    }
 
    public SuperBeaconMenu(int id, Inventory inventory, AbstractSuperBeaconBlockEntity beacon) {
-      this(id, inventory, beacon, createData(beacon));
+      this(id, inventory, beacon, createData(beacon), WitherStormModMenuTypes.SUPER_BEACON.get());
    }
 
-   private SuperBeaconMenu(int id, Inventory inventory, AbstractSuperBeaconBlockEntity beacon, ContainerData data) {
-      super(WitherStormModMenuTypes.SUPER_BEACON.get(), id);
+   protected SuperBeaconMenu(int id, Inventory inventory, AbstractSuperBeaconBlockEntity beacon,
+         net.minecraft.world.inventory.MenuType<?> menuType) {
+      this(id, inventory, beacon, createData(beacon), menuType);
+   }
+
+   private SuperBeaconMenu(int id, Inventory inventory, AbstractSuperBeaconBlockEntity beacon,
+         ContainerData data, net.minecraft.world.inventory.MenuType<?> menuType) {
+      super(menuType, id);
       this.beacon = beacon;
       this.data = data;
       this.addDataSlots(data);

@@ -22,6 +22,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import nonamecrackers2.witherstormmod.common.blockentity.inventory.SuperBeaconMenu;
+import nonamecrackers2.witherstormmod.common.blockentity.inventory.SuperSupportBeaconMenu;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
@@ -233,7 +234,9 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
 
    @Override
    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-      return new SuperBeaconMenu(id, inventory, this);
+      return this instanceof SuperSupportBeaconBlockEntity support
+         ? new SuperSupportBeaconMenu(id, inventory, support)
+         : new SuperBeaconMenu(id, inventory, this);
    }
 
    protected void saveBeaconData(CompoundTag tag) {
