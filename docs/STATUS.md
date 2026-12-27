@@ -2,6 +2,13 @@
 
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
 
+## 2026-12-27 Formidibomb detection follow-up
+
+- [~] **Detection sightline corrected:** current port was using `WitherStormEntity.hasLineOfSight(bomb)`, which traces from the Storm's body/eye. Original `FindNearestFormidibombGoal` checks visibility from main head 0 via `headManager.getHead(0).canSee(target)`, tracing from the head position to the target eye position. Port now uses an equivalent collider ray trace from `getHeadPos(0)` to `bomb.getEyePosition()`, and skips dead bombs. Commit: `5e12057`. Build workflow was queued when this note was written.
+- [~] **Phasometer meaning clarified:** `IsFormidibombable` currently means the Storm is at phase 5 and has reached the phase-5 consumption threshold. It does not mean a bomb has been acquired, is within search range, has line of sight, or has reached the fuse threshold for attraction. This matches the current port's intended vulnerability indicator, not a live target-acquisition indicator.
+- [ ] **In-game verification:** test a live Formidibomb directly in front of the main head with clear sight, then repeat with blocks obstructing the head-to-bomb ray. Confirm it is acquired, the head reacts, and the bomb starts moving only once its remaining fuse meets the original `600 + distance` threshold. Also test after moving the bomb out of view and adding a second bomb.
+
+
 ## 2026-12-27 crash fix and Formidibomb audit
 
 - [~] **Withered Symbiont constructor crash:** fixed the null `bossFightGoals` list during `Mob` construction. Java invokes the overridden `registerGoals()` from the superclass constructor before subclass field initializers run; the list is now allocated at the start of `registerGoals()` rather than by a field initializer. Commit: `6bcb165`. Needs CI and in-game confirmation, especially Storm-triggered Symbiont summoning.
