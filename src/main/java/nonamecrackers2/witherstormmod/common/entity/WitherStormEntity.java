@@ -873,7 +873,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          segmentIds[i] = segment.getUUID();
          segmentMissingTicks[i] = 0;
          // SegmentsManager.addSegment copied the parent's raw play-dead state and tick age.
-         segment.setPlayDeadStateRaw(getPlayDeadState(), stateTicks);
+         ((WitherStormEntity) segment).setPlayDeadStateRaw(getPlayDeadState(), stateTicks);
       }
    }
 
