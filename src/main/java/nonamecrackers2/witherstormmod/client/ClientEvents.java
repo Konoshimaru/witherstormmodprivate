@@ -92,6 +92,8 @@ public class ClientEvents {
    public static final ModelLayerLocation P6_5 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase6_5");
    public static final ModelLayerLocation P7 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase7");
    public static final ModelLayerLocation PD = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "dismantled");
+   public static final ModelLayerLocation SEGMENT = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "segment");
+   public static final ModelLayerLocation TORN = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "torn");
 
    @SubscribeEvent
    public static void registerDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {
@@ -169,6 +171,8 @@ public class ClientEvents {
       event.registerLayerDefinition(P6_5, WitherStormIntermediateEvolvedDevourerModel::createLayerDefinition);
       event.registerLayerDefinition(P7, WitherStormEvolvedDevourerModel::createLayerDefinition);
       event.registerLayerDefinition(PD, WitherStormDismantledModel::createLayerDefinition);
+      event.registerLayerDefinition(SEGMENT, nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormSegmentModel::createLayerDefinition);
+      event.registerLayerDefinition(TORN, nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormTornEvolvedDevourerModel::createLayerDefinition);
       event.registerLayerDefinition(FLAMING_SKULL, FlamingWitherSkullRenderer::createLayerDefinition);
    }
 

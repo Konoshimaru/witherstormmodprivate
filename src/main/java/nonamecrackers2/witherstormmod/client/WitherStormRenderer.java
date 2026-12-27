@@ -57,6 +57,8 @@ public class WitherStormRenderer extends WitherBossRenderer {
    private final WitherStormIntermediateEvolvedDevourerModel<WitherStormEntity> p6_5;
    private final WitherStormEvolvedDevourerModel<WitherStormEntity> p7;
    private final WitherStormDismantledModel<WitherStormEntity> pd;
+   private final nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormSegmentModel<WitherStormEntity> segment;
+   private final nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormTornEvolvedDevourerModel<WitherStormEntity> torn;
 
    private static ResourceLocation tex(String name) {
       return ResourceLocation.fromNamespaceAndPath("witherstormmod", DIR + name);
@@ -81,12 +83,13 @@ public class WitherStormRenderer extends WitherBossRenderer {
       p6_5 = new WitherStormIntermediateEvolvedDevourerModel<>(context.bakeLayer(ClientEvents.P6_5));
       p7 = new WitherStormEvolvedDevourerModel<>(context.bakeLayer(ClientEvents.P7));
       pd = new WitherStormDismantledModel<>(context.bakeLayer(ClientEvents.PD));
+      segment = new nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormSegmentModel<>(context.bakeLayer(ClientEvents.SEGMENT));
+      torn = new nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormTornEvolvedDevourerModel<>(context.bakeLayer(ClientEvents.TORN));
    }
 
    private AbstractWitherStormModel<WitherStormEntity> fetchModel(WitherStormEntity entity) {
       int consumed = entity.getConsumedEntities();
-      // Placeholder: the original segment body model is not ported yet, so segments use the phase 4 model.
-      if (entity instanceof nonamecrackers2.witherstormmod.common.entity.WitherStormSegmentEntity) return p4;
+      if (entity instanceof nonamecrackers2.witherstormmod.common.entity.WitherStormSegmentEntity) return segment;
       return switch (entity.getPhase()) {
          case 1 -> consumed >= 250 ? p1_2 : consumed >= 150 ? p1_1 : p1;
          case 2 -> consumed >= 800 ? p2_1 : p2;
@@ -95,7 +98,7 @@ public class WitherStormRenderer extends WitherBossRenderer {
          case 5 -> WitherStormEntity.getConsumptionAmountForPhase(5) < consumed ? p6
             : consumed <= WitherStormEntity.getSubPhaseRequirement(5) ? p5 : p5_5;
          case 6 -> consumed <= WitherStormEntity.getSubPhaseRequirement(6) ? pd : p6_5;
-         case 7 -> p7;
+         case 7 -> entity.isBeingTornApart() ? torn : p7;
          default -> p0;
       };
    }
