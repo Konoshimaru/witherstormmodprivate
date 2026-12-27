@@ -126,7 +126,7 @@ public final class WitherStormModConfig {
          .comment("Whether item drops from any mob killed by the Wither Storm are preserved in Phlegm clusters. Players are always eligible.")
          .define("preserveDropsForAllMobs", false);
       WITHER_STORM_INVULNERABILITY = BUILDER
-         .comment("Whether the Wither Storm is melee attackable and regenerates 10 health every second.")
+         .comment("Whether the Wither Storm regenerates 10 health every second.")
          .define("witherStormInvulnerability", true);
       BUILDER.pop();
 
