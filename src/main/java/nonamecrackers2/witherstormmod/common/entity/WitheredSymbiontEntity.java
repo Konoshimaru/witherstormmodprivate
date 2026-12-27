@@ -70,7 +70,9 @@ public class WitheredSymbiontEntity extends Monster {
 
    private final ServerBossEvent bossInfo = new ServerBossEvent(
       Component.literal("Withered Symbiont"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
-   private final List<Goal> bossFightGoals = new ArrayList<>();
+   // Mob invokes registerGoals() from its constructor, before subclass field initializers run.
+   // Initialize this list inside registerGoals() so it exists during that virtual call.
+   private List<Goal> bossFightGoals;
    private MeleeAttackGoal attackGoal;
    private PrepareSpellGoal prepareSpellGoal;
    private UseSpellGoal useSpellGoal;
@@ -106,7 +108,7 @@ public class WitheredSymbiontEntity extends Monster {
 
    @Override
    protected void registerGoals() {
-      bossFightGoals.clear();
+      bossFightGoals = new ArrayList<>();
       attackGoal = new MeleeAttackGoal(this, 1.0D, true);
       prepareSpellGoal = new PrepareSpellGoal(this);
       useSpellGoal = new UseSpellGoal(this);
