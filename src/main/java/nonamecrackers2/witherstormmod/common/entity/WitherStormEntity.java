@@ -50,6 +50,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModDamageTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.WitherStormUltimateTargetManager;
+import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 
 /** Phase progression, multipart heads, per-head targeting, absorption and Storm-specific flight behaviour. */
 public class WitherStormEntity extends WitherBoss implements WitherStormBase {
@@ -1372,15 +1373,31 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    @Override
    protected void customServerAiStep() {
-      // Keep the Storm-specific boss bar and invulnerability countdown, while restoring
-      // the Wither's passive health regeneration without its vanilla skull/block AI.
+      // Keep the Storm-specific boss bar and invulnerability countdown.
       if (getInvulnerableTicks() > 0) {
          setInvulnerableTicks(getInvulnerableTicks() - 1);
       }
-      if (!isDeadOrDying() && tickCount % 20 == 0 && getHealth() < getMaxHealth()) {
-         heal(1.0F);
+
+      // Original passive regeneration: 10 health every 20 ticks while the
+      // witherStormInvulnerability option is enabled.
+      if (!isDeadOrDying() && isAddedToWorld() && tickCount % 20 == 0 && isCompletelyInvulnerable()) {
+         heal(10.0F);
       }
       stormBossEvent.setProgress(getMaxHealth() <= 0.0F ? 0.0F : Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
+   }
+
+   public boolean isCompletelyInvulnerable() {
+      return WitherStormModConfig.WITHER_STORM_INVULNERABILITY.get();
+   }
+
+   @Override
+   public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+      // The original Storm takes no fall damage, but a sufficiently large fall
+      // still produces its phase-4+ impact sound.
+      if (calculateFallDamage(distance, multiplier) > 15 && getPhase() > 3) {
+         playSound(WitherStormModSoundEvents.WITHER_STORM_THUMP.get(), getSoundVolume() + 3.0F, 1.0F);
+      }
+      return false;
    }
 
    @Override

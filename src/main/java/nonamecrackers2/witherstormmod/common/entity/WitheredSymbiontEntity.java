@@ -333,6 +333,12 @@ public class WitheredSymbiontEntity extends Monster {
    }
 
    @Override
+   public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+      // The original Withered Symbiont is immune to fall damage.
+      return false;
+   }
+
+   @Override
    public void startSeenByPlayer(ServerPlayer player) {
       super.startSeenByPlayer(player);
       bossInfo.addPlayer(player);
