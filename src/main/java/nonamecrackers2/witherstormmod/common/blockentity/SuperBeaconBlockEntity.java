@@ -149,7 +149,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       if (created instanceof Mob mob) {
          mob.load(this.resummoningData.copy());
          Vec3 center = Vec3.atCenterOf(this.getBlockPos());
-         mob.moveTo(center.x, center.y + 1.0D, center.z,
+         mob.moveTo(center.x, this.getBlockPos().getY() + 3.0D, center.z,
             serverLevel.getRandom().nextFloat() * 360.0F, 0.0F);
          if (serverLevel.addFreshEntity(mob)) {
             AdvancementHelper.awardNearby(serverLevel, this.getBlockPos(), 48.0D,
