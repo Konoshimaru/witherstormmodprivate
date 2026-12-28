@@ -164,7 +164,8 @@ public final class PlayDeadManager {
       if(!(entity.level() instanceof ServerLevel server)||entity.isSegmentEntity())return;
       if(podiumPos==null||!podiumPlaced){
          float yaw=(entity.getStormBodyYaw()-90.0F)*Mth.DEG_TO_RAD;
-         BlockPos pos=entity.blockPosition().offset(Mth.floor(Mth.sin(yaw)*5.0F),-4,Mth.floor(Mth.cos(yaw)*5.0F));
+         // Match the original Java float-to-int conversion (truncate toward zero).
+         BlockPos pos=entity.blockPosition().offset((int)(Mth.sin(yaw)*5.0F),-4,(int)(Mth.cos(yaw)*5.0F));
          if(!isPodiumAreaLoaded(server,pos))return;
          StructureTemplate template=server.getStructureManager().get(PODIUM_TEMPLATE).orElse(null);
          if(template==null)return;

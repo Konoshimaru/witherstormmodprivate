@@ -343,6 +343,7 @@ public class CommandBlockEntity extends Mob {
 
    @Override
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+      super.defineSynchedData(builder);
       builder.define(STATE, State.PLAYING_DEAD.ordinal());
       builder.define(HITS, 0);
       builder.define(PHASE, 0);
