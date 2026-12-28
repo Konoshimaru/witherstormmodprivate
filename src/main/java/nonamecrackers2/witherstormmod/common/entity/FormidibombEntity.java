@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.item.enchantment.ProtectionEnchantment;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -229,7 +230,8 @@ public class FormidibombEntity extends PrimedTnt implements nonamecrackers2.with
          double power = (1.0 - distance) * Explosion.getSeenPercent(center, target);
          target.hurt(formidibomb(level, source), (float) ((int) ((power * power + power) / 2.0 * 7.0 * diameter + 1.0)));
          if (target instanceof LivingEntity living) {
-            power *= 1.0 - living.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.EXPLOSION_KNOCKBACK_RESISTANCE);
+            // Match the original explosion knockback dampener (Blast Protection).
+            power = ProtectionEnchantment.getExplosionKnockbackAfterDampener(living, power);
          }
          target.setDeltaMovement(target.getDeltaMovement().add(dx * (power + radius), dy * (power + radius), dz * (power + radius)));
          target.hurtMarked = true;

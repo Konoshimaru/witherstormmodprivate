@@ -1750,7 +1750,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    public double getDesiredSegmentY(int segment) {
       if (getPlayDeadState() == PlayDead.PLAYING_DEAD) {
-         return getBoundingBox().getCenter().y + 10.0;
+         // The original uses the bottom of the Storm's box, not its center.
+         return getBoundingBox().minY + 10.0;
       }
       return getEyeY();
    }

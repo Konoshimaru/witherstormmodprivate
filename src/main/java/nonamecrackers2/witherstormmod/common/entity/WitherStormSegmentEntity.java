@@ -89,7 +89,6 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
       super.addAdditionalSaveData(tag);
       if (parentId != null) tag.putUUID("Parent", parentId);
       tag.putInt("SegmentIndex", index);
-      if (lastSyncedParentState != null) tag.putInt("ParentPlayDeadState", lastSyncedParentState.ordinal());
    }
 
    @Override
@@ -97,10 +96,7 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
       super.readAdditionalSaveData(tag);
       if (tag.hasUUID("Parent")) parentId = tag.getUUID("Parent");
       index = tag.getInt("SegmentIndex");
-      if (tag.contains("ParentPlayDeadState")) {
-         int raw = tag.getInt("ParentPlayDeadState");
-         if (raw >= 0 && raw < WitherStormEntity.PlayDead.values().length)
-            lastSyncedParentState = WitherStormEntity.PlayDead.values()[raw];
-      }
+      // Do not restore lastSyncedParentState: the parent may have changed state
+      // while this segment was unloaded. A null value forces a fresh sync on load.
    }
 }
