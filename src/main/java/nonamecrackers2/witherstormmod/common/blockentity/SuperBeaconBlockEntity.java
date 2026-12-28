@@ -44,7 +44,6 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
    public static final int EFFECT_RADIUS = 128;
    private static final int EFFECT_DURATION = 205;
    private final Map<Color, BlockPos> connected = new EnumMap<>(Color.class);
-   private int craftingCooldown;
    private int resummonTicks;
    private EntityType<?> resummoningEntity;
    private CompoundTag resummoningData = new CompoundTag();
@@ -90,11 +89,8 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
          return;
       }
 
-      if (++this.craftingCooldown >= 20) {
-         this.craftingCooldown = 0;
-         if (!this.tryStartResummoning()) {
-            this.tryCraftItem();
-         }
+      if (!this.tryStartResummoning()) {
+         this.tryCraftItem();
       }
    }
 
