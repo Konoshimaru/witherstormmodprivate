@@ -6,6 +6,13 @@
 - Second pass: summoned mobs use the original placement, armour and effects; the Storm ignores players protected after a kill, anything within 50 blocks of a Symbiont, invisible targets from phase 4 and anything under its body.
 - Third pass: placed bombs shelter their surroundings; phase 4+ heads ignore and drop targets behind the back; creative, teleporting and team targets are dropped; shared 40 block hunchback search box.
 
+- Fourth pass (spells): wither skull positions (sine/cosine were swapped), pillagers with evoker fangs, gravity restored on spell finish, arrow rotation, hovering arrows, symbiont dragon fireball cloud, pull sound loop, support-base blocks excluded from pulse. Pulse still throws falling blocks, exposed only and capped at 256, instead of up to 1024 block clusters. The symbiont fireball keeps the vanilla trail particle and loses its cloud behaviour if saved and reloaded in flight.
+- Fifth pass (Symbiont client): left leg texture, hidden hat, original tentacle, arm and crouch animation, walking roll, held item layer, emissive tear, fading spell loop and vulnerable heartbeat. Goals and boss bar compared and match. Not done: armour layer; theme music not compared.
+- Sixth pass: Command Block fight Symbiont is the non-boss rush variant with particles; no cluster pickup within 15 blocks of a Symbiont; sickened mobs never retaliate against it; armour layer; death voice pitch.
+- Restored missing vanilla tags (damage type bypass/explosion/projectile, fall damage immune, skeletons, logs, paintings), the amulet painting, and the Symbiont Super Beacon recipe. Anvil recipes were not compared.
+- Restored Command Block tool crafting on the anvil (25 recipes); none were obtainable. Some advancements are still missing.
+- Added 10 advancements and a JEI plugin for the anvil recipes. Not earnable yet: escape_wither_storm (no head injury), nearly_kill_wither_storm (no evolve-on-death), fully_link_amulet (amulet binds one target), resummon_wither_storm (beacon blocks the Storm).
+
 Legend: [x] ported and tested in-game by the owner, [~] ported but untested or simplified, [ ] not started.
 
 ## 2026-12-27 Formidibomb detection follow-up

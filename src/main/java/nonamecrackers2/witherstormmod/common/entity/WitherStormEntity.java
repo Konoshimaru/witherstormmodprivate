@@ -2016,6 +2016,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                continue;
             }
 
+            // Original: blocks beside a Withered Symbiont are left alone.
+            if (!level().getEntitiesOfClass(WitheredSymbiontEntity.class, new AABB(candidate).inflate(15.0),
+                  LivingEntity::isAlive).isEmpty()) continue;
             BlockClusterEntity cluster = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level());
             if (cluster == null) break;
             cluster.populateWithRadius(candidate, clusterRadius);
@@ -2075,6 +2078,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          else if (getPhase() == 6) radius = (float) Mth.clamp(1.0 + 0.75 * random.nextGaussian(), 1.0, 4.5);
          else if (getPhase() >= 7) radius = (float) Mth.clamp(1.5 + 1.25 * random.nextGaussian(), 1.0, 8.0);
 
+         // Original: blocks beside a Withered Symbiont are left alone.
+         if (!level().getEntitiesOfClass(WitheredSymbiontEntity.class, new AABB(candidate).inflate(15.0),
+               LivingEntity::isAlive).isEmpty()) continue;
          BlockClusterEntity cluster = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level());
          if (cluster == null) return;
          cluster.populateWithRadius(candidate, radius);

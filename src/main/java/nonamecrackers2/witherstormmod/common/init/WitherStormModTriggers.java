@@ -14,6 +14,9 @@ public final class WitherStormModTriggers {
    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> REVIVAL =
       TRIGGERS.register("wither_storm_revival", PlayerTrigger::new);
 
+   public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> RING_BELL =
+      TRIGGERS.register("ring_bell_near_storm", PlayerTrigger::new);
+
    private WitherStormModTriggers() {
    }
 }

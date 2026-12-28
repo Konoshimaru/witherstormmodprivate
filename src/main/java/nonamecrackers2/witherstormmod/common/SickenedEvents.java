@@ -242,6 +242,15 @@ public class SickenedEvents {
    }
 
    /** A mob killed by a sickened mob rises as its sickened form. */
+   /** Original: sickened mobs never turn on a Withered Symbiont, even when its spells hit them. */
+   @SubscribeEvent
+   public static void protectSymbiont(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) {
+      if (event.getEntity() instanceof WitherSickened
+            && event.getNewAboutToBeSetTarget() instanceof nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity) {
+         event.setCanceled(true);
+      }
+   }
+
    @SubscribeEvent
    public static void onDeath(LivingDeathEvent event) {
       if (event.getEntity().level().isClientSide

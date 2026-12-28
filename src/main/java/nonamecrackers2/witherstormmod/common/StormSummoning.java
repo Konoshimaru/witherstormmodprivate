@@ -56,6 +56,10 @@ public class StormSummoning {
       storm.yBodyRot = yaw;
       storm.setInvulnerableTicks(220);
       level.addFreshEntity(storm);
+      for (var player : level.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class,
+            storm.getBoundingBox().inflate(50.0D))) {
+         net.minecraft.advancements.CriteriaTriggers.SUMMONED_ENTITY.trigger(player, storm);
+      }
       level.playSound(null, base, WitherStormModSoundEvents.COMMAND_BLOCK_ACTIVATES.get(),
          net.minecraft.sounds.SoundSource.HOSTILE, 4.0F, 1.0F);
    }

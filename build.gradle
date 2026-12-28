@@ -31,6 +31,10 @@ repositories {
         name = 'nonamecrackers2Maven'
         url = 'https://maven.nonamecrackers2.dev/releases'
     }
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com/'
+    }
 }
 
 base {
@@ -126,6 +130,10 @@ dependencies {
             prefer crackerslib_version
         }
     }
+
+    // JEI is optional: only its API is needed to compile the anvil recipe plugin.
+    compileOnly "mezz.jei:jei-1.21.1-common-api:19.21.2.313"
+    compileOnly "mezz.jei:jei-1.21.1-neoforge-api:19.21.2.313"
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime

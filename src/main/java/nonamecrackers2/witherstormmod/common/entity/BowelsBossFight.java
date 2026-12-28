@@ -357,6 +357,16 @@ class BowelsBossFight {
       if (pos == null) pos = block.blockPosition().above();
       WitheredSymbiontEntity symbiont = type.spawn(level, pos, MobSpawnType.EVENT);
       if (symbiont == null) return;
+      // Weakened, fast variant: no summoning phase, no half-health limit, short death.
+      symbiont.setNonBossMode(true);
+      symbiont.setRushMode(true);
+      var random = symbiont.getRandom();
+      level.sendParticles(nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes.COMMAND_BLOCK.get(),
+         symbiont.getX(), symbiont.getEyeY(), symbiont.getZ(), 40,
+         random.nextGaussian(), random.nextGaussian(), random.nextGaussian(), 0.2);
+      level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
+         symbiont.getX(), symbiont.getEyeY(), symbiont.getZ(), 40,
+         random.nextGaussian(), random.nextGaussian(), random.nextGaussian(), 0.01);
       AttributeInstance health = symbiont.getAttribute(Attributes.MAX_HEALTH);
       if (health != null) {
          health.addOrReplacePermanentModifier(new AttributeModifier(

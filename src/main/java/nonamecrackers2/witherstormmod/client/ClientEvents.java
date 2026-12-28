@@ -72,6 +72,10 @@ public class ClientEvents {
    public static final ModelLayerLocation SICKENED_VILLAGER_INNER_ARMOR = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "sickened_villager_inner_armor"), "main");
    public static final ModelLayerLocation SICKENED_VILLAGER_OUTER_ARMOR = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "sickened_villager_outer_armor"), "main");
    public static final ModelLayerLocation SICKENED_IRON_GOLEM = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "sickened_iron_golem"), "main");
+   public static final ModelLayerLocation SYMBIONT_INNER_ARMOR = new ModelLayerLocation(
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "withered_symbiont"), "inner_armor");
+   public static final ModelLayerLocation SYMBIONT_OUTER_ARMOR = new ModelLayerLocation(
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "withered_symbiont"), "outer_armor");
    public static final ModelLayerLocation WITHERED_SYMBIONT = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "withered_symbiont"), "main");
    public static final ModelLayerLocation FLAMING_SKULL = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "flaming_wither_skull"), "main");
    public static final ModelLayerLocation P0 = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"), "phase0");
@@ -155,6 +159,10 @@ public class ClientEvents {
       event.registerLayerDefinition(SICKENED_VILLAGER_OUTER_ARMOR, () -> SickenedVillagerModel.createArmorLayer(new CubeDeformation(1.0F)));
       event.registerLayerDefinition(SICKENED_IRON_GOLEM, nonamecrackers2.witherstormmod.client.model.SickenedIronGolemModel::createBodyLayer);
        event.registerLayerDefinition(WITHERED_SYMBIONT, nonamecrackers2.witherstormmod.client.model.WitheredSymbiontModel::createLayerDefinition);
+      event.registerLayerDefinition(SYMBIONT_INNER_ARMOR, () -> net.minecraft.client.model.geom.builders.LayerDefinition.create(
+         net.minecraft.client.model.HumanoidModel.createMesh(new CubeDeformation(0.5F), 0.0F), 64, 32));
+      event.registerLayerDefinition(SYMBIONT_OUTER_ARMOR, () -> net.minecraft.client.model.geom.builders.LayerDefinition.create(
+         net.minecraft.client.model.HumanoidModel.createMesh(new CubeDeformation(1.0F), 0.0F), 64, 32));
       event.registerLayerDefinition(P0, () -> WitherStormCommandBlockModel.createLayerDefinition(CubeDeformation.NONE));
       event.registerLayerDefinition(P1, () -> WitherStormHunchbackModel.createLayerDefinition(CubeDeformation.NONE));
       event.registerLayerDefinition(P1_1, () -> WitherStormHunchback1_1Model.createLayerDefinition(CubeDeformation.NONE));

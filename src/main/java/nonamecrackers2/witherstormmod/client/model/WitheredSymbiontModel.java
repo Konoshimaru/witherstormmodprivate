@@ -1,5 +1,7 @@
 package nonamecrackers2.witherstormmod.client.model;
 
+import net.minecraft.client.model.AnimationUtils;
+import net.minecraft.util.Mth;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -97,6 +99,11 @@ public final class WitheredSymbiontModel extends HumanoidModel<WitheredSymbiontE
          CubeListBuilder.create().texOffs(16, 32).addBox(-1.5F, -2.5F, -2.5F, 5.0F, 5.0F, 5.0F),
          PartPose.offsetAndRotation(-2.5F, -7.5F, 2.5F, -2.4343F, -0.4891F, 2.7597F));
 
+      // The original replaces the mirrored humanoid left leg with its own texture area.
+      root.addOrReplaceChild("left_leg",
+         CubeListBuilder.create().texOffs(16, 48).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F),
+         PartPose.offset(1.9F, 12.0F, 0.0F));
+
       addTentacle(body, "tentacle1", -3.5F, 9.5F, 0.0F, 54, 30);
       addTentacle(body, "tentacle2", 2.5F, 10.5F, 0.0F, 54, 30);
       addTentacle(body, "tentacle3", -0.5F, 0.5F, 0.0F, 54, 30);
@@ -119,29 +126,70 @@ public final class WitheredSymbiontModel extends HumanoidModel<WitheredSymbiontE
          PartPose.offset(0.0F, 0.0F, 11.0F));
    }
 
+   private float crouchAnim;
+
+   @Override
+   public void prepareMobModel(WitheredSymbiontEntity entity, float limbSwing, float limbSwingAmount, float partialTick) {
+      super.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
+      float time = entity.isVulnerable() ? 0.0F : entity.tickCount + partialTick;
+      float walk = entity.walkAnimation.position(partialTick);
+      animate(tentacle1, tentacle1A, tentacle1B, tentacle1C, tentacle1D, time, walk, 0.0F, -30.0F, 10.0F);
+      animate(tentacle2, tentacle2A, tentacle2B, tentacle2C, tentacle2D, time, walk, 20.0F, 40.0F, 15.0F);
+      animate(tentacle3, tentacle3A, tentacle3B, tentacle3C, tentacle3D, time, walk, 40.0F, -10.0F, 50.0F);
+      crouchAnim = entity.getVulnerableAnim(partialTick);
+   }
+
    @Override
    public void setupAnim(WitheredSymbiontEntity entity, float limbSwing, float limbSwingAmount,
          float ageInTicks, float netHeadYaw, float headPitch) {
       super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-      animate(this.tentacle1, this.tentacle1A, this.tentacle1B, this.tentacle1C, this.tentacle1D, ageInTicks, 0.0F, -30.0F, 10.0F);
-      animate(this.tentacle2, this.tentacle2A, this.tentacle2B, this.tentacle2C, this.tentacle2D, ageInTicks, 20.0F, 40.0F, 15.0F);
-      animate(this.tentacle3, this.tentacle3A, this.tentacle3B, this.tentacle3C, this.tentacle3D, ageInTicks, 40.0F, -10.0F, 50.0F);
+      hat.visible = false;
+      float swing = Mth.sin(attackTime * Mth.PI);
+      float ease = Mth.sin((1.0F - (1.0F - attackTime) * (1.0F - attackTime)) * Mth.PI);
+      rightArm.zRot = 0.0F;
+      leftArm.zRot = 0.0F;
+      rightArm.yRot = -(0.1F - swing * 0.6F);
+      leftArm.yRot = 0.1F - swing * 0.6F;
+      float raise = -Mth.PI / (entity.isAggressive() ? 1.5F : 2.25F);
+      rightArm.xRot = raise + swing * 1.2F - ease * 0.4F;
+      leftArm.xRot = raise + swing * 1.2F - ease * 0.4F;
+      AnimationUtils.bobArms(rightArm, leftArm, entity.isVulnerable() ? 0.0F : ageInTicks);
+      body.xRot += crouchAnim;
+      rightArm.xRot += crouchAnim;
+      leftArm.xRot += crouchAnim;
+      rightLeg.z += crouchAnim * 10.5F;
+      leftLeg.z += crouchAnim * 10.5F;
+      rightLeg.y += crouchAnim * 0.4F;
+      leftLeg.y += crouchAnim * 0.4F;
+      head.y += crouchAnim * 2.0F;
+      body.y += crouchAnim * 3.0F;
+      leftArm.y += crouchAnim * 3.0F;
+      rightArm.y += crouchAnim * 3.0F;
+      leftArm.z += crouchAnim * 2.0F;
+      rightArm.z += crouchAnim * 2.0F;
+      if (entity.isCastingSpell() || entity.isSummoningMobs() || entity.isDeadOrDying() || entity.hasAttackDelay()) {
+         leftArm.yRot = -0.4F - 0.8F * Mth.sin(ageInTicks * 0.5F);
+         rightArm.yRot = -0.4F + 0.8F * Mth.sin(ageInTicks * 0.5F);
+         leftArm.xRot = -2.5F;
+         rightArm.xRot = -2.5F;
+      }
    }
 
    private static void animate(ModelPart base, ModelPart one, ModelPart two, ModelPart three, ModelPart four,
-         float time, float offset, float xAngle, float yAngle) {
-      float phase = (time + offset * 10.0F) * 0.06F;
-      float sway = (float)Math.sin(phase) * 1.5F;
-      float lift = (float)Math.cos(phase * 0.5F) * 1.5F;
-      base.xRot = (float)Math.toRadians(yAngle) + sway * 0.05F;
-      base.yRot = (float)Math.toRadians(xAngle) + sway * 0.05F;
-      one.xRot = -sway * 0.1F;
-      two.xRot = sway * 0.1F + (float)Math.toRadians(xAngle);
-      three.xRot = sway * 0.075F + (float)Math.toRadians(xAngle);
-      one.yRot = lift * 0.1F;
-      two.yRot = lift * 0.075F;
-      three.yRot = lift * 0.05F;
-      four.xRot = sway * 0.05F;
-      four.yRot = lift * 0.01F;
+         float time, float walk, float offset, float yawAngle, float pitchAngle) {
+      float f = Mth.cos((time + offset * 10.0F) * 0.04F) * 1.5F + Mth.cos(walk);
+      float s = Mth.sin((time + offset * 10.0F) * 0.02F) * 1.5F + Mth.sin(walk);
+      float pitch = pitchAngle * Mth.DEG_TO_RAD;
+      float yaw = yawAngle * Mth.DEG_TO_RAD;
+      base.yRot = s * f * 0.05F;
+      base.xRot = f * s * 0.05F;
+      one.xRot = f * -0.1F;
+      two.xRot = f * 0.1F + pitch;
+      three.xRot = f * 0.075F + pitch;
+      four.xRot = f * 0.05F + pitch;
+      one.yRot = s * 0.1F + yaw;
+      two.yRot = s * 0.075F + yaw;
+      three.yRot = s * 0.05F + yaw;
+      four.yRot = s * 0.01F + yaw;
    }
 }

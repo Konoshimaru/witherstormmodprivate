@@ -69,6 +69,8 @@ public class WitheredSymbiontEntity extends Monster {
          && !(target instanceof WitherStormEntity) && !(target instanceof WitherStormHeadEntity)
          && !(target instanceof TentacleEntity) && !(target instanceof CommandBlockEntity);
 
+   private static final EntityDataAccessor<Boolean> ATTACK_DELAYED =
+      SynchedEntityData.defineId(WitheredSymbiontEntity.class, EntityDataSerializers.BOOLEAN);
    private static final EntityDataAccessor<Integer> BOSSFIGHT_STAGE =
       SynchedEntityData.defineId(WitheredSymbiontEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> SPELL_TYPE =
@@ -242,6 +244,7 @@ public class WitheredSymbiontEntity extends Monster {
    }
    public boolean isRushMode() { return entityData.get(RUSH_MODE); }
    public void setRushMode(boolean mode) { entityData.set(RUSH_MODE, mode); }
+   public boolean hasAttackDelay() { return entityData.get(ATTACK_DELAYED); }
    public boolean isSmashing() { return smashing; }
    public void setSmashing(boolean value) {
       smashing = value;
@@ -394,6 +397,7 @@ public class WitheredSymbiontEntity extends Monster {
          nextStage();
       }
       if (attackDelay > 0 && --attackDelay <= 0 && isVulnerable()) setStage(BossfightStage.ATTACKING);
+      entityData.set(ATTACK_DELAYED, attackDelay > 0);
    }
 
    /** Players who get close while a protected spell is being cast are thrown back. */
@@ -497,6 +501,7 @@ public class WitheredSymbiontEntity extends Monster {
 
    @Override public int decreaseAirSupply(int air) { return air; }
    @Override public boolean canBeLeashed() { return false; }
+   @Override public float getVoicePitch() { return isDeadOrDying() ? 1.0F : super.getVoicePitch(); }
    @Override protected float getSoundVolume() { return isDeadOrDying() ? 1.0F : super.getSoundVolume(); }
    @Override public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
       return super.getBoundingBoxForCulling().inflate(3.0D);
@@ -653,6 +658,7 @@ public class WitheredSymbiontEntity extends Monster {
    @Override
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
       super.defineSynchedData(builder);
+      builder.define(ATTACK_DELAYED, false);
       builder.define(BOSSFIGHT_STAGE, BossfightStage.ATTACKING.ordinal());
       builder.define(SPELL_TYPE, WitherStormModSymbiontSpellTypes.idOf(WitherStormModSymbiontSpellTypes.EMPTY));
       builder.define(NON_BOSS_MODE, false);

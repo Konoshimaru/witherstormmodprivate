@@ -58,7 +58,7 @@ public final class PulseSpell extends SymbiontSpell {
    private static boolean canThrow(BlockState state) {
       return !state.isAir() && state.getFluidState().isEmpty() && !state.is(BlockTags.REPLACEABLE)
          && !state.is(BlockTags.BEACON_BASE_BLOCKS) && !state.is(tag("tainted_blocks"))
-         && !state.is(tag("wither_storm_block_blacklist")) && !state.is(tag("small_cluster_blacklist"));
+         && !state.is(tag("wither_storm_block_blacklist")) && !state.is(tag("wither_storm_small_cluster_blacklist"));
    }
 
    private static TagKey<Block> tag(String name) {

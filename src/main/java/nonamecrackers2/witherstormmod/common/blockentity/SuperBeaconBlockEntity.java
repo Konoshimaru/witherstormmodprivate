@@ -158,6 +158,10 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
          if (serverLevel.addFreshEntity(mob)) {
             AdvancementHelper.awardNearby(serverLevel, this.getBlockPos(), 48.0D,
                "main/summon_mob_withered_beacon", "summoned_mob");
+            if (mob instanceof nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity) {
+               AdvancementHelper.awardNearby(serverLevel, this.getBlockPos(), 48.0D,
+                  "main/resummon_withered_symbiont", "summoned_withered_symbiont");
+            }
             this.clearContent();
             serverLevel.sendParticles(ParticleTypes.POOF,
                center.x, center.y + 1.0D, center.z, 24, 0.6D, 0.8D, 0.6D, 0.06D);
