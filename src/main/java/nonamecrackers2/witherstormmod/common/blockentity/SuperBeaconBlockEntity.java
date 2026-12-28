@@ -44,7 +44,6 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
    public static final int EFFECT_RADIUS = 128;
    private static final int EFFECT_DURATION = 205;
    private final Map<Color, BlockPos> connected = new EnumMap<>(Color.class);
-   private int supportScanCooldown;
    private int craftingCooldown;
    private int resummonTicks;
    private EntityType<?> resummoningEntity;
@@ -57,7 +56,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
    @Override
    public void tick() {
       super.tick();
-      if (this.level == null || this.level.isClientSide) {
+      if (this.level == null) {
          return;
       }
 
@@ -77,9 +76,10 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
          this.markUpdated();
       }
 
-      if (--this.supportScanCooldown <= 0) {
-         this.supportScanCooldown = 20;
-         this.scanSupportBeacons();
+      // The reference scans support beacons every tick on both logical sides.
+      this.scanSupportBeacons();
+      if (this.level.isClientSide) {
+         return;
       }
 
       if (this.resummonTicks > 0) {

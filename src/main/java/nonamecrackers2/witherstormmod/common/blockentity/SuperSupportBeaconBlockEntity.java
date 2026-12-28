@@ -16,7 +16,6 @@ import nonamecrackers2.witherstormmod.common.tags.WitherStormModBlockTags;
 public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntity {
    private SuperBeaconBlockEntity.Color color;
    private BlockPos connectedBeacon;
-   private int scanCooldown;
 
    public SuperSupportBeaconBlockEntity(BlockPos pos, BlockState state) {
       super(WitherStormModBlockEntityTypes.SUPER_SUPPORT_BEACON.get(), pos, state);
@@ -28,11 +27,6 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       if (this.level == null || this.level.isClientSide) {
          return;
       }
-      if (--this.scanCooldown > 0) {
-         return;
-      }
-      this.scanCooldown = 20;
-
       SuperBeaconBlockEntity.Color nextColor = this.findBaseColor();
       BlockPos nextBeacon = this.findNearbyBeacon();
       int nextBeaconLevel = 0;
