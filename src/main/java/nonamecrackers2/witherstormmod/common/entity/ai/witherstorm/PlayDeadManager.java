@@ -104,9 +104,14 @@ public final class PlayDeadManager {
       }
       if(state==WitherStormEntity.PlayDead.NORMAL)return false;
       if(disablesAi()){
-         entity.fallDistance=0.0F;
-         Vec3 motion=entity.getDeltaMovement();
-         entity.setDeltaMovement(motion.x*0.9D,entity.onGround()?0.0D:Math.max(-0.8D,motion.y-0.04D),motion.z*0.9D);
+         // Match the original shouldDoCustomMovement() cutoffs. The root keeps custom
+         // movement through tick 300; severed segments stop it after tick 200.
+         int customMovementCutoff=entity.isSegmentEntity()?200:300;
+         boolean freeFalling=state==WitherStormEntity.PlayDead.FALLING&&ticksSinceInit>customMovementCutoff;
+         if(!freeFalling){
+            Vec3 motion=entity.getDeltaMovement();
+            entity.setDeltaMovement(motion.x,motion.y*0.6D,motion.z);
+         }
       }
       if(state==WitherStormEntity.PlayDead.FALLING){
          if(ticksSinceInit%8==0&&!entity.isSegmentEntity())for(int i=0;i<3;i++)entity.dropPlayDeadDebris(server);

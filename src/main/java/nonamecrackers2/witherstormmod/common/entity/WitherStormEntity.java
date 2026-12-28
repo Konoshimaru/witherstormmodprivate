@@ -1059,7 +1059,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if(level() instanceof net.minecraft.server.level.ServerLevel server)
          for(java.util.UUID id:segmentIds)
             if(id!=null&&server.getEntity(id) instanceof WitherStormSegmentEntity segment)
-               ((WitherStormEntity)segment).setPlayDeadStateRaw(state,playDeadManager.getTicks());
+               segment.syncParentPlayDeadState(this);
    }
 
    public void splitIntoSegmentsForPlayDead() { splitIntoSegments(); }
@@ -1739,12 +1739,19 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (segment > 2) throw new IllegalArgumentException("Segment index must be 1 or 2");
       double staticX = 75.0;
       double staticZ = segment == 1 ? 50.0 : -50.0;
-      float angle = (yBodyRot + (float) (180 * (segment - 1))) * (float) (Math.PI / 180.0);
+      if (getPlayDeadState() == PlayDead.PLAYING_DEAD) {
+         staticX = 45.0;
+         staticZ = 0.0;
+      }
+      float angle = (yBodyRot + (float) (180 * (segment - 1))) * 0.017453292F;
       float offset = (float) Mth.atan2(staticZ, staticX);
-      return getX() + Mth.cos(angle + offset) * Math.sqrt(staticX * staticX + staticZ * staticZ);
+      return getX() + Mth.sin(angle + offset) * Math.sqrt(staticX * staticX + staticZ * staticZ);
    }
 
    public double getDesiredSegmentY(int segment) {
+      if (getPlayDeadState() == PlayDead.PLAYING_DEAD) {
+         return getBoundingBox().getCenter().y + 10.0;
+      }
       return getEyeY();
    }
 
@@ -1753,9 +1760,13 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (segment > 2) throw new IllegalArgumentException("Segment index must be 1 or 2");
       double staticX = 75.0;
       double staticZ = segment == 1 ? 50.0 : -50.0;
-      float angle = (yBodyRot + (float) (180 * (segment - 1))) * (float) (Math.PI / 180.0);
+      if (getPlayDeadState() == PlayDead.PLAYING_DEAD) {
+         staticX = 45.0;
+         staticZ = 0.0;
+      }
+      float angle = (yBodyRot + (float) (180 * (segment - 1))) * 0.017453292F;
       float offset = (float) Mth.atan2(staticZ, staticX);
-      return getZ() + Mth.sin(angle + offset) * Math.sqrt(staticX * staticX + staticZ * staticZ);
+      return getZ() + Mth.cos(angle + offset) * Math.sqrt(staticX * staticX + staticZ * staticZ);
    }
 
    public Vec3 getHeadViewVector(int head) {
