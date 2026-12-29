@@ -115,7 +115,7 @@ public class BlockClusterEntity extends Entity {
    }
 
    @Override
-   public net.minecraft.world.phys.AABB getBoundingBox() {
+   protected net.minecraft.world.phys.AABB makeBoundingBox() {
       double width = Math.max(0.1F, entityData.get(X_SIZE));
       double height = Math.max(0.1F, entityData.get(Y_SIZE));
       double depth = Math.max(0.1F, entityData.get(Z_SIZE));
