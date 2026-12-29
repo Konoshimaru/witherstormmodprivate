@@ -49,6 +49,9 @@ public class BlockClusterEntity extends Entity {
    );
    private static final EntityDataAccessor<CompoundTag> BLOCKS = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.COMPOUND_TAG);
    private static final EntityDataAccessor<Integer> DIAMETER = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Float> X_SIZE = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> Y_SIZE = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> Z_SIZE = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDataAccessor<Boolean> PHYSICS = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.BOOLEAN);
    private static final int MAX_LIFETIME = 2400;
    private Map<BlockPos, BlockState> blocks = new HashMap<>();
@@ -93,6 +96,9 @@ public class BlockClusterEntity extends Entity {
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
       builder.define(BLOCKS, new CompoundTag());
       builder.define(DIAMETER, 1);
+      builder.define(X_SIZE, 1.0F);
+      builder.define(Y_SIZE, 1.0F);
+      builder.define(Z_SIZE, 1.0F);
       builder.define(PHYSICS, true);
       builder.define(SHAKE_TIME, 0);
       builder.define(START_POS, BlockPos.ZERO);
@@ -105,13 +111,33 @@ public class BlockClusterEntity extends Entity {
 
    @Override
    public EntityDimensions getDimensions(Pose pose) {
-      int diameter = Math.max(1, entityData.get(DIAMETER));
-      return EntityDimensions.scalable((float) diameter, (float) diameter);
+      return EntityDimensions.scalable(Math.max(0.1F, entityData.get(X_SIZE)), Math.max(0.1F, entityData.get(Y_SIZE)));
+   }
+
+   @Override
+   public net.minecraft.world.phys.AABB getBoundingBox() {
+      double width = Math.max(0.1F, entityData.get(X_SIZE));
+      double height = Math.max(0.1F, entityData.get(Y_SIZE));
+      double depth = Math.max(0.1F, entityData.get(Z_SIZE));
+      return new net.minecraft.world.phys.AABB(
+         getX() - width / 2.0D, getY(), getZ() - depth / 2.0D,
+         getX() + width / 2.0D, getY() + height, getZ() + depth / 2.0D);
+   }
+
+   private void setClusterSize(float width, float height, float depth) {
+      float x = Math.max(0.1F, width);
+      float y = Math.max(0.1F, height);
+      float z = Math.max(0.1F, depth);
+      entityData.set(X_SIZE, x);
+      entityData.set(Y_SIZE, y);
+      entityData.set(Z_SIZE, z);
+      entityData.set(DIAMETER, Math.max(1, Mth.ceil(Math.max(x, Math.max(y, z)))));
+      refreshDimensions();
    }
 
    private void setClusterDiameter(int diameter) {
-      entityData.set(DIAMETER, Math.max(1, diameter));
-      refreshDimensions();
+      int size = Math.max(1, diameter);
+      setClusterSize(size, size, size);
    }
 
    public Map<BlockPos, BlockState> getBlocks() {
@@ -339,11 +365,9 @@ public class BlockClusterEntity extends Entity {
          min.getX() + (width - 1) / 2,
          min.getY() + (height - 1) / 2,
          min.getZ() + (depth - 1) / 2);
-      int diameter = Math.max(width, Math.max(height, depth));
-      if ((diameter & 1) == 0) diameter++;
       origin = center.immutable();
       hasOrigin = true;
-      setClusterDiameter(diameter);
+      setClusterSize(width, height, depth);
       setPos(center.getX() + 0.5D, center.getY() - getBbHeight() / 2.0D + 0.5D, center.getZ() + 0.5D);
       Map<BlockPos, BlockState> removed = new HashMap<>();
       for (int x = min.getX(); x <= max.getX(); x++) {
@@ -404,6 +428,9 @@ public class BlockClusterEntity extends Entity {
             || FADE_STRENGTH.equals(accessor) || FADE_DISTANCE_OFFSET.equals(accessor))) {
          calculateFade();
          fadeAmountO = fadeAmount;
+      }
+      if (X_SIZE.equals(accessor) || Y_SIZE.equals(accessor) || Z_SIZE.equals(accessor)) {
+         refreshDimensions();
       }
       if (PHYSICS.equals(accessor)) {
          this.noPhysics = !entityData.get(PHYSICS);
@@ -657,7 +684,12 @@ public class BlockClusterEntity extends Entity {
       setFadePos(tag.contains("StaticFadePos") ? BlockPos.of(tag.getLong("StaticFadePos")) : null);
       setFadeStrength(tag.contains("FadeStrength") ? tag.getFloat("FadeStrength") : 10.0F);
       setFadeDistanceOffset(tag.getInt("FadeDistanceOffset"));
-      if (tag.contains("ClusterDiameter")) {
+      if (tag.contains("XSize") || tag.contains("YSize") || tag.contains("ZSize")) {
+         int legacyDiameter = tag.contains("ClusterDiameter") ? tag.getInt("ClusterDiameter") : 1;
+         setClusterSize(tag.contains("XSize") ? tag.getFloat("XSize") : legacyDiameter,
+            tag.contains("YSize") ? tag.getFloat("YSize") : legacyDiameter,
+            tag.contains("ZSize") ? tag.getFloat("ZSize") : legacyDiameter);
+      } else if (tag.contains("ClusterDiameter")) {
          setClusterDiameter(tag.getInt("ClusterDiameter"));
       }
       if (tag.contains("Blocks")) {
@@ -693,6 +725,9 @@ public class BlockClusterEntity extends Entity {
    protected void addAdditionalSaveData(CompoundTag tag) {
       tag.put("Blocks", entityData.get(BLOCKS));
       tag.putInt("ClusterDiameter", entityData.get(DIAMETER));
+      tag.putFloat("XSize", entityData.get(X_SIZE));
+      tag.putFloat("YSize", entityData.get(Y_SIZE));
+      tag.putFloat("ZSize", entityData.get(Z_SIZE));
       tag.putBoolean("PhlegmPayload", this.phlegmPayload);
       tag.putBoolean("HasPhysics", physicsEnabled());
       tag.putInt("Time", this.clusterAge);
