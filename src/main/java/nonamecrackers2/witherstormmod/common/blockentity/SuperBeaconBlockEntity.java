@@ -146,7 +146,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
    }
 
 
-   private static final int STORM_RESUMMON_TIME = 372;
+   private static final int STORM_RESUMMON_TIME = 373;
    private final java.util.List<nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity> resummonClusters =
       new java.util.ArrayList<>();
 
@@ -171,7 +171,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(level, null, center.x, center.y, center.z, 20.0D,
                new nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload(80.0F, 4.0F));
          }
-         int interval = Math.max(1, STORM_RESUMMON_TIME / elapsed);
+         int interval = Math.max(1, 372 / elapsed);
          if (elapsed % interval == 0 && elapsed < 352
                && level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) {
             for (int i = 0; i < 2; i++) this.pullUpCluster(level, elapsed);
@@ -184,7 +184,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
          }
       }
       if (this.resummonTicks % 20 == 0) this.setChanged();
-      if (this.resummonTicks <= 0) this.finishStormResummon(level, center);
+      if (elapsed > 372) this.finishStormResummon(level, center);
    }
 
    private void pullUpCluster(ServerLevel level, int elapsed) {

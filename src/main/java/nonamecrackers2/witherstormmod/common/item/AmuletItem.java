@@ -31,7 +31,7 @@ import net.minecraft.world.level.Level;
 
 public final class AmuletItem extends Item {
    public static final String SELECTED_INDEX = "SelectedIndex";
-   public static final String[] TRACKING = {"Blue", "Cyan", "Green", "White", "Red"};
+   public static final String[] TRACKING = {"TrackingBlue", "TrackingAqua", "TrackingGreen", "TrackingGray", "TrackingRed"};
    private static final String TRACK_TYPES = "TrackEntityTypes";
    private static final String LOCKED = "Locked";
    private static final ChatFormatting[] COLOURS = {ChatFormatting.BLUE, ChatFormatting.AQUA,
@@ -43,6 +43,7 @@ public final class AmuletItem extends Item {
    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
       if (!(level instanceof ServerLevel server) || !(entity instanceof Player player) || player.tickCount % 10 != 0) return;
       CompoundTag data = getData(stack);
+      boolean migrated = migrateLegacyKeys(data);
       CompoundTag before = data.copy();
       if (data.getInt(SELECTED_INDEX) <= 0) data.putInt(SELECTED_INDEX, 1);
       Entity nearest = null;
@@ -50,7 +51,10 @@ public final class AmuletItem extends Item {
          if (other instanceof WitherStormEntity storm && !storm.isSegmentEntity()
                && (nearest == null || storm.distanceToSqr(player) < nearest.distanceToSqr(player))) nearest = storm;
       }
-      if (nearest != null) data.putUUID(TRACKING[0], nearest.getUUID());
+      if (nearest != null) {
+         data.putString(TRACKING[0] + "Type", BuiltInRegistries.ENTITY_TYPE.getKey(nearest.getType()).toString());
+         data.putUUID(TRACKING[0], nearest.getUUID());
+      }
       record(data, TRACKING[0], player, nearest);
       for (int i = 1; i < TRACKING.length; i++) {
          String id = TRACKING[i];
@@ -65,7 +69,7 @@ public final class AmuletItem extends Item {
          } else if (data.hasUUID(id)) target = server.getEntity(data.getUUID(id));
          record(data, id, player, target);
       }
-      if (!data.equals(before)) stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+      if (migrated || !data.equals(before)) stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
    }
 
    private static void record(CompoundTag data, String id, Player player, Entity target) {
@@ -81,6 +85,7 @@ public final class AmuletItem extends Item {
             || !(target instanceof Mob || target instanceof Player)) return InteractionResult.PASS;
       ItemStack held = player.getItemInHand(hand);
       CompoundTag data = getData(held);
+      migrateLegacyKeys(data);
       int index = Math.max(1, data.getInt(SELECTED_INDEX));
       if (index >= TRACKING.length) return InteractionResult.PASS;
       if (player.level().isClientSide) return InteractionResult.SUCCESS;
@@ -108,6 +113,7 @@ public final class AmuletItem extends Item {
       ItemStack stack = player.getItemInHand(hand);
       if (!level.isClientSide && player.isShiftKeyDown()) {
          CompoundTag data = getData(stack);
+         migrateLegacyKeys(data);
          int next = data.getInt(SELECTED_INDEX) + 1;
          data.putInt(SELECTED_INDEX, next < TRACKING.length ? Math.max(1, next) : 1);
          stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
@@ -122,6 +128,7 @@ public final class AmuletItem extends Item {
    @Override
    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
       CompoundTag data = getData(stack);
+      migrateLegacyKeys(data);
       tooltip.add(Component.translatable("description.amulet.trackingDesc").withStyle(ChatFormatting.DARK_GRAY));
       tooltip.add(Component.translatable("description.amulet.swap").withStyle(ChatFormatting.DARK_GRAY));
       if (!isLocked(stack)) tooltip.add(Component.translatable("description.amulet.bind").withStyle(ChatFormatting.DARK_GRAY));
@@ -144,11 +151,36 @@ public final class AmuletItem extends Item {
    public static boolean isLocked(ItemStack stack) { return stack.getItem() instanceof AmuletItem && getData(stack).getBoolean(LOCKED); }
    public static void setLocked(ItemStack stack) { CompoundTag data=getData(stack); data.putBoolean(LOCKED,true); stack.set(DataComponents.CUSTOM_DATA,CustomData.of(data)); }
    public static boolean isBound(ItemStack stack) {
-      if (stack.getItem() instanceof AmuletItem) {
-         CompoundTag data=getData(stack);
-         return data.hasUUID(TRACKING[Math.max(1,Math.min(4,data.getInt(SELECTED_INDEX)))]);
-      }
-      return false;
+      if (!(stack.getItem() instanceof AmuletItem)) return false;
+      CompoundTag data = getData(stack);
+      migrateLegacyKeys(data);
+      String id = TRACKING[Math.max(1, Math.min(4, data.getInt(SELECTED_INDEX)))];
+      return data.getBoolean(TRACK_TYPES) ? !data.getString(id + "Type").isEmpty() : data.hasUUID(id);
    }
-   public static CompoundTag getBinding(ItemStack stack) { return getData(stack); }
+
+   public static CompoundTag getBinding(ItemStack stack) {
+      CompoundTag data = getData(stack);
+      migrateLegacyKeys(data);
+      return data;
+   }
+
+   /** Migrate bindings written by the first 0.0.184 patch to the original NBT keys. */
+   private static boolean migrateLegacyKeys(CompoundTag data) {
+      String[] oldKeys = {"Blue", "Cyan", "Green", "White", "Red"};
+      boolean changed = false;
+      for (int i = 0; i < oldKeys.length; i++) {
+         String old = oldKeys[i];
+         String current = TRACKING[i];
+         for (String suffix : new String[] {"", "Type", "Name", "Pos", "Dist"}) {
+            String from = old + suffix;
+            String to = current + suffix;
+            if (data.contains(from)) {
+               if (!data.contains(to)) data.put(to, data.get(from).copy());
+               data.remove(from);
+               changed = true;
+            }
+         }
+      }
+      return changed;
+   }
 }

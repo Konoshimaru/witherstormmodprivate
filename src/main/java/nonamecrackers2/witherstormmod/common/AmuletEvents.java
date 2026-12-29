@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -48,7 +49,19 @@ public final class AmuletEvents {
 
       // The selected colour decides what the Storm is drawn towards.
       String slot = AmuletItem.TRACKING[Math.max(1, Math.min(4, binding.getInt(AmuletItem.SELECTED_INDEX)))];
-      if (binding.hasUUID(slot)) storm.setUltimateTargetOverride(binding.getUUID(slot));
+      Entity target = null;
+      if (binding.getBoolean("TrackEntityTypes") && !binding.getString(slot + "Type").isEmpty()) {
+         String type = binding.getString(slot + "Type");
+         target = level.getEntities(selectedPlayer,
+               selectedPlayer.getBoundingBox().inflate(500.0D),
+               candidate -> BuiltInRegistries.ENTITY_TYPE.getKey(candidate.getType()).toString().equals(type))
+            .stream()
+            .min(Comparator.comparingDouble(selectedPlayer::distanceToSqr))
+            .orElse(null);
+      } else if (binding.hasUUID(slot)) {
+         target = level.getEntity(binding.getUUID(slot));
+      }
+      if (target != null && target.isAlive()) storm.setUltimateTargetOverride(target.getUUID());
    }
 
    private static boolean hasBoundAmulet(ItemStack stack) {
