@@ -368,7 +368,8 @@ public class BlockClusterEntity extends Entity {
       origin = center.immutable();
       hasOrigin = true;
       setClusterSize(width, height, depth);
-      setPos(center.getX() + 0.5D, center.getY() - getBbHeight() / 2.0D + 0.5D, center.getZ() + 0.5D);
+      // The reference anchors the cluster at the lower Y face; X/Z are centered.
+      setPos(center.getX() + 0.5D, min.getY(), center.getZ() + 0.5D);
       Map<BlockPos, BlockState> removed = new HashMap<>();
       for (int x = min.getX(); x <= max.getX(); x++) {
          for (int y = min.getY(); y <= max.getY(); y++) {
