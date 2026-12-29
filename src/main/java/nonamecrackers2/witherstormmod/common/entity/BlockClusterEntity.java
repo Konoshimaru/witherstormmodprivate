@@ -49,6 +49,7 @@ public class BlockClusterEntity extends Entity {
    );
    private static final EntityDataAccessor<CompoundTag> BLOCKS = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.COMPOUND_TAG);
    private static final EntityDataAccessor<Integer> DIAMETER = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Boolean> PHYSICS = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.BOOLEAN);
    private static final int MAX_LIFETIME = 2400;
    private Map<BlockPos, BlockState> blocks = new HashMap<>();
    private Map<BlockPos, CompoundTag> blockEntityData = new HashMap<>();
@@ -82,7 +83,9 @@ public class BlockClusterEntity extends Entity {
 
    public BlockClusterEntity(EntityType<? extends BlockClusterEntity> type, Level level) {
       super(type, level);
-      this.noPhysics = true;
+      // The reference enables cluster collision/physics by default. Gravity is applied
+      // explicitly in tick(), matching its fixed -0.04 vertical acceleration.
+      this.noPhysics = false;
       this.setNoGravity(true);
    }
 
@@ -90,6 +93,7 @@ public class BlockClusterEntity extends Entity {
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
       builder.define(BLOCKS, new CompoundTag());
       builder.define(DIAMETER, 1);
+      builder.define(PHYSICS, true);
       builder.define(SHAKE_TIME, 0);
       builder.define(START_POS, BlockPos.ZERO);
       builder.define(FADE_POS, java.util.Optional.empty());
@@ -125,6 +129,7 @@ public class BlockClusterEntity extends Entity {
     */
    public void populatePhlegmPayload(Map<BlockPos, BlockState> states, Map<BlockPos, CompoundTag> tileData) {
       this.phlegmPayload = true;
+      this.setPhysics(true);
       this.hasOrigin = false;
       this.stormOwner = null;
       this.blockEntityData = new HashMap<>();
@@ -133,8 +138,7 @@ public class BlockClusterEntity extends Entity {
       }
       this.setClusterDiameter(3);
       this.setBlocks(new HashMap<>(states));
-      this.noPhysics = false;
-      this.setNoGravity(false);
+      this.setNoGravity(true);
    }
 
    /** Adds experience to the Phlegm inventories carried by this gravestone. */
@@ -154,6 +158,15 @@ public class BlockClusterEntity extends Entity {
             data.putInt("StoredXp", (int)Math.min(Integer.MAX_VALUE, total));
          }
       }
+   }
+
+   public void setPhysics(boolean enabled) {
+      entityData.set(PHYSICS, enabled);
+      this.noPhysics = !enabled;
+   }
+
+   public boolean physicsEnabled() {
+      return entityData.get(PHYSICS);
    }
 
    public void setTime(int time) { this.clusterAge = Math.max(0, time); }
@@ -347,7 +360,7 @@ public class BlockClusterEntity extends Entity {
             }
          }
       }
-      this.noPhysics = true;
+      this.setPhysics(false);
       this.setNoGravity(true);
       setBlocks(removed);
    }
@@ -391,6 +404,9 @@ public class BlockClusterEntity extends Entity {
             || FADE_STRENGTH.equals(accessor) || FADE_DISTANCE_OFFSET.equals(accessor))) {
          calculateFade();
          fadeAmountO = fadeAmount;
+      }
+      if (PHYSICS.equals(accessor)) {
+         this.noPhysics = !entityData.get(PHYSICS);
       }
       if (BLOCKS.equals(accessor)) {
          blocks = decode(entityData.get(BLOCKS));
@@ -503,8 +519,10 @@ public class BlockClusterEntity extends Entity {
 
       tickShakeAndSpin();
       if (level().isClientSide) calculateFade();
+      if (physicsEnabled()) {
+         setDeltaMovement(getDeltaMovement().add(0.0D, -0.04D, 0.0D));
+      }
       if (debris && !level().isClientSide) {
-         setDeltaMovement(getDeltaMovement().add(0.0, -0.04, 0.0));
          if (tickCount > 200 || onGround() || getY() < level().getMinBuildHeight()) {
             setBlocks(new HashMap<>());
             discard();
@@ -586,6 +604,7 @@ public class BlockClusterEntity extends Entity {
          states.put(pos.immutable(), junk[random.nextInt(junk.length)].defaultBlockState());
       }
       setClusterDiameter(2);
+      setPhysics(true);
       setBlocks(states);
       debris = true;
       setRotationDelta(random.nextInt(90) * 0.15F, random.nextInt(90) * 0.15F);
@@ -658,8 +677,8 @@ public class BlockClusterEntity extends Entity {
             this.blockEntityData.put(BlockPos.of(entry.getLong("Pos")), entry.getCompound("Data").copy());
          }
       }
-      this.noPhysics = !this.phlegmPayload;
-      this.setNoGravity(!this.phlegmPayload);
+      setPhysics(!tag.contains("HasPhysics") || tag.getBoolean("HasPhysics"));
+      this.setNoGravity(true);
       // Backward compatibility for clusters saved before their bounds were persisted.
       if (!tag.contains("ClusterDiameter") && !blocks.isEmpty()) {
          int extent = 0;
@@ -675,6 +694,7 @@ public class BlockClusterEntity extends Entity {
       tag.put("Blocks", entityData.get(BLOCKS));
       tag.putInt("ClusterDiameter", entityData.get(DIAMETER));
       tag.putBoolean("PhlegmPayload", this.phlegmPayload);
+      tag.putBoolean("HasPhysics", physicsEnabled());
       tag.putInt("Time", this.clusterAge);
       tag.putInt("ShakeTime", this.shakeTime);
       tag.putFloat("FadeStrength", getFadeStrength());
