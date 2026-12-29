@@ -1,0 +1,189 @@
+# Wither Storm port parity audit — 2026-12-29
+
+## Audit baseline and confidence
+
+- Repository branch: `claude-v4`
+- Port version: `0.0.186` (from `gradle.properties`)
+- Audited commit: `f634d5cbe42fdd56e5b9907dff401f74739217d3`
+- Reference: bundled `witherstormmod-1.20.1-4.2.1-all_decompiled_sources`
+- Method: static source comparison of the current NeoForge port against the bundled reference, with focused inspection of the Storm, segments, Symbiont, spells, Command Block/Bowels, cluster, Beacon, Amulet, sickness and related content systems.
+
+This is a source-level audit, not a claim that every class and every code path has been exhaustively proven equivalent. Decompiled reference code can also omit lambda bodies or obscure names. Findings below distinguish confirmed source differences from areas that need in-game timing, visual or multiplayer verification. No code was changed as part of this audit, and no new in-game tests were performed.
+
+This document supersedes conflicting older parity summaries in `docs/STATUS.md`. The older entries are retained as development history; they should not be treated as the current list of missing features.
+
+## Executive summary
+
+The port is not yet 1:1. The most significant remaining differences are:
+
+1. The Symbiont Pulse spell uses vanilla falling blocks rather than the original physics-enabled block clusters, and is capped at 256 rather than 1,024 blocks.
+2. The severed heads used in the Bowels encounter still have important original functions stubbed, including tractor-beam behavior and some animation interfaces.
+3. The Storm's custom movement and ranged-attack scheduling remain approximations of the original AI.
+4. The Formidibomb crater/damage implementation is custom code rather than the original Minecraft explosion pipeline and does not reproduce all of its event, resistance and protection behavior.
+5. The cluster source and renderer systems still differ in their handling of cluster size, selection and generic block-entity rendering.
+6. Tentacle management and segment movement/death timing still have specific differences from the original managers.
+
+A number of systems that older status notes described as wholly missing are now present. In particular, the global target manager has targeting modes, stationary/runaway tracking, distractions and random strolling; the Amulet's carrier-player override and link advancement exist; the Symbiont has a staged boss-fight and all 11 spell IDs; the Command Block has a staged Bowels fight; and Wither Storm resummoning is implemented. These are substantial ports, but their existence does not establish exact parity.
+
+## 1. Wither Storm AI, targeting and movement
+
+### Implemented substantially
+
+The current `WitherStormUltimateTargetManager` includes target selection modes, randomized targeting, stationary and runaway tracking, hidden-player handling, random strolling, structure distractions, Amulet-carrier targeting and persistence of its state. Older notes that say the target modes, Amulet override, or stationary/runaway system are completely unported are stale.
+
+The current Storm also has independent head targets, target filtering, beam-specific suction, phase logic and custom flight code.
+
+### Confirmed remaining differences
+
+- **Flight parity:** the port's `applyStormFlightMovement()` is a reimplementation with local height sampling and phase-dependent acceleration. It is not the original movement/controller implementation. Exact altitude selection, movement state gates and transitions still need comparison and game verification.
+- **Ranged attacks:** the original per-head attack cadence and full attack-goal state gates are not reproduced exactly by the current `headAttacks()` scheduler.
+- **Delayed hole presentation:** the original target manager includes a `tillShowHole` timer. The current port uses the tear-apart condition directly, so the timing of the Bowels opening is not equivalent.
+- **Distraction eligibility:** the original suppresses some distraction decisions while the Bowels Command Block is damaged. The current `mayBeDistracted()` path does not include that Command Block health veto.
+- **Public target event:** the original API includes `WitherStormFindUltimateTargetEvent`; the corresponding event type and dispatch path are absent from the current port.
+
+The target manager should therefore be described as substantially ported, not missing, but still incomplete.
+
+## 2. Segments
+
+The port does more than simple parent-following. `WitherStormSegmentEntity` currently has parent-state copying, desired-position following, random strolling, movement-speed selection, Command Block-damage debris timing, family target checks, a 360-tick death sequence and segment attributes.
+
+The remaining differences include:
+
+- The original chooses and stores `tillFreeFall` when the segment is constructed. The port chooses it on the first `tickDeath()` call. The random range is similar, but the timing of the random choice is different.
+- The original segment continues its custom movement during the parent's FALLING state until the parent's play-dead timer passes 200 ticks. In the port, `followParent()` calls `fly()` only while `!isDeadOrPlayingDead()`; the play-dead state disables that movement immediately during FALLING. The original 200-tick cutoff is therefore not reproduced.
+- The segment creation/recovery system is more consolidated than the original `SegmentsManager`. The original separates creation, adding, re-adding and resolving saved segment UUIDs. The port's `maintainSegments()` should be tested for partial loss, chunk unload/reload and multiplayer recovery.
+- Exact segment spawn timing, positions, custom movement and debris cadence still need a side-by-side in-game check.
+
+## 3. Bowels, severed heads and tentacles
+
+### Severed heads
+
+The current `WitherStormHeadEntity` exists and can awaken, target, bite, be damaged and become silenced. However, several interface methods remain stubs:
+
+- `tractorBeamActive()` returns false.
+- `getBrokenJawAnimation()` returns zero.
+- `getTentacleAnimation()` returns zero.
+- `getHeadPos()` returns the entity bounding-box center rather than reproducing the original individual head geometry.
+
+The original heads have additional beam, distraction and animation behavior. Their current implementation is therefore a partial encounter component, not a 1:1 head port.
+
+### Tentacles
+
+The current tentacles do start dormant and have multipart hitboxes, swing/strangle goals and animation state. The original Command Block `TentacleManager` additionally:
+
+- applies a knockback-resistance attribute modifier of +5;
+- chooses a randomized animation offset at creation;
+- explicitly sets `canStrangle(false)` during initial setup;
+- supports re-adding existing tentacles and resolving saved UUIDs individually.
+
+The current `BowelsBossFight.maintainTentacles()` returns whenever its UUID list is non-empty. If only some tentacles are missing, it does not fill the missing positions. Its creation path also does not apply the original knockback modifier or randomized animation offset, and it leaves the initial `canStrangle` flag at its class default.
+
+The staged Bowels fight is now present, including waves, vulnerability windows, protection, head activation and a separate death sequence. It still needs exact stage timing/effect comparison and full entry, exit, restart and multiplayer testing against the original instance manager and teleporter.
+
+## 4. Withered Symbiont and spells
+
+The Symbiont has a staged boss fight, spell selection/casting lifecycle, summon behavior and all 11 original spell IDs. The most important outstanding spell mismatches are:
+
+### Pulse
+
+The original Pulse spell collects up to 1,024 eligible blocks and turns them into physics-enabled `BlockClusterEntity` objects. These clusters are launched with the original age, rotation and movement behavior.
+
+The current `PulseSpell` instead:
+- caps the selection at 256 blocks;
+- requires blocks to be exposed;
+- creates vanilla `FallingBlockEntity` objects;
+- does not reproduce the original cluster physics and lifetime;
+- does not reproduce the original dedicated player-motion packet behavior;
+- does not include all of the original custom support-base exclusions.
+
+This is a major gameplay and presentation difference.
+
+### Wither Skulls
+
+The current `WitherSkullsSpell` still has the horizontal sine/cosine offsets reversed relative to the reference. The original calculates the first horizontal offset with cosine and the second with sine; the current code swaps those functions in that pair.
+
+### Fireball spell
+
+The original makes its orbiting projectiles non-physical while they circle the Symbiont and explicitly synchronizes their motion before release. The current `FireballSpell` does not set the orbiting projectiles to no-physics and uses ordinary entity velocity synchronization rather than the original projectile update path.
+
+### Audio and client presentation
+
+The current spell registry supplies `Optional.empty()` for spell-loop suppliers, so original spell-loop sounds such as the Pull loop are not all wired through the original spell system. The Symbiont's normal theme exists, but the original intense-theme switching behavior still needs comparison. The armour layer remains outstanding.
+
+## 5. Block clusters and terrain extraction
+
+### Cluster renderer and block entities
+
+The original client cluster entity separates ordinary block rendering from stored block entities and the original renderer invokes the relevant block-entity renderer. The current `BlockClusterRenderer` renders stored states with `renderSingleBlock()`; the general cluster payload does not provide equivalent generic block-entity rendering. Normal radius extraction also skips blocks that have block entities. The Phlegm-specific payload has separate block-entity persistence, but that does not make ordinary terrain clusters equivalent to the original client cluster implementation.
+
+### Phase 4–7 Small Cluster source
+
+The current port has the original number of clusters per pass and the 30/25/20/15-tick pickup intervals. Its cluster radius does not match: the original Small Cluster source uses radius 1.0, while the current `spawnClusters()` uses radii from 1.5 to 3.0 across phases 4–7.
+
+The original source also applies its own initial-block and valid-block predicates, including the small-cluster blacklist. The port's larger-radius call path does not apply the same small-cluster predicate as the original source.
+
+### Phase 0–3 sources
+
+The port consolidates Hunchback, Nature and Small sources into `HunchClusterSources`. It reproduces several source-specific counts, intervals, tags and shake-time choices, but it is not the original `BlockClusterSource` manager hierarchy. Search selection, source scheduling and edge cases still need detailed comparison and in-game tests.
+
+### Fade
+
+The current Block Cluster renderer does reproduce the original distance-driven RGB tint and the small 0.8–1.0 scale range. This should not be described as an alpha fade or a missing fade system. The remaining cluster differences above concern payloads, selection and rendering of block entities.
+
+## 6. Formidibomb
+
+The port has fuse handling, a crater, block drops, screen-shake effects, Storm interest/acquisition and the raw-displacement knockback correction. The raw knockback vector correction is already present.
+
+The explosion algorithm itself is not equivalent to the original:
+
+- The original uses Minecraft's `Explosion` with an `EntityBasedExplosionDamageCalculator` when there is a source entity, and uses the explosion's normal block/entity processing.
+- The port manually loops through crater positions, calculates resistance and handles drops.
+- The original invokes the explosion detonation event hook; the port's manual entity loop does not reproduce that event path.
+- The original applies the Protection Enchantment explosion dampener to living entities. The port uses the `EXPLOSION_KNOCKBACK_RESISTANCE` attribute for its knockback adjustment instead.
+
+Those differences can affect block destruction, other mods' explosion hooks and entity knockback. The target acquisition and multiple-bomb cases also need live testing; no claim of exact acquisition timing is made here.
+
+## 7. Super Beacon and Amulet
+
+### Super Beacon
+
+Storm resummoning, the resummoned phase config, cluster pull-up, arrival cleanup and the additive `-0.5` evolution-speed adjustment have been implemented. The current requirement calculation applies the additive adjustment to the configured evolution modifier; the old statement that the speed reduction is wholly unported is stale.
+
+One remaining cluster timing difference is confirmed: the current Beacon calls `cluster.setShakeTime(20)` when creating a resummon cluster. The original resummon path sets the cluster age and physics but does not add this extra 20-tick shake delay.
+
+Beacon menu selection and support menu registration exist, but exact GUI behavior, cooldown feedback and visual timing still need in-game comparison.
+
+### Amulet
+
+The Amulet has five tracking slots, colour switching, entity/type tracking, the carrier-player override and the `link_amulet` advancement trigger. The old note that the fully linked advancement is not earnable because the Amulet only binds one target is stale.
+
+Remaining differences:
+- Inventory tracking information refreshes every 10 ticks in the port; the original refreshes it every inventory tick.
+- The original overrides `shouldCauseBlockBreakReset()` so changing between identical Amulet items does not unnecessarily reset block breaking. The current Amulet class does not implement that override.
+
+The Storm's override target is the carrier/player, not the entity bound to the selected slot. The non-original bound-entity targeting experiment should not be reintroduced as original behavior.
+
+## 8. Other systems and content
+
+- **Withered Phlegm:** the port also attracts and stores XP orbs. The original suction loop attracts dropped item entities; XP-orb collection is an extra feature, not 1:1 behavior.
+- **Wither Sickness:** the skin overlay uses vanilla translucent model rendering rather than the original tiled-UV decal renderer. Tractor-beam recoloring is also outstanding.
+- **Sickened mobs:** Sickened Goat remains intentionally excluded by project choice. Species-specific AI/model gaps, jockey behavior, natural spawning and some subtype-specific conversion/cure state remain incomplete.
+- **Distant renderer:** presentation-only Storm snapshots and remote Beacon beams exist. The original far fog and low-resolution Storm model option remain missing. Remote Storm replicas do not run AI or tractor-beam behavior, and the renderer does not itself keep the Storm's server chunk loaded at arbitrary distances.
+- **Utility items and content:** Eye of the Storm tier/enchantment/health-ratio presentation, Formidi-Blade first-person glare and charging loop, Super TNT owner tracking, firework-bundle behavior, some custom anvil recipe availability, remaining story advancement conditions, block conversion outside the original splash-potion hook and Storm spawn-platform generation still need work.
+- **Public API:** the original exposes event and extension APIs such as target-selection, phase-change, consume/evolve and evolution-speed events, plus a public cluster-source abstraction. Equivalent public API coverage is not present in the current port.
+
+## 9. Recommended implementation order
+
+1. Rebuild Pulse with original block-cluster entities, selection rules, physics, lifetime and player motion synchronization.
+2. Complete severed-head behavior and compare the Bowels fight stages, tentacles and manager recovery.
+3. Correct the segment FALLING movement cutoff and free-fall timer initialization, then test segment unload/reload and parent recovery.
+4. Restore the Storm's delayed hole timer, Command Block-health distraction veto, missing target event and original per-head attack cadence; continue flight-controller parity.
+5. Correct the Wither Skulls offsets and Fireball orbit physics/synchronization; restore spell-loop suppliers and intense-theme behavior.
+6. Restore generic block-entity cluster rendering and exact phase 4–7 cluster size/filters; continue the phase 0–3 source comparison.
+7. Port the original Formidibomb explosion pipeline and protection/event behavior.
+8. Correct the Beacon resummon-cluster shake delay and Amulet refresh/block-break behavior.
+9. Finish sickness, Sickened species, utility-item, recipe, advancement, public API and distant-renderer gaps.
+
+## Validation status
+
+This document records source differences only. It does not claim that any listed correction has been implemented, built or verified in-game. The latest source audit did not modify code. Every timing, movement, animation, explosion, rendering and multiplayer change should be followed by a successful build and targeted in-game comparison before being marked complete.
