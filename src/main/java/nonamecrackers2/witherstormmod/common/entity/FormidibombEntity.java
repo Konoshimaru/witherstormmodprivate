@@ -178,7 +178,9 @@ public class FormidibombEntity extends PrimedTnt implements nonamecrackers2.with
          if (storm.canBeFormidibombed(true)) storm.onFormidibombed();
       }
       ExplosionDamageCalculator explosionContext = source == null ? new ExplosionDamageCalculator() : new EntityBasedExplosionDamageCalculator(source);
-      Explosion explosion = new Explosion(level, source, formidibomb(level, source), explosionContext, x, y, z, (float) radius, true, Explosion.BlockInteraction.DESTROY);
+      Explosion explosion = new Explosion(level, source, formidibomb(level, source), explosionContext, x, y, z,
+         (float) radius, true, Explosion.BlockInteraction.DESTROY, ParticleTypes.EXPLOSION,
+         ParticleTypes.EXPLOSION_EMITTER, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE);
       java.util.List<com.mojang.datafixers.util.Pair<net.minecraft.world.item.ItemStack, BlockPos>> drops = new java.util.ArrayList<>();
       for (int i = -radius; i < radius; i++) {
          for (int j = -radius; j < radius; j++) {
