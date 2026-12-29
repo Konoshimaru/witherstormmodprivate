@@ -113,7 +113,7 @@ The current spell registry supplies `Optional.empty()` for spell-loop suppliers,
 
 ### Cluster renderer and block entities
 
-The original client cluster entity separates ordinary block rendering from stored block entities and the original renderer invokes the relevant block-entity renderer. The current `BlockClusterRenderer` renders stored states with `renderSingleBlock()`; the general cluster payload does not provide equivalent generic block-entity rendering. Normal radius extraction also skips blocks that have block entities. The Phlegm-specific payload has separate block-entity persistence, but that does not make ordinary terrain clusters equivalent to the original client cluster implementation. The renderer's accidental continuous free-spin when no rotation delta was configured has been removed; it now uses only the original accumulated rotation and shake values.
+The original client cluster entity separates ordinary block rendering from stored block entities and the original renderer invokes the relevant block-entity renderer. The current `BlockClusterRenderer` renders stored states with `renderSingleBlock()`; the general cluster payload does not provide equivalent generic block-entity rendering. Normal radius extraction also skips blocks that have block entities. The Phlegm-specific payload has separate block-entity persistence, but that does not make ordinary terrain clusters equivalent to the original client cluster implementation. The renderer's accidental continuous free-spin when no rotation delta was configured has been removed; it now uses only the original accumulated rotation and shake values. Default cluster physics is also restored: physics-enabled clusters collide and receive the original explicit -0.04 vertical acceleration, while the custom podium cluster remains configured without physics.
 
 ### Phase 4–7 Small Cluster source
 
@@ -127,7 +127,7 @@ The port consolidates Hunchback, Nature and Small sources into `HunchClusterSour
 
 ### Fade
 
-The current Block Cluster renderer does reproduce the original distance-driven RGB tint and the small 0.8–1.0 scale range. This should not be described as an alpha fade or a missing fade system. The remaining cluster differences above concern payloads, selection and rendering of block entities.
+The current Block Cluster renderer does reproduce the original distance-driven RGB tint and the small 0.8–1.0 scale range. This should not be described as an alpha fade or a missing fade system. The remaining cluster differences above concern payloads, selection and rendering of block entities, plus non-uniform bounds and the original size/filter behavior.
 
 ## 6. Formidibomb
 
