@@ -50,7 +50,7 @@ public final class FireballSpell extends SymbiontSpell {
          projectile.setPos(entity.getX() + 7.0 * Mth.cos(angle), entity.getEyeY() + 4.0, entity.getZ() + 7.0 * Mth.sin(angle));
          projectile.accelerationPower = 0.0;
          // The reference keeps orbiting projectiles non-physical until they are launched.
-         projectile.setNoPhysics(true);
+         projectile.noPhysics = true;
          entity.level().addFreshEntity(projectile);
          projectiles.add(projectile);
       }
