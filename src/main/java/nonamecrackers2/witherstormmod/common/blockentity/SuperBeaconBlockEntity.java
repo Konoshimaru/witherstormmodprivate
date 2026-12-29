@@ -201,7 +201,6 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       cluster.populateWithRadius(pos, 1.0F);
       if (cluster.getBlockCount() <= 0) return;
       cluster.setCountsAsConsumption(false);
-      cluster.setShakeTime(20);
       cluster.setFadePos(origin);
       cluster.setTime(200);
       cluster.setRotationDelta(level.getRandom().nextInt(20) * 0.05F, level.getRandom().nextInt(20) * 0.05F);

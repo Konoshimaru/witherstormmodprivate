@@ -149,7 +149,7 @@ Those differences can affect block destruction, other mods' explosion hooks and 
 
 Storm resummoning, the resummoned phase config, cluster pull-up, arrival cleanup and the additive `-0.5` evolution-speed adjustment have been implemented. The current requirement calculation applies the additive adjustment to the configured evolution modifier; the old statement that the speed reduction is wholly unported is stale.
 
-One remaining cluster timing difference is confirmed: the current Beacon calls `cluster.setShakeTime(20)` when creating a resummon cluster. The original resummon path sets the cluster age and physics but does not add this extra 20-tick shake delay.
+Corrected: resummon clusters no longer receive the port-only `setShakeTime(20)` delay; the original does not add this extra delay.
 
 Beacon menu selection and support menu registration exist, but exact GUI behavior, cooldown feedback and visual timing still need in-game comparison.
 
@@ -158,8 +158,7 @@ Beacon menu selection and support menu registration exist, but exact GUI behavio
 The Amulet has five tracking slots, colour switching, entity/type tracking, the carrier-player override and the `link_amulet` advancement trigger. The old note that the fully linked advancement is not earnable because the Amulet only binds one target is stale.
 
 Remaining differences:
-- Inventory tracking information refreshes every 10 ticks in the port; the original refreshes it every inventory tick.
-- The original overrides `shouldCauseBlockBreakReset()` so changing between identical Amulet items does not unnecessarily reset block breaking. The current Amulet class does not implement that override.
+- Corrected: Amulet tracking now refreshes every inventory tick, and `shouldCauseBlockBreakReset()` now only resets when the item type changes, matching the reference.
 
 The Storm's override target is the carrier/player, not the entity bound to the selected slot. The non-original bound-entity targeting experiment should not be reintroduced as original behavior.
 

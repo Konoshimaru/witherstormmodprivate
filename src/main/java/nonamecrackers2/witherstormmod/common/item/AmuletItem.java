@@ -40,7 +40,7 @@ public final class AmuletItem extends Item {
 
    @Override
    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-      if (!(level instanceof ServerLevel server) || !(entity instanceof Player player) || player.tickCount % 10 != 0) return;
+      if (!(level instanceof ServerLevel server) || !(entity instanceof Player player)) return;
       CompoundTag data = getData(stack);
       boolean migrated = migrateLegacyKeys(data);
       CompoundTag before = data.copy();
@@ -125,6 +125,11 @@ public final class AmuletItem extends Item {
 
    @Override
    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) { return slotChanged; }
+
+   @Override
+   public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+      return newStack.getItem() != oldStack.getItem();
+   }
 
    @Override
    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
