@@ -143,7 +143,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
                stack.pushPose();
                stack.translate(relative.getX(), relative.getY() + entity.getBbHeight() / 2.0D, relative.getZ());
                renderer.render(blockEntity, partialTicks, stack, buffer,
-                  LevelRenderer.getLightColor(entity.level(), renderPos), OverlayTexture.NO_OVERLAY);
+                  LevelRenderer.getLightColor(blockGetter, renderPos), OverlayTexture.NO_OVERLAY);
                stack.popPose();
             }
          }
