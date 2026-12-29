@@ -17,6 +17,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
@@ -77,7 +78,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          for (Map.Entry<BlockPos, CompoundTag> entry : entity.getBlockEntityData().entrySet()) {
             BlockPos relative = entry.getKey();
             BlockState state = entity.getBlocks().get(relative);
-            if (state == null || !state.hasBlockEntity()) {
+            if (state == null || state.getRenderShape() != RenderShape.ENTITYBLOCK_ANIMATED) {
                continue;
             }
 
@@ -99,7 +100,6 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
                continue;
             }
 
-            data = entry.getValue().copy();
             data.putInt("x", renderPos.getX());
             data.putInt("y", renderPos.getY());
             data.putInt("z", renderPos.getZ());
