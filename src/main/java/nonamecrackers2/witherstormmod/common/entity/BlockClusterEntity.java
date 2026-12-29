@@ -48,6 +48,7 @@ public class BlockClusterEntity extends Entity {
       Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("witherstormmod", "block_clusters_cannot_place")
    );
    private static final EntityDataAccessor<CompoundTag> BLOCKS = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.COMPOUND_TAG);
+   private static final EntityDataAccessor<CompoundTag> TILE_DATA = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.COMPOUND_TAG);
    private static final EntityDataAccessor<Integer> DIAMETER = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Float> X_SIZE = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDataAccessor<Float> Y_SIZE = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.FLOAT);
@@ -95,6 +96,7 @@ public class BlockClusterEntity extends Entity {
    @Override
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
       builder.define(BLOCKS, new CompoundTag());
+      builder.define(TILE_DATA, new CompoundTag());
       builder.define(DIAMETER, 1);
       builder.define(X_SIZE, 1.0F);
       builder.define(Y_SIZE, 1.0F);
@@ -144,6 +146,31 @@ public class BlockClusterEntity extends Entity {
       return blocks;
    }
 
+   /** Block-entity payloads keyed by the same cluster-relative positions as the block states. */
+   public Map<BlockPos, CompoundTag> getBlockEntityData() {
+      return blockEntityData;
+   }
+
+   private void syncBlockEntityData() {
+      CompoundTag packed = new CompoundTag();
+      for (Map.Entry<BlockPos, CompoundTag> entry : blockEntityData.entrySet()) {
+         packed.put(Long.toString(entry.getKey().asLong()), entry.getValue().copy());
+      }
+      entityData.set(TILE_DATA, packed);
+   }
+
+   private static Map<BlockPos, CompoundTag> decodeBlockEntityData(CompoundTag packed) {
+      Map<BlockPos, CompoundTag> result = new HashMap<>();
+      for (String key : packed.getAllKeys()) {
+         try {
+            result.put(BlockPos.of(Long.parseLong(key)), packed.getCompound(key).copy());
+         } catch (NumberFormatException ignored) {
+            // Ignore malformed entries from an incompatible or damaged entity payload.
+         }
+      }
+      return result;
+   }
+
    public int getBlockCount() {
       return blocks.size();
    }
@@ -162,6 +189,7 @@ public class BlockClusterEntity extends Entity {
       for (Map.Entry<BlockPos, CompoundTag> entry : tileData.entrySet()) {
          this.blockEntityData.put(entry.getKey().immutable(), entry.getValue().copy());
       }
+      this.syncBlockEntityData();
       this.setClusterDiameter(3);
       this.setBlocks(new HashMap<>(states));
       this.setNoGravity(true);
@@ -184,6 +212,7 @@ public class BlockClusterEntity extends Entity {
             data.putInt("StoredXp", (int)Math.min(Integer.MAX_VALUE, total));
          }
       }
+      this.syncBlockEntityData();
    }
 
    public void setPhysics(boolean enabled) {
@@ -302,6 +331,7 @@ public class BlockClusterEntity extends Entity {
       if (level().isClientSide) return;
       setBlocks(new HashMap<>());
       this.blockEntityData.clear();
+      this.syncBlockEntityData();
       this.phlegmPayload = false;
       hasOrigin = false;
       stormOwner = null;
@@ -323,6 +353,7 @@ public class BlockClusterEntity extends Entity {
       setClusterDiameter(Math.max(1, r * 2 - 1));
       setPos(center.getX() + 0.5, center.getY() - getBbHeight() / 2.0 + 0.5, center.getZ() + 0.5);
       Map<BlockPos, BlockState> taken = new HashMap<>();
+      Map<BlockPos, CompoundTag> capturedTileData = new HashMap<>();
       for (int x = -r; x <= r; x++) {
          for (int y = -r; y <= r; y++) {
             for (int z = -r; z <= r; z++) {
@@ -335,7 +366,7 @@ public class BlockClusterEntity extends Entity {
                // does not render free fluid volumes.
                if (state.isAir() || state.is(WITHER_STORM_BLOCK_BLACKLIST)
                      || (smallBlacklist && state.is(WITHER_STORM_SMALL_CLUSTER_BLACKLIST))
-                     || state.hasBlockEntity() || state.getBlock() instanceof LiquidBlock
+                     || state.getBlock() instanceof LiquidBlock
                      || state.getDestroySpeed(level(), pos) < 0.0F) continue;
                taken.put(new BlockPos(x, y, z), state);
             }
@@ -344,11 +375,16 @@ public class BlockClusterEntity extends Entity {
       Map<BlockPos, BlockState> removed = new HashMap<>();
       for (Map.Entry<BlockPos, BlockState> entry : taken.entrySet()) {
          BlockPos worldPos = center.offset(entry.getKey());
+         BlockEntity blockEntity = level().getBlockEntity(worldPos);
+         CompoundTag tileData = blockEntity == null ? null : blockEntity.saveWithFullMetadata(level().registryAccess());
          if (level().setBlock(worldPos, Blocks.AIR.defaultBlockState(), 3)) {
             removed.put(entry.getKey(), entry.getValue());
+            if (tileData != null) capturedTileData.put(entry.getKey(), tileData);
          }
       }
       setBlocks(removed);
+      this.blockEntityData = capturedTileData;
+      syncBlockEntityData();
    }
 
    /**
@@ -379,10 +415,14 @@ public class BlockClusterEntity extends Entity {
                BlockPos worldPos = new BlockPos(x, y, z);
                if (!level().isLoaded(worldPos)) continue;
                BlockState state = level().getBlockState(worldPos);
-               if (state.isAir() || state.is(WITHER_STORM_BLOCK_BLACKLIST) || state.hasBlockEntity()
+               if (state.isAir() || state.is(WITHER_STORM_BLOCK_BLACKLIST)
                      || state.getBlock() instanceof LiquidBlock || state.getDestroySpeed(level(), worldPos) < 0.0F) continue;
+               BlockPos relative = worldPos.subtract(center);
+               BlockEntity blockEntity = level().getBlockEntity(worldPos);
+               CompoundTag tileData = blockEntity == null ? null : blockEntity.saveWithFullMetadata(level().registryAccess());
                if (level().setBlock(worldPos, Blocks.AIR.defaultBlockState(), 3)) {
-                  removed.put(worldPos.subtract(center), state);
+                  removed.put(relative, state);
+                  if (tileData != null) capturedTileData.put(relative, tileData);
                }
             }
          }
@@ -390,6 +430,8 @@ public class BlockClusterEntity extends Entity {
       this.setPhysics(false);
       this.setNoGravity(true);
       setBlocks(removed);
+      this.blockEntityData = capturedTileData;
+      syncBlockEntityData();
    }
 
    private void setBlocks(Map<BlockPos, BlockState> map) {
@@ -441,6 +483,9 @@ public class BlockClusterEntity extends Entity {
       if (BLOCKS.equals(accessor)) {
          blocks = decode(entityData.get(BLOCKS));
       }
+      if (TILE_DATA.equals(accessor)) {
+         blockEntityData = decodeBlockEntityData(entityData.get(TILE_DATA));
+      }
    }
 
    /**
@@ -479,7 +524,7 @@ public class BlockClusterEntity extends Entity {
             && level().setBlock(target, state, 3);
 
          CompoundTag tileData = this.blockEntityData.get(relative);
-         if (restored && this.phlegmPayload && tileData != null) {
+         if (restored && tileData != null) {
             BlockEntity blockEntity = level().getBlockEntity(target);
             if (blockEntity == null) {
                level().setBlock(target, Blocks.AIR.defaultBlockState(), 3);
@@ -521,6 +566,7 @@ public class BlockClusterEntity extends Entity {
 
       setBlocks(new HashMap<>());
       this.blockEntityData.clear();
+      syncBlockEntityData();
       this.phlegmPayload = false;
       hasOrigin = false;
       return true;
@@ -705,13 +751,15 @@ public class BlockClusterEntity extends Entity {
       setRotationDelta(tag.getFloat("RotationX"), tag.getFloat("RotationY"));
       this.countsAsConsumption = !tag.contains("CountsAsConsumption") || tag.getBoolean("CountsAsConsumption");
       this.blockEntityData = new HashMap<>();
-      if (tag.contains("PhlegmTileData", Tag.TAG_LIST)) {
-         ListTag tileList = tag.getList("PhlegmTileData", Tag.TAG_COMPOUND);
+      String tileDataKey = tag.contains("BlockEntityData", Tag.TAG_LIST) ? "BlockEntityData" : "PhlegmTileData";
+      if (tag.contains(tileDataKey, Tag.TAG_LIST)) {
+         ListTag tileList = tag.getList(tileDataKey, Tag.TAG_COMPOUND);
          for (int i = 0; i < tileList.size(); i++) {
             CompoundTag entry = tileList.getCompound(i);
             this.blockEntityData.put(BlockPos.of(entry.getLong("Pos")), entry.getCompound("Data").copy());
          }
       }
+      syncBlockEntityData();
       setPhysics(!tag.contains("HasPhysics") || tag.getBoolean("HasPhysics"));
       this.setNoGravity(true);
       // Backward compatibility for clusters saved before their bounds were persisted.
@@ -749,7 +797,7 @@ public class BlockClusterEntity extends Entity {
             tile.put("Data", entry.getValue().copy());
             tileList.add(tile);
          }
-         tag.put("PhlegmTileData", tileList);
+         tag.put("BlockEntityData", tileList);
       }
       tag.putLong("StartPos", getStartPos().asLong());
       if (hasOrigin) {
