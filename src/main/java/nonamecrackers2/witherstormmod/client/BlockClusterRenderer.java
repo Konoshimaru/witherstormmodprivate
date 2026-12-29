@@ -6,13 +6,17 @@ import com.mojang.math.Axis;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
 
 public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
@@ -62,6 +66,44 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
             stack.translate(pos.getX(), pos.getY() + entity.getBbHeight() / 2.0, pos.getZ());
             Minecraft.getInstance().getBlockRenderer().renderSingleBlock(entry.getValue(), stack, buffer, packedLight, OverlayTexture.NO_OVERLAY);
             stack.popPose();
+         }
+
+         // The original renderer draws animated block entities in a separate pass.
+         // Their full NBT is synchronized with the cluster and rebound to the
+         // block's current render position before constructing the client instance.
+         Minecraft minecraft = Minecraft.getInstance();
+         for (Map.Entry<BlockPos, CompoundTag> entry : entity.getBlockEntityData().entrySet()) {
+            BlockPos relative = entry.getKey();
+            BlockState state = entity.getBlocks().get(relative);
+            if (state == null || !state.hasBlockEntity()) {
+               continue;
+            }
+
+            BlockPos renderPos = BlockPos.containing(
+               entity.getX() + relative.getX(),
+               entity.getY() + relative.getY() + entity.getBbHeight() / 2.0D - 0.5D,
+               entity.getZ() + relative.getZ());
+            BlockEntity blockEntity = state.getBlock().newBlockEntity(renderPos, state);
+            if (blockEntity == null) {
+               continue;
+            }
+
+            CompoundTag data = entry.getValue().copy();
+            data.putInt("x", renderPos.getX());
+            data.putInt("y", renderPos.getY());
+            data.putInt("z", renderPos.getZ());
+            BlockEntity.addEntityType(data, blockEntity.getType());
+            blockEntity.setLevel(entity.level());
+            blockEntity.loadWithComponents(data, entity.level().registryAccess());
+
+            BlockEntityRenderer renderer = minecraft.getBlockEntityRenderDispatcher().getRenderer(blockEntity);
+            if (renderer != null) {
+               stack.pushPose();
+               stack.translate(relative.getX(), relative.getY() + entity.getBbHeight() / 2.0D, relative.getZ());
+               renderer.render(blockEntity, partialTicks, stack, buffer,
+                  LevelRenderer.getLightColor(entity.level(), renderPos), OverlayTexture.NO_OVERLAY);
+               stack.popPose();
+            }
          }
       } finally {
          if (immediate != null) immediate.endBatch();
