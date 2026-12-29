@@ -13,8 +13,10 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
@@ -83,12 +85,21 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
                entity.getX() + relative.getX(),
                entity.getY() + relative.getY() + entity.getBbHeight() / 2.0D - 0.5D,
                entity.getZ() + relative.getZ());
-            BlockEntity blockEntity = state.getBlock().newBlockEntity(renderPos, state);
+            CompoundTag data = entry.getValue().copy();
+            ResourceLocation typeId = ResourceLocation.tryParse(data.getString("id"));
+            if (typeId == null) {
+               continue;
+            }
+            BlockEntityType<?> blockEntityType = BuiltInRegistries.BLOCK_ENTITY_TYPE.get(typeId);
+            if (blockEntityType == null) {
+               continue;
+            }
+            BlockEntity blockEntity = blockEntityType.create(renderPos, state);
             if (blockEntity == null) {
                continue;
             }
 
-            CompoundTag data = entry.getValue().copy();
+            data = entry.getValue().copy();
             data.putInt("x", renderPos.getX());
             data.putInt("y", renderPos.getY());
             data.putInt("z", renderPos.getZ());
