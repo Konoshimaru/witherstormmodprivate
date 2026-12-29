@@ -73,6 +73,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       if (immediate != null) immediate.endBatch();
       RenderSystem.setShaderColor(Math.min(1.0F, fade + 0.1F), fade, Math.min(1.0F, fade + 0.2F), 1.0F);
       try {
+         Minecraft minecraft = Minecraft.getInstance();
          // The original renderer exposes the carried blocks as a virtual world. This
          // preserves neighbour lookups, biome tint and the block model's render-layer split.
          BlockAndTintGetter blockGetter = new BlockClusterWorld(entity.level(), entity);
@@ -105,7 +106,6 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          // The original renderer draws animated block entities in a separate pass.
          // Their full NBT is synchronized with the cluster and rebound to the
          // block's current render position before constructing the client instance.
-         Minecraft minecraft = Minecraft.getInstance();
          for (Map.Entry<BlockPos, CompoundTag> entry : entity.getBlockEntityData().entrySet()) {
             BlockPos relative = entry.getKey();
             BlockState state = entity.getBlocks().get(relative);
