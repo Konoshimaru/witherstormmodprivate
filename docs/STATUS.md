@@ -4,10 +4,10 @@
 
 - Current baseline: version `0.0.186`, branch `claude-v4`, commit `f634d5cbe42fdd56e5b9907dff401f74739217d3`.
 - Full source-level findings and the recommended implementation order: [`PARITY_AUDIT_2026-12-29.md`](PARITY_AUDIT_2026-12-29.md).
-- Highest-priority confirmed differences: Symbiont Pulse uses up to 256 vanilla falling blocks rather than up to 1,024 physics-enabled Block Clusters; severed-head beam/animation interfaces remain stubbed; segment FALLING movement cutoff differs; Storm flight/attack scheduling remains approximate; Formidibomb uses a manual explosion implementation; cluster block-entity rendering and phase 4–7 cluster sizing differ.
+- Highest-priority confirmed differences: Symbiont Pulse uses up to 256 vanilla falling blocks rather than up to 1,024 physics-enabled Block Clusters; severed-head beam/animation interfaces remain stubbed; segment FALLING movement cutoff differs; Storm flight/attack scheduling remains approximate; Formidibomb entity-protection/event parity remains to be verified; cluster block-entity rendering and phase 4–7 cluster sizing differ.
 - Substantial systems now present and no longer accurately described as wholly missing in older notes: global target modes/stationary-runaway/distraction handling, Amulet carrier-player override and link trigger, all 11 Symbiont spell IDs and staged fight, staged Bowels fight, play-dead lifecycle, Storm resummoning and cluster fade.
 - The original Block Cluster distance fade is present: RGB tint plus a small 0.8–1.0 scale change. It is not an alpha fade.
-- The audit is a static source comparison. No code was changed and no new in-game verification was performed. Do not mark the remaining items complete until a build and targeted in-game comparison succeed.
+- Follow-up parity corrections: the Symbiont Fireball spell now keeps orbiting projectiles non-physical as in the reference; segment free-fall timing is selected at construction as in the reference; and the prior Wither Skulls offset warning was removed after re-comparison showed the formulas already match. These changes are source-level only pending CI and in-game verification.
 
 ## Historical implementation notes
 

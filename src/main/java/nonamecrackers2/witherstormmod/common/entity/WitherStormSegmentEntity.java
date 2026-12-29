@@ -26,6 +26,8 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
 
    public WitherStormSegmentEntity(EntityType<? extends WitherStormSegmentEntity> type, Level level) {
       super(type, level);
+      // The original chooses this once when the segment is constructed, not on its first death tick.
+      tillFreeFall = Math.max(220, random.nextInt(260));
    }
 
    public void setParent(WitherStormEntity parent, int index) {
@@ -174,7 +176,6 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
    @Override
    protected void tickDeath() {
       deathTime++;
-      if (tillFreeFall == 0) tillFreeFall = Math.max(220, random.nextInt(260));
       if (level().isClientSide) {
          if (!onGround()) {
             level().addParticle(net.minecraft.core.particles.ParticleTypes.EXPLOSION,

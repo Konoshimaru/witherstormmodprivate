@@ -50,7 +50,7 @@ The port does more than simple parent-following. `WitherStormSegmentEntity` curr
 The remaining differences include:
 
 - The original chooses and stores `tillFreeFall` when the segment is constructed. The port chooses it on the first `tickDeath()` call. The random range is similar, but the timing of the random choice is different.
-- The original segment continues its custom movement during the parent's FALLING state until the parent's play-dead timer passes 200 ticks. In the port, `followParent()` calls `fly()` only while `!isDeadOrPlayingDead()`; the play-dead state disables that movement immediately during FALLING. The original 200-tick cutoff is therefore not reproduced.
+- The original segment continues its custom movement during the parent's FALLING state until the parent's play-dead timer passes 200 ticks. In the port, `followParent()` calls `fly()` only while `!isDeadOrPlayingDead()`; the play-dead state disables that movement immediately during FALLING. The original 200-tick cutoff is therefore not reproduced. The segment's `tillFreeFall` timer is now also initialized in the constructor, matching the original choice timing rather than rolling it on the first death tick.
 - The segment creation/recovery system is more consolidated than the original `SegmentsManager`. The original separates creation, adding, re-adding and resolving saved segment UUIDs. The port's `maintainSegments()` should be tested for partial loss, chunk unload/reload and multiplayer recovery.
 - Exact segment spawn timing, positions, custom movement and debris cadence still need a side-by-side in-game check.
 
@@ -100,7 +100,7 @@ This is a major gameplay and presentation difference.
 
 ### Wither Skulls
 
-The current `WitherSkullsSpell` still has the horizontal sine/cosine offsets reversed relative to the reference. The original calculates the first horizontal offset with cosine and the second with sine; the current code swaps those functions in that pair.
+The current `WitherSkullsSpell` offsets match the reference; the prior audit statement claiming they were reversed was incorrect.
 
 ### Fireball spell
 
@@ -180,7 +180,7 @@ The Storm's override target is the carrier/player, not the entity bound to the s
 4. Restore the Storm's delayed hole timer, Command Block-health distraction veto, missing target event and original per-head attack cadence; continue flight-controller parity.
 5. Correct the Wither Skulls offsets and Fireball orbit physics/synchronization; restore spell-loop suppliers and intense-theme behavior.
 6. Restore generic block-entity cluster rendering and exact phase 4–7 cluster size/filters; continue the phase 0–3 source comparison.
-7. Port the original Formidibomb explosion pipeline and protection/event behavior.
+7. Complete the remaining Formidibomb entity-protection and explosion-event behavior; the original block-explosion calculator, drop eligibility and block callbacks have now been restored.
 8. Correct the Beacon resummon-cluster shake delay and Amulet refresh/block-break behavior.
 9. Finish sickness, Sickened species, utility-item, recipe, advancement, public API and distant-renderer gaps.
 
