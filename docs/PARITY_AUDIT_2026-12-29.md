@@ -164,7 +164,7 @@ The Storm's override target is the carrier/player, not the entity bound to the s
 
 ## 8. Other systems and content
 
-- **Withered Phlegm:** the port also attracts and stores XP orbs. The original suction loop attracts dropped item entities; XP-orb collection is an extra feature, not 1:1 behavior.
+- **Withered Phlegm:** corrected to match the original item-only suction. The port no longer attracts/consumes XP orbs, and suction now stops when every inventory slot is occupied (the original does not continue merely because an occupied stack has spare capacity). Stored XP fields remain for the separate gravestone payload.
 - **Wither Sickness:** the skin overlay uses vanilla translucent model rendering rather than the original tiled-UV decal renderer. Tractor-beam recoloring is also outstanding.
 - **Sickened mobs:** Sickened Goat remains intentionally excluded by project choice. Species-specific AI/model gaps, jockey behavior, natural spawning and some subtype-specific conversion/cure state remain incomplete.
 - **Distant renderer:** presentation-only Storm snapshots and remote Beacon beams exist. The original far fog and low-resolution Storm model option remain missing. Remote Storm replicas do not run AI or tractor-beam behavior, and the renderer does not itself keep the Storm's server chunk loaded at arbitrary distances.

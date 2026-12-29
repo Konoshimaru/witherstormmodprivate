@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -178,13 +177,12 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
       }
    }
 
-   private boolean isInventoryFull() {
+   /** The original phlegm suction stops once every inventory slot is occupied. */
+   private boolean hasEmptySlot() {
       for (ItemStack stack : this.items) {
-         if (stack.isEmpty() || stack.getCount() < Math.min(this.getMaxStackSize(), stack.getMaxStackSize())) {
-            return false;
-         }
+         if (stack.isEmpty()) return true;
       }
-      return true;
+      return false;
    }
 
    public int getStoredXp() {
@@ -228,7 +226,7 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
 
       // Item collection is independent of XP collection: a full inventory should
       // not prevent the block from absorbing experience orbs.
-      if (!entity.isInventoryFull()) {
+      if (entity.hasEmptySlot()) {
          for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, containerBounds.inflate(ITEM_PULL_RADIUS))) {
             if (!item.isAlive() || item.getItem().isEmpty()) {
                continue;
@@ -249,41 +247,10 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
             if (item.getBoundingBox().intersects(containerBounds.inflate(0.5D))
                   && HopperBlockEntity.addItem(entity, item)) {
                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1.0F, 1.0F);
-               if (entity.isInventoryFull()) {
-                  break;
-               }
             }
          }
       }
 
-      // Pull XP orbs into the block and store their value as persistent XP.
-      for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class,
-            containerBounds.inflate(ITEM_PULL_RADIUS))) {
-         if (!orb.isAlive() || orb.getValue() <= 0
-               || (long)entity.getStoredXp() + orb.getValue() > Integer.MAX_VALUE) {
-            continue;
-         }
 
-         Vec3 offset = center.subtract(orb.position());
-         double distance = offset.length();
-         if (distance > ITEM_PULL_RADIUS) {
-            continue;
-         }
-
-         Vec3 pull = offset.normalize().scale(Math.max(1.0D - distance / ITEM_PULL_RADIUS, 0.1D));
-         Vec3 movement = orb.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
-            .add(pull.multiply(1.0D, 0.2D, 1.0D));
-         orb.setDeltaMovement(movement);
-         ((ServerChunkCache) level.getChunkSource()).broadcast(orb, new ClientboundSetEntityMotionPacket(orb));
-
-         if (orb.getBoundingBox().intersects(containerBounds.inflate(0.5D))) {
-            int value = orb.getValue();
-            if (value > 0 && (long)entity.getStoredXp() + value <= Integer.MAX_VALUE) {
-               entity.addStoredXp(value);
-               orb.discard();
-               level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.5F, 1.0F);
-            }
-         }
-      }
    }
 }
