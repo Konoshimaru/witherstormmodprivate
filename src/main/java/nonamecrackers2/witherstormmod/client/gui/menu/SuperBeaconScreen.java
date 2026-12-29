@@ -26,8 +26,10 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
 
    private static final int EFFECT_LIST_X = 116;
    private static final int EFFECT_LIST_Y = 33;
-   private static final int EFFECT_ROW_HEIGHT = 11;
+   private static final int EFFECT_ROW_HEIGHT = 20;
    private static final int EFFECT_LIST_WIDTH = 104;
+   private static final int EFFECT_LIST_HEIGHT = 88;
+   private int effectScrollOffset;
 
    private Button clearEffectButton;
    private Button powerUpButton;
@@ -142,6 +144,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       }
 
       List<Holder<MobEffect>> effects = this.menu.getValidEffects();
+      this.effectScrollOffset = Math.max(0, Math.min(this.effectScrollOffset, Math.max(0, effects.size() - 5)));
       if (effects.isEmpty()) {
          graphics.drawString(this.font,
             Component.translatable("gui.witherstormmod.super_beacon.no_effects"),
@@ -150,18 +153,25 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       }
 
       int selectedIndex = this.menu.getSelectedEffectIndex();
-      for (int i = 0; i < effects.size(); i++) {
-         int rowY = EFFECT_LIST_Y + i * EFFECT_ROW_HEIGHT;
-         if (i == selectedIndex) {
-            graphics.fill(EFFECT_LIST_X, rowY,
-               EFFECT_LIST_X + EFFECT_LIST_WIDTH, rowY + EFFECT_ROW_HEIGHT, 0x805A5144);
+      int end = Math.min(effects.size(), this.effectScrollOffset + 5);
+      graphics.enableScissor(this.leftPos + EFFECT_LIST_X, this.topPos + EFFECT_LIST_Y,
+         this.leftPos + EFFECT_LIST_X + EFFECT_LIST_WIDTH, this.topPos + EFFECT_LIST_Y + EFFECT_LIST_HEIGHT);
+      try {
+         for (int i = this.effectScrollOffset; i < end; i++) {
+            int rowY = EFFECT_LIST_Y + (i - this.effectScrollOffset) * EFFECT_ROW_HEIGHT;
+            if (i == selectedIndex) {
+               graphics.fill(EFFECT_LIST_X, rowY,
+                  EFFECT_LIST_X + EFFECT_LIST_WIDTH, rowY + EFFECT_ROW_HEIGHT, 0x805A5144);
+            }
+            if (this.minecraft != null) {
+               TextureAtlasSprite icon = this.minecraft.getMobEffectTextures().get(effects.get(i));
+               graphics.blit(EFFECT_LIST_X + 2, rowY + 1, 0, 18, 18, icon);
+            }
+            graphics.drawString(this.font, this.menu.getEffectName(effects.get(i)),
+               EFFECT_LIST_X + 28, rowY + 6, 0xFFFFFF, false);
          }
-         if (this.minecraft != null) {
-            TextureAtlasSprite icon = this.minecraft.getMobEffectTextures().get(effects.get(i));
-            graphics.blit(EFFECT_LIST_X + 2, rowY, 0, 10, 10, icon);
-         }
-         graphics.drawString(this.font, this.menu.getEffectName(effects.get(i)),
-            EFFECT_LIST_X + 15, rowY + 1, 0xFFFFFF, false);
+      } finally {
+         graphics.disableScissor();
       }
    }
 
@@ -198,8 +208,8 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
          double relativeX = mouseX - this.leftPos;
          double relativeY = mouseY - this.topPos;
          if (relativeX >= EFFECT_LIST_X && relativeX < EFFECT_LIST_X + EFFECT_LIST_WIDTH
-               && relativeY >= EFFECT_LIST_Y) {
-            int index = (int) ((relativeY - EFFECT_LIST_Y) / EFFECT_ROW_HEIGHT);
+               && relativeY >= EFFECT_LIST_Y && relativeY < EFFECT_LIST_Y + EFFECT_LIST_HEIGHT) {
+            int index = this.effectScrollOffset + (int) ((relativeY - EFFECT_LIST_Y) / EFFECT_ROW_HEIGHT);
             if (index >= 0 && index < this.menu.getValidEffects().size()) {
                if (this.menu.getEffectSetCooldown() <= 0) {
                   this.sendMenuButton(2 + index);
@@ -209,5 +219,19 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
          }
       }
       return super.mouseClicked(mouseX, mouseY, button);
+   }
+
+   @Override
+   public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+      double relativeX = mouseX - this.leftPos;
+      double relativeY = mouseY - this.topPos;
+      if (relativeX >= EFFECT_LIST_X && relativeX < EFFECT_LIST_X + EFFECT_LIST_WIDTH
+            && relativeY >= EFFECT_LIST_Y && relativeY < EFFECT_LIST_Y + EFFECT_LIST_HEIGHT) {
+         int maxOffset = Math.max(0, this.menu.getValidEffects().size() - 5);
+         this.effectScrollOffset = Math.max(0, Math.min(maxOffset,
+            this.effectScrollOffset - (int) Math.signum(scrollY)));
+         return true;
+      }
+      return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
    }
 }
