@@ -18,6 +18,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ExplosionDamageCalculator;
+import net.minecraft.world.level.EntityBasedExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -175,6 +177,8 @@ public class FormidibombEntity extends PrimedTnt implements nonamecrackers2.with
       for (WitherStormEntity storm : level.getEntitiesOfClass(WitherStormEntity.class, area.inflate(200.0))) {
          if (storm.canBeFormidibombed(true)) storm.onFormidibombed();
       }
+      ExplosionDamageCalculator explosionContext = source == null ? new ExplosionDamageCalculator() : new EntityBasedExplosionDamageCalculator(source);
+      Explosion explosion = new Explosion(level, source, formidibomb(level, source), explosionContext, x, y, z, (float) radius, true, Explosion.BlockInteraction.DESTROY);
       java.util.List<com.mojang.datafixers.util.Pair<net.minecraft.world.item.ItemStack, BlockPos>> drops = new java.util.ArrayList<>();
       for (int i = -radius; i < radius; i++) {
          for (int j = -radius; j < radius; j++) {
@@ -186,26 +190,29 @@ public class FormidibombEntity extends PrimedTnt implements nonamecrackers2.with
                   BlockState state = level.getBlockState(pos);
                   if (state.isAir()) continue;
                   FluidState fluid = level.getFluidState(pos);
-                  float resistance = radius * (0.7F + level.random.nextFloat() * 0.6F);
-                  float blockResistance = Math.max(state.getBlock().getExplosionResistance(), fluid.getExplosionResistance());
-                  resistance -= (blockResistance + 0.3F)
-                     * (nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.LOWER_BLOCK_RESISTANCE.get() ? 0.01F : 0.3F);
-                  if (resistance <= 0.0F) continue;
-                  if (state.getBlock() instanceof TntBlock tnt) {
-                     level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-                     tnt.onCaughtFire(state, level, pos, null, null);
-                     continue;
+                  // Match the original explosion pipeline: block-specific drop eligibility,
+                  // explosion-context resistance, and the block's own explosion callback.
+                  if (state.canDropFromExplosion(level, pos, explosion)) {
+                     net.minecraft.world.level.block.entity.BlockEntity tile = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
+                     net.minecraft.world.level.storage.loot.LootParams.Builder loot =
+                        new net.minecraft.world.level.storage.loot.LootParams.Builder(server)
+                           .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+                           .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, net.minecraft.world.item.ItemStack.EMPTY)
+                           .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS, (float) radius)
+                           .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, tile)
+                           .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, source);
+                     for (net.minecraft.world.item.ItemStack drop : state.getDrops(loot)) addDrop(drops, drop, pos.immutable());
                   }
-                  net.minecraft.world.level.block.entity.BlockEntity tile = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
-                  net.minecraft.world.level.storage.loot.LootParams.Builder loot =
-                     new net.minecraft.world.level.storage.loot.LootParams.Builder(server)
-                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
-                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, net.minecraft.world.item.ItemStack.EMPTY)
-                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS, (float) radius)
-                        .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, tile);
-                  for (net.minecraft.world.item.ItemStack drop : state.getDrops(loot)) addDrop(drops, drop, pos.immutable());
-                  level.setBlock(pos, fluid.createLegacyBlock(), 3);
-                  if (level.random.nextInt(3) == 0 && level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isSolidRender(level, pos.below())) {
+                  float resistance = radius * (0.7F + level.random.nextFloat() * 0.6F);
+                  java.util.Optional<Float> blockResistance = explosionContext.getBlockExplosionResistance(explosion, level, pos, state, fluid);
+                  if (blockResistance.isPresent()) {
+                     resistance -= (blockResistance.get() + 0.3F)
+                        * (nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.LOWER_BLOCK_RESISTANCE.get() ? 0.01F : 0.3F);
+                  }
+                  if (resistance <= 0.0F || !explosionContext.shouldBlockExplode(explosion, level, pos, state, resistance)) continue;
+                  state.onBlockExploded(level, pos, explosion);
+                  if (level.random.nextInt(3) == 0 && level.getBlockState(pos).isAir()
+                        && level.getBlockState(pos.below()).isSolidRender(level, pos.below())) {
                      level.setBlockAndUpdate(pos, BaseFireBlock.getState(level, pos));
                   }
                }
