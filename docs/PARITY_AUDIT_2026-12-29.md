@@ -4,7 +4,7 @@
 
 - Repository branch: `claude-v4`
 - Port version: `0.0.186` (from `gradle.properties`)
-- Audited commit: `f634d5cbe42fdd56e5b9907dff401f74739217d3`
+- Audited source baseline: `6712a77e536335aa9a3d9418f17872f85f4e8cb2` (version remains `0.0.186`).
 - Reference: bundled `witherstormmod-1.20.1-4.2.1-all_decompiled_sources`
 - Method: static source comparison of the current NeoForge port against the bundled reference, with focused inspection of the Storm, segments, Symbiont, spells, Command Block/Bowels, cluster, Beacon, Amulet, sickness and related content systems.
 
@@ -20,7 +20,7 @@ The port is not yet 1:1. The most significant remaining differences are:
 2. The severed heads used in the Bowels encounter still have important original functions stubbed, including tractor-beam behavior and some animation interfaces.
 3. The Storm's custom movement and ranged-attack scheduling remain approximations of the original AI.
 4. The Formidibomb crater/damage implementation is custom code rather than the original Minecraft explosion pipeline and does not reproduce all of its event, resistance and protection behavior.
-5. The cluster source and renderer systems still differ in their handling of cluster size, selection and generic block-entity rendering.
+5. The cluster source and renderer systems still differ in selection, exact phase-specific sizing and filters. Generic block-entity capture, persistence, synchronization and animated rendering have now been implemented in the port source; the parent commit builds, but the latest render-shape refinement and in-game behavior remain to be verified.
 6. Tentacle management and segment movement/death timing still have specific differences from the original managers.
 
 A number of systems that older status notes described as wholly missing are now present. In particular, the global target manager has targeting modes, stationary/runaway tracking, distractions and random strolling; the Amulet's carrier-player override and link advancement exist; the Symbiont has a staged boss-fight and all 11 spell IDs; the Command Block has a staged Bowels fight; and Wither Storm resummoning is implemented. These are substantial ports, but their existence does not establish exact parity.
@@ -113,7 +113,7 @@ The current spell registry supplies `Optional.empty()` for spell-loop suppliers,
 
 ### Cluster renderer and block entities
 
-The original client cluster entity separates ordinary block rendering from stored block entities and the original renderer invokes the relevant block-entity renderer. The current `BlockClusterRenderer` renders stored states with `renderSingleBlock()`; the general cluster payload does not provide equivalent generic block-entity rendering. Normal radius extraction also skips blocks that have block entities. The Phlegm-specific payload has separate block-entity persistence, but that does not make ordinary terrain clusters equivalent to the original client cluster implementation. The renderer's accidental continuous free-spin when no rotation delta was configured has been removed; it now uses only the original accumulated rotation and shake values. Default cluster physics is also restored: physics-enabled clusters collide and receive the original explicit -0.04 vertical acceleration, while the custom podium cluster remains configured without physics.
+The original client cluster entity separates ordinary block rendering from stored block entities and invokes the relevant block-entity renderer. The port now captures full block-entity metadata during radius and podium extraction, stores it keyed by cluster-relative position, persists it (while reading the legacy `PhlegmTileData` key), synchronizes it to clients, and reconstructs registered block-entity types for the animated-render-shape pass. Ordinary terrain extraction no longer skips block-entity states. This is source-level parity work; the latest render-shape filter is pending CI and all visual/state restoration behavior still needs in-game validation. The renderer's accidental continuous free-spin when no rotation delta was configured has been removed; it now uses only the original accumulated rotation and shake values. Default cluster physics is also restored: physics-enabled clusters collide and receive the original explicit -0.04 vertical acceleration, while the custom podium cluster remains configured without physics.
 
 ### Phase 4–7 Small Cluster source
 
@@ -177,11 +177,11 @@ The Storm's override target is the carrier/player, not the entity bound to the s
 3. Correct the segment FALLING movement cutoff and free-fall timer initialization, then test segment unload/reload and parent recovery.
 4. Restore the Storm's delayed hole timer, Command Block-health distraction veto, missing target event and original per-head attack cadence; continue flight-controller parity.
 5. Correct the Wither Skulls offsets and Fireball orbit physics/synchronization; restore spell-loop suppliers and intense-theme behavior.
-6. Restore generic block-entity cluster rendering and exact phase 4–7 cluster size/filters; continue the phase 0–3 source comparison.
+6. In-game verify generic block-entity cluster capture/render/restore, then correct exact phase 4–7 cluster size/filters and continue the phase 0–3 source comparison.
 7. Complete the remaining Formidibomb entity-protection and explosion-event behavior; the original block-explosion calculator, drop eligibility and block callbacks have now been restored.
 8. Correct the Beacon resummon-cluster shake delay and Amulet refresh/block-break behavior.
 9. Finish sickness, Sickened species, utility-item, recipe, advancement, public API and distant-renderer gaps.
 
 ## Validation status
 
-This document began as a source-level audit of commit `f634d5cbe42fdd56e5b9907dff401f74739217d3`. Follow-up source corrections are recorded in the branch history; they do not establish in-game parity. Every timing, movement, animation, rendering and multiplayer change should be followed by a successful build and targeted in-game comparison before being marked complete.
+This document is a source-level audit of the port baseline `6712a77e536335aa9a3d9418f17872f85f4e8cb2`, compared against the bundled 4.2.1 reference. Follow-up source corrections are recorded in the branch history; they do not establish in-game parity. Every timing, movement, animation, rendering and multiplayer change should be followed by a successful build and targeted in-game comparison before being marked complete.
