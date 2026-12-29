@@ -367,9 +367,11 @@ public class BlockClusterEntity extends Entity {
          min.getZ() + (depth - 1) / 2);
       origin = center.immutable();
       hasOrigin = true;
+      setStartPos(center);
       setClusterSize(width, height, depth);
-      // The reference anchors the cluster at the lower Y face; X/Z are centered.
-      setPos(center.getX() + 0.5D, min.getY(), center.getZ() + 0.5D);
+      // The entity's X/Z position is the geometric centre of the box; the stored
+      // block offsets and fade origin use the reference's integer centre block.
+      setPos(min.getX() + width / 2.0D, min.getY(), min.getZ() + depth / 2.0D);
       Map<BlockPos, BlockState> removed = new HashMap<>();
       for (int x = min.getX(); x <= max.getX(); x++) {
          for (int y = min.getY(); y <= max.getY(); y++) {
