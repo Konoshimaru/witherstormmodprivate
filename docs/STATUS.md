@@ -2,8 +2,9 @@
 
 ## Second audit pass (not tested in game)
 - Segments: original attributes, no shared targets with parent or sibling, die with the parent with a hover then fall over 360 ticks.
-- Super Beacon: resummonedPhase config, resummoned Storms need less to evolve, beacon clusters shrink on approach and expire. The original fades them by transparency, not size. The main Storm's own long death is not ported.
-- Amulet: link_amulet trigger and override tooltip. Bound-entity targeting in AmuletEvents is not in the original; left in place.
+- Super Beacon: resummonedPhase config and reduced evolution requirement; resummon clusters now use the original age, fade calculation, colour treatment and arrival removal.
+- Amulet: link_amulet trigger and override tooltip. Removed the non-original bound-entity target override; the original carrier-player override remains in the target manager.
+- The original Block Cluster fade is a distance-driven colour fade plus a small scale change (0.8–1.0), not alpha transparency or a full shrink-to-zero.
 
 ## Audit pass (not tested in game)
 - Segments: original strolling, speed matching, periodic sagging while the Command Block is damaged, no body damage.

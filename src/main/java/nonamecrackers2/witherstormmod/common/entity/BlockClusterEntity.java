@@ -62,11 +62,21 @@ public class BlockClusterEntity extends Entity {
    private float shakeX, shakeZ, shakeXO, shakeZO;
    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> SHAKE_TIME =
       net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+   private static final net.minecraft.network.syncher.EntityDataAccessor<java.util.Optional<BlockPos>> FADE_POS =
+      SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+   private static final EntityDataAccessor<Float> FADE_STRENGTH =
+      SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Integer> FADE_DISTANCE_OFFSET =
+      SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.INT);
    private static final net.minecraft.network.syncher.EntityDataAccessor<Float> ROTATION_X =
       net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
    private static final net.minecraft.network.syncher.EntityDataAccessor<Float> ROTATION_Y =
       net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
    private boolean countsAsConsumption = true;
+   /** Original BlockClusterEntity.time counter; Beacon resummon clusters start at 200. */
+   private int clusterAge;
+   private float fadeAmount = 1.0F;
+   private float fadeAmountO = 1.0F;
 
    public BlockClusterEntity(EntityType<? extends BlockClusterEntity> type, Level level) {
       super(type, level);
@@ -80,6 +90,8 @@ public class BlockClusterEntity extends Entity {
       builder.define(DIAMETER, 1);
       builder.define(SHAKE_TIME, 0);
       builder.define(FADE_POS, java.util.Optional.empty());
+      builder.define(FADE_STRENGTH, 10.0F);
+      builder.define(FADE_DISTANCE_OFFSET, 0);
       builder.define(ROTATION_X, 0.0F);
       builder.define(ROTATION_Y, 0.0F);
    }
@@ -141,21 +153,36 @@ public class BlockClusterEntity extends Entity {
       }
    }
 
-   private static final net.minecraft.network.syncher.EntityDataAccessor<java.util.Optional<BlockPos>> FADE_POS =
-      net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class,
-         net.minecraft.network.syncher.EntityDataSerializers.OPTIONAL_BLOCK_POS);
-   /** Ticks before a beacon cluster removes itself; 0 means no limit. */
-   private int lifetimeTicks;
+   public void setTime(int time) { this.clusterAge = Math.max(0, time); }
+   public int getTime() { return this.clusterAge; }
 
-   public void setFadePos(BlockPos pos) { entityData.set(FADE_POS, java.util.Optional.of(pos.immutable())); }
-   public void setLifetimeTicks(int ticks) { lifetimeTicks = ticks; }
+   public void setFadePos(BlockPos pos) {
+      entityData.set(FADE_POS, java.util.Optional.ofNullable(pos == null ? null : pos.immutable()));
+   }
+   @javax.annotation.Nullable
+   public BlockPos getFadePos() { return entityData.get(FADE_POS).orElse(null); }
+   public void setFadeStrength(float strength) { entityData.set(FADE_STRENGTH, strength); }
+   public float getFadeStrength() { return entityData.get(FADE_STRENGTH); }
+   public void setFadeDistanceOffset(int offset) { entityData.set(FADE_DISTANCE_OFFSET, offset); }
+   public int getFadeDistanceOffset() { return entityData.get(FADE_DISTANCE_OFFSET); }
 
-   /** 1 far from the fade point, shrinking to 0 on arrival. 10 is the original fade strength. */
+   /** Mirrors the original client fade interpolation, driven by start-to-destination distance. */
+   private void calculateFade() {
+      if (!level().isClientSide || shakeTime > 0) return;
+      fadeAmountO = fadeAmount;
+      BlockPos point = getFadePos();
+      if (point != null) {
+         double offset = getFadeDistanceOffset();
+         double distanceFromCreationToFade = Math.sqrt(origin.distSqr(point)) - offset;
+         double distance = Math.max(0.0D,
+            net.minecraft.world.phys.Vec3.atCenterOf(point).distanceTo(position()) - offset);
+         double fadeRange = Math.min(distanceFromCreationToFade, getFadeStrength());
+         fadeAmount = fadeRange <= 0.0D ? 0.0F : (float)Math.min(1.0D, distance / fadeRange);
+      }
+   }
+
    public float getFadeAmount(float partialTick) {
-      var fade = entityData.get(FADE_POS);
-      if (fade.isEmpty() || isShaking()) return 1.0F;
-      return (float) Math.min(1.0, getPosition(partialTick).distanceTo(
-         net.minecraft.world.phys.Vec3.atCenterOf(fade.get())) / 10.0);
+      return Mth.lerp(partialTick, fadeAmountO, fadeAmount);
    }
 
    public void setShakeTime(int ticks) {
@@ -353,6 +380,11 @@ public class BlockClusterEntity extends Entity {
       if (level().isClientSide && SHAKE_TIME.equals(accessor)) {
          this.shakeTime = entityData.get(SHAKE_TIME);
       }
+      if (level().isClientSide && (FADE_POS.equals(accessor) || FADE_STRENGTH.equals(accessor)
+            || FADE_DISTANCE_OFFSET.equals(accessor))) {
+         calculateFade();
+         fadeAmountO = fadeAmount;
+      }
       if (BLOCKS.equals(accessor)) {
          blocks = decode(entityData.get(BLOCKS));
       }
@@ -443,6 +475,7 @@ public class BlockClusterEntity extends Entity {
 
    @Override
    public void tick() {
+      clusterAge++;
       super.tick();
       if (this.phlegmPayload) {
          if (!level().isClientSide) {
@@ -454,7 +487,7 @@ public class BlockClusterEntity extends Entity {
                return;
             }
 
-            if (tickCount > MAX_LIFETIME && restoreToOrigin()) {
+            if (clusterAge > MAX_LIFETIME && restoreToOrigin()) {
                discard();
             }
          }
@@ -462,11 +495,7 @@ public class BlockClusterEntity extends Entity {
       }
 
       tickShakeAndSpin();
-      // Beacon clusters vanish when their time is up and never put blocks back.
-      if (!level().isClientSide && lifetimeTicks > 0 && tickCount >= lifetimeTicks * 2) {
-         discard();
-         return;
-      }
+      if (level().isClientSide) calculateFade();
       if (debris && !level().isClientSide) {
          setDeltaMovement(getDeltaMovement().add(0.0, -0.04, 0.0));
          if (tickCount > 200 || onGround() || getY() < level().getMinBuildHeight()) {
@@ -494,9 +523,9 @@ public class BlockClusterEntity extends Entity {
       Entity owner = server.getEntity(stormOwner);
       double distance = owner == null ? Double.MAX_VALUE : distanceTo(owner);
       boolean stalled = getDeltaMovement().lengthSqr() < 0.0025;
-      strandedTicks = stalled || distance > 200.0 || tickCount > 600 ? strandedTicks + 10 : 0;
+      strandedTicks = stalled || distance > 200.0 || clusterAge > 600 ? strandedTicks + 10 : 0;
       if (strandedTicks < 60) return false;
-      if (distance <= 200.0 && tickCount <= 600) {
+      if (distance <= 200.0 && clusterAge <= 600) {
          setDeltaMovement(owner.getBoundingBox().getCenter().subtract(position()).normalize().scale(0.6));
          hasImpulse = true;
          return false;
@@ -597,6 +626,10 @@ public class BlockClusterEntity extends Entity {
          origin = BlockPos.of(tag.getLong("Origin"));
       }
       stormOwner = tag.hasUUID("StormOwner") ? tag.getUUID("StormOwner") : null;
+      clusterAge = tag.contains("Time") ? Math.max(0, tag.getInt("Time")) : 0;
+      setFadePos(tag.contains("StaticFadePos") ? BlockPos.of(tag.getLong("StaticFadePos")) : null);
+      setFadeStrength(tag.contains("FadeStrength") ? tag.getFloat("FadeStrength") : 10.0F);
+      setFadeDistanceOffset(tag.getInt("FadeDistanceOffset"));
       if (tag.contains("ClusterDiameter")) {
          setClusterDiameter(tag.getInt("ClusterDiameter"));
       }
@@ -634,7 +667,11 @@ public class BlockClusterEntity extends Entity {
       tag.put("Blocks", entityData.get(BLOCKS));
       tag.putInt("ClusterDiameter", entityData.get(DIAMETER));
       tag.putBoolean("PhlegmPayload", this.phlegmPayload);
+      tag.putInt("Time", this.clusterAge);
       tag.putInt("ShakeTime", this.shakeTime);
+      tag.putFloat("FadeStrength", getFadeStrength());
+      tag.putInt("FadeDistanceOffset", getFadeDistanceOffset());
+      if (getFadePos() != null) tag.putLong("StaticFadePos", getFadePos().asLong());
       tag.putFloat("RotationX", entityData.get(ROTATION_X));
       tag.putFloat("RotationY", entityData.get(ROTATION_Y));
       tag.putBoolean("CountsAsConsumption", this.countsAsConsumption);

@@ -1,5 +1,6 @@
 package nonamecrackers2.witherstormmod.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.Map;
@@ -45,22 +46,34 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          stack.mulPose(Axis.YP.rotationDegrees(time * (1.5F + seed % 7 * 0.4F)));
          stack.mulPose(Axis.ZP.rotationDegrees(time * (0.8F + seed % 3 * 0.5F)));
       }
-      // Beacon clusters shrink away as they reach the fade point.
-      float fade = entity.getFadeAmount(partialTicks);
-      stack.scale(fade, fade, fade);
       stack.translate(0.0, -0.5, 0.0);
 
       double xOffset = -0.5 + (Math.round(entity.getBoundingBox().getXsize()) % 2L == 0L ? -0.5 : 0.0);
       double yOffset = -0.5 + (Math.round(entity.getBoundingBox().getYsize()) % 2L == 0L ? -0.5 : 0.0);
       double zOffset = -0.5 + (Math.round(entity.getBoundingBox().getZsize()) % 2L == 0L ? -0.5 : 0.0);
-      stack.translate(xOffset + shakeX, yOffset, zOffset);
+      stack.translate(xOffset, yOffset, zOffset);
 
-      for (Map.Entry<BlockPos, BlockState> entry : entity.getBlocks().entrySet()) {
-         BlockPos pos = entry.getKey();
-         stack.pushPose();
-         stack.translate(pos.getX(), pos.getY() + entity.getBbHeight() / 2.0, pos.getZ());
-         Minecraft.getInstance().getBlockRenderer().renderSingleBlock(entry.getValue(), stack, buffer, packedLight, OverlayTexture.NO_OVERLAY);
-         stack.popPose();
+      // Match the reference renderer: a 0.8-1.0 scale and RGB fade tint.
+      // The reference passes alpha=1.0; this is not an alpha/transparency fade.
+      float fade = entity.getFadeAmount(partialTicks);
+      float scale = Math.max(0.8F, fade * 0.5F + 0.5F);
+      stack.scale(scale, scale, scale);
+      stack.translate(shakeX, 0.0, shakeZ);
+
+      MultiBufferSource.BufferSource immediate = buffer instanceof MultiBufferSource.BufferSource source ? source : null;
+      if (immediate != null) immediate.endBatch();
+      RenderSystem.setShaderColor(Math.min(1.0F, fade + 0.1F), fade, Math.min(1.0F, fade + 0.2F), 1.0F);
+      try {
+         for (Map.Entry<BlockPos, BlockState> entry : entity.getBlocks().entrySet()) {
+            BlockPos pos = entry.getKey();
+            stack.pushPose();
+            stack.translate(pos.getX(), pos.getY() + entity.getBbHeight() / 2.0, pos.getZ());
+            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(entry.getValue(), stack, buffer, packedLight, OverlayTexture.NO_OVERLAY);
+            stack.popPose();
+         }
+      } finally {
+         if (immediate != null) immediate.endBatch();
+         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
       }
       stack.popPose();
    }

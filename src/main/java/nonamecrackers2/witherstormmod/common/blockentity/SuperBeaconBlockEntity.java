@@ -179,7 +179,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
          this.resummonClusters.removeIf(cluster -> !cluster.isAlive());
          for (var cluster : this.resummonClusters) {
             if (cluster.isShaking()) continue;
-            if (cluster.position().distanceTo(core) < 1.0D) cluster.discard();
+            if (new AABB(cluster.blockPosition()).contains(core)) cluster.discard();
             else cluster.setDeltaMovement(core.subtract(cluster.position()).normalize().scale(0.5D));
          }
       }
@@ -203,7 +203,7 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       cluster.setCountsAsConsumption(false);
       cluster.setShakeTime(20);
       cluster.setFadePos(origin);
-      cluster.setLifetimeTicks(200);
+      cluster.setTime(200);
       cluster.setRotationDelta(level.getRandom().nextInt(20) * 0.05F, level.getRandom().nextInt(20) * 0.05F);
       if (elapsed % 40 == 0) cluster.playSound(WitherStormModSoundEvents.BLOCK_CLUSTER_SHAKE.get(), 2.0F, 1.0F);
       level.addFreshEntity(cluster);
