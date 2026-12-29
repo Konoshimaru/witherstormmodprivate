@@ -1,6 +1,8 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
 import java.util.UUID;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityDimensions;
@@ -14,6 +16,11 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
    private UUID parentId;
    private int index;
    private int orphanedTicks;
+   private Vec3 strollPos;
+   private int tillNextStroll;
+   private float strollYawOffset;
+   private int dropTime;
+   private int nextDropTime = -1;
    @javax.annotation.Nullable
    private WitherStormEntity.PlayDead lastSyncedParentState;
 
@@ -66,17 +73,69 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
       }
       orphanedTicks = 0;
       copyParent(parent);
-      Vec3 wanted = new Vec3(parent.getDesiredSegmentX(getOriginalSegmentIndex()),
-         parent.getDesiredSegmentY(getOriginalSegmentIndex()), parent.getDesiredSegmentZ(getOriginalSegmentIndex()));
-      Vec3 parentOffset = parent.position().subtract(position());
-      if (parentOffset.lengthSqr() > 40000.0) {
-         setPos(wanted.x, wanted.y, wanted.z);
-      } else if (!isDeadOrPlayingDead()) {
-         Vec3 offset = wanted.subtract(position());
-         setDeltaMovement(offset.length() > 1.0 ? offset.normalize().scale(Math.min(0.4, offset.length() * 0.02)) : Vec3.ZERO);
+      int slot = getOriginalSegmentIndex();
+      Vec3 desired = new Vec3(parent.getDesiredSegmentX(slot), parent.getDesiredSegmentY(slot), parent.getDesiredSegmentZ(slot));
+      if (parent.position().subtract(position()).horizontalDistance() > 200.0) {
+         setPos(desired.x, desired.y, desired.z);
       }
-      setYRot(parent.yBodyRot);
-      setYBodyRot(parent.yBodyRot);
+      updateStroll(parent, desired);
+      tickDropping(server, parent);
+      if (!isDeadOrPlayingDead() && dropTime <= 0) fly(parent, strollPos != null ? strollPos : desired);
+      float yaw = parent.yBodyRot + strollYawOffset;
+      setYRot(yaw);
+      setYBodyRot(yaw);
+   }
+
+   private void updateStroll(WitherStormEntity parent, Vec3 desired) {
+      if (parent.walkAnimation.speed() >= 0.3F || position().distanceTo(desired) >= 50.0) {
+         tillNextStroll = 0;
+         strollPos = null;
+         strollYawOffset = 0.0F;
+         return;
+      }
+      if (tillNextStroll == 0) {
+         strollPos = new Vec3(random.nextDouble() * 20.0 - 10.0 + desired.x,
+            random.nextDouble() * 40.0 - 20.0 + desired.y, random.nextDouble() * 20.0 - 10.0 + desired.z);
+         tillNextStroll = 200 + random.nextInt(100);
+         strollYawOffset = (random.nextFloat() * 20.0F + 20.0F) * (index == 0 ? -1.0F : 1.0F);
+      }
+      tillNextStroll--;
+      if (position().distanceTo(strollPos) < 5.0) tillNextStroll = 0;
+   }
+
+   private void tickDropping(ServerLevel server, WitherStormEntity parent) {
+      if (dropTime > 0) dropTime--;
+      var bowels = server.getServer().getLevel(nonamecrackers2.witherstormmod.common.world.BowelsFight.BOWELS);
+      if (bowels == null || parent.getCommandBlockId() == null
+            || !(bowels.getEntity(parent.getCommandBlockId()) instanceof CommandBlockEntity block)
+            || block.getHealth() >= block.getMaxHealth()) return;
+      if (nextDropTime < 0) nextDropTime = 120 + random.nextInt(160);
+      if (--nextDropTime <= 0) {
+         dropTime = 10 + random.nextInt(5);
+         nextDropTime = (int) ((360 + random.nextInt(160)) * Math.max(0.2, block.getHealth() / block.getMaxHealth()));
+      }
+   }
+
+   private void fly(WitherStormEntity parent, Vec3 wanted) {
+      Vec3 velocity = getDeltaMovement().multiply(1.0, 0.6, 1.0);
+      double ascend = strollPos == null ? 0.02 : 0.01;
+      if (getY() < wanted.y || (!isPowered() && getY() < wanted.y + 5.0)) {
+         velocity = new Vec3(velocity.x, (wanted.y - getY()) * ascend, velocity.z);
+      }
+      Vec3 flat = new Vec3(wanted.x - getX(), 0.0, wanted.z - getZ());
+      double speed = strollPos != null ? 0.01 : parent.isChasingStationaryTarget() ? 0.45 : 0.1;
+      speed = Math.min(speed, Math.sqrt(distanceToSqr(wanted)) * 0.01);
+      if (flat.horizontalDistance() > 1.0) {
+         Vec3 direction = flat.normalize();
+         velocity = velocity.add(direction.x * speed - velocity.x * 0.6, 0.0, direction.z * speed - velocity.z * 0.6);
+      }
+      setDeltaMovement(velocity);
+   }
+
+   @Override
+   public boolean hurt(DamageSource source, float amount) {
+      if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
+      return !isCompletelyInvulnerable() && super.hurt(source, 0.0F);
    }
 
    /** Original mirrored mapping: created index 0 follows desired slot 1; index 1 follows slot 2. */

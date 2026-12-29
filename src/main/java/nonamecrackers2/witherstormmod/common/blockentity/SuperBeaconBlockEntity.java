@@ -82,6 +82,10 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       }
 
       if (this.resummonTicks > 0) {
+         if (this.resummoningEntity == nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.WITHER_STORM.get()) {
+            this.tickStormResummon((ServerLevel) this.level);
+            return;
+         }
          this.resummonTicks--;
          if (this.resummonTicks == 0) {
             this.finishResummoning();
@@ -132,11 +136,98 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
 
       this.resummoningEntity = result.entityType();
       this.resummoningData = result.entityData().copy();
-      this.resummonTicks = 60;
+      boolean storm = this.resummoningEntity
+         == nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.WITHER_STORM.get();
+      this.resummonTicks = storm ? STORM_RESUMMON_TIME : 60;
       this.level.playSound(null, this.getBlockPos(),
          WitherStormModSoundEvents.COMMAND_BLOCK_SUMMON.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
       this.markUpdated();
       return true;
+   }
+
+
+   private static final int STORM_RESUMMON_TIME = 372;
+   private final java.util.List<nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity> resummonClusters =
+      new java.util.ArrayList<>();
+
+   /** The original 372 tick sequence: the landscape is torn up and drawn in before the Storm returns. */
+   private void tickStormResummon(ServerLevel level) {
+      this.resummonTicks--;
+      int elapsed = STORM_RESUMMON_TIME - this.resummonTicks;
+      BlockPos origin = this.getBlockPos();
+      Vec3 center = Vec3.atCenterOf(origin);
+      Vec3 core = center.add(0.0D, 3.0D, 0.0D);
+      if (elapsed == 60) {
+         this.clearContent();
+         level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y, center.z, 20, 1.0D, 1.0D, 1.0D, 0.01D);
+         level.sendParticles(WitherStormModParticleTypes.COMMAND_BLOCK.get(), core.x, core.y, core.z, 50, 1.0D, 1.0D, 1.0D, 0.015D);
+         level.playSound(null, origin.above(3), WitherStormModSoundEvents.COMMAND_BLOCK_ACTIVATES.get(), SoundSource.BLOCKS, 10.0F, 1.0F);
+         level.playSound(null, origin.above(3), WitherStormModSoundEvents.COMMAND_BLOCK_BUILD.get(), SoundSource.BLOCKS, 10.0F, 1.0F);
+      }
+      if (elapsed > 60) {
+         level.sendParticles(WitherStormModParticleTypes.COMMAND_BLOCK.get(), core.x, core.y, core.z, 2, 1.0D, 1.0D, 1.0D, 0.0D);
+         if (elapsed % 40 == 0) {
+            level.playSound(null, origin, WitherStormModSoundEvents.BOWELS_LOUD_HURT.get(), SoundSource.BLOCKS, 10.0F, 1.0F);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(level, null, center.x, center.y, center.z, 20.0D,
+               new nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload(80.0F, 4.0F));
+         }
+         int interval = Math.max(1, STORM_RESUMMON_TIME / elapsed);
+         if (elapsed % interval == 0 && elapsed < 352
+               && level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) {
+            for (int i = 0; i < 2; i++) this.pullUpCluster(level, elapsed);
+         }
+         this.resummonClusters.removeIf(cluster -> !cluster.isAlive());
+         for (var cluster : this.resummonClusters) {
+            if (cluster.isShaking()) continue;
+            if (cluster.position().distanceTo(core) < 1.0D) cluster.discard();
+            else cluster.setDeltaMovement(core.subtract(cluster.position()).normalize().scale(0.5D));
+         }
+      }
+      if (this.resummonTicks % 20 == 0) this.setChanged();
+      if (this.resummonTicks <= 0) this.finishStormResummon(level, center);
+   }
+
+   private void pullUpCluster(ServerLevel level, int elapsed) {
+      BlockPos origin = this.getBlockPos();
+      BlockPos pos = new BlockPos(origin.getX() + level.getRandom().nextInt(97) - 48, origin.getY() + 3,
+         origin.getZ() + level.getRandom().nextInt(97) - 48);
+      for (int i = 0; i < 30 && level.getBlockState(pos.below()).isAir(); i++) pos = pos.below();
+      pos = pos.below();
+      BlockState state = level.getBlockState(pos);
+      if (state.isAir() || level.getBlockEntity(pos) != null || state.is(BlockTags.BEACON_BASE_BLOCKS)
+            || state.is(WitherStormModBlockTags.WITHERED_BEACON_BASE)) return;
+      var cluster = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level);
+      if (cluster == null) return;
+      cluster.populateWithRadius(pos, 1.0F);
+      if (cluster.getBlockCount() <= 0) return;
+      cluster.setCountsAsConsumption(false);
+      cluster.setShakeTime(20);
+      cluster.setRotationDelta(level.getRandom().nextInt(20) * 0.05F, level.getRandom().nextInt(20) * 0.05F);
+      if (elapsed % 40 == 0) cluster.playSound(WitherStormModSoundEvents.BLOCK_CLUSTER_SHAKE.get(), 2.0F, 1.0F);
+      level.addFreshEntity(cluster);
+      this.resummonClusters.add(cluster);
+   }
+
+   private void finishStormResummon(ServerLevel level, Vec3 center) {
+      BlockPos origin = this.getBlockPos();
+      var storm = nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.WITHER_STORM.get().create(level);
+      this.resummonClusters.forEach(net.minecraft.world.entity.Entity::discard);
+      this.resummonClusters.clear();
+      var supports = java.util.List.copyOf(this.getConnected().values());
+      this.clearResummonState();
+      if (storm == null) return;
+      level.removeBlock(origin, false);
+      for (BlockPos support : supports) level.removeBlock(support, false);
+      level.explode(null, center.x, center.y, center.z, 8.0F, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+      storm.setPhase(4);
+      storm.moveTo(center.x, center.y, center.z, 0.0F, 0.0F);
+      storm.setResummoned();
+      level.addFreshEntity(storm);
+      level.playSound(null, origin, WitherStormModSoundEvents.WITHER_STORM_EVOLVES.get(), SoundSource.HOSTILE, 16.0F, 1.0F);
+      for (var player : level.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, new AABB(origin).inflate(100.0D))) {
+         net.minecraft.advancements.CriteriaTriggers.SUMMONED_ENTITY.trigger(player, storm);
+      }
+      AdvancementHelper.awardNearby(level, origin, 100.0D, "main/resummon_wither_storm", "summoned_wither_storm");
    }
 
    private void finishResummoning() {

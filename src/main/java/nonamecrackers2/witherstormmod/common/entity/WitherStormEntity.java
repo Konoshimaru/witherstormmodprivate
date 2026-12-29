@@ -909,6 +909,15 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.SymbiontSummoningManager symbiontSummoning =
       new nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.SymbiontSummoningManager(this);
 
+   public boolean isChasingStationaryTarget() { return ultimateTargetManager.isTargetStationary(); }
+
+   private boolean resummoned;
+   /** Marks a Storm brought back by the Super Beacon. */
+   public void setResummoned() {
+      resummoned = true;
+      playDeadManager.markRecentlyRevived();
+   }
+
    public boolean hasRecentlyBeenRevived() { return playDeadManager.hasRecentlyBeenRevived(); }
    @javax.annotation.Nullable public java.util.UUID getCommandBlockId() { return playDeadManager.getCommandBlockId(); }
    public boolean isSegmentEntity() { return isSegment(); }
@@ -2353,6 +2362,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       tag.put("ConsumedPets", pets);
       for (int i = 0; i < 2; i++) if (segmentIds[i] != null) tag.putUUID("Segment" + i, segmentIds[i]);
       tag.putInt("SymbiontCooldown", symbiontSummoning.getSummoningDelay());
+      tag.putBoolean("Resummoned", resummoned);
       super.addAdditionalSaveData(tag);
       tag.putInt("Phase", getPhase());
       tag.putInt("ConsumedEntities", getConsumedEntities());
@@ -2377,6 +2387,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
       for (int i = 0; i < 2; i++) segmentIds[i] = tag.hasUUID("Segment" + i) ? tag.getUUID("Segment" + i) : null;
       symbiontSummoning.setSummoningDelay(tag.getInt("SymbiontCooldown"));
+      resummoned = tag.getBoolean("Resummoned");
       // Set the phase-dependent maximum before vanilla reads the saved health value.
       if (tag.contains("Phase")) {
          int savedPhase = Mth.clamp(tag.getInt("Phase"), 0, MAX_PHASE);

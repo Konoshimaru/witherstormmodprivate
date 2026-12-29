@@ -1,6 +1,19 @@
 package nonamecrackers2.witherstormmod.common.item;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
+import nonamecrackers2.witherstormmod.common.util.AdvancementHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -16,94 +29,111 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 
-/** Binds a creature for the Wither Storm's long-range target manager. */
 public final class AmuletItem extends Item {
    public static final String SELECTED_INDEX = "SelectedIndex";
    public static final String[] TRACKING = {"Blue", "Cyan", "Green", "White", "Red"};
    private static final String TRACK_TYPES = "TrackEntityTypes";
-   private static final String TARGET_UUID = "TargetUUID";
-   private static final String TARGET_TYPE = "TargetType";
-   private static final String TARGET_NAME = "TargetName";
    private static final String LOCKED = "Locked";
+   private static final ChatFormatting[] COLOURS = {ChatFormatting.BLUE, ChatFormatting.AQUA,
+      ChatFormatting.GREEN, ChatFormatting.GRAY, ChatFormatting.RED};
 
-   public AmuletItem(Properties properties) {
-      super(properties);
+   public AmuletItem(Properties properties) { super(properties); }
+
+   @Override
+   public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+      if (!(level instanceof ServerLevel server) || !(entity instanceof Player player) || player.tickCount % 10 != 0) return;
+      CompoundTag data = getData(stack);
+      CompoundTag before = data.copy();
+      if (data.getInt(SELECTED_INDEX) <= 0) data.putInt(SELECTED_INDEX, 1);
+      Entity nearest = null;
+      for (Entity other : server.getAllEntities()) {
+         if (other instanceof WitherStormEntity storm && !storm.isSegmentEntity()
+               && (nearest == null || storm.distanceToSqr(player) < nearest.distanceToSqr(player))) nearest = storm;
+      }
+      if (nearest != null) data.putUUID(TRACKING[0], nearest.getUUID());
+      record(data, TRACKING[0], player, nearest);
+      for (int i = 1; i < TRACKING.length; i++) {
+         String id = TRACKING[i];
+         Entity target = null;
+         if (data.getBoolean(TRACK_TYPES) && data.contains(id + "Type")) {
+            String type = data.getString(id + "Type");
+            double best = Double.MAX_VALUE;
+            for (Entity other : server.getEntities(player, player.getBoundingBox().inflate(500.0D),
+                  candidate -> BuiltInRegistries.ENTITY_TYPE.getKey(candidate.getType()).toString().equals(type))) {
+               if (other.distanceToSqr(player) < best) { best = other.distanceToSqr(player); target = other; }
+            }
+         } else if (data.hasUUID(id)) target = server.getEntity(data.getUUID(id));
+         record(data, id, player, target);
+      }
+      if (!data.equals(before)) stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+   }
+
+   private static void record(CompoundTag data, String id, Player player, Entity target) {
+      if (target == null) { data.putInt(id + "Dist", -1); return; }
+      data.putInt(id + "Dist", (int) player.distanceTo(target));
+      data.putString(id + "Name", target.getDisplayName().getString());
+      data.put(id + "Pos", NbtUtils.writeBlockPos(target.blockPosition()));
    }
 
    @Override
-   public InteractionResult interactLivingEntity(ItemStack stack, Player player,
-         LivingEntity target, InteractionHand hand) {
-
-      // A locked Amulet cannot be rebound.
-      if (isLocked(stack)) {
-         return InteractionResult.PASS;
-      }
-
-      if (target == player || !target.isAlive()) {
-         return InteractionResult.PASS;
-      }
-      if (player.level().isClientSide) {
-         return InteractionResult.SUCCESS;
-      }
-
-      CompoundTag data = getData(stack);
-      boolean trackTypes = data.getBoolean(TRACK_TYPES);
-      data.remove(TARGET_UUID);
-      data.remove(TARGET_TYPE);
-      data.putString(TARGET_NAME, target.getDisplayName().getString());
-
-      if (trackTypes) {
-         data.putString(TARGET_TYPE, BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString());
+   public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+      if (player.isShiftKeyDown() || isLocked(stack) || !target.isAlive() || target instanceof WitherStormEntity
+            || !(target instanceof Mob || target instanceof Player)) return InteractionResult.PASS;
+      ItemStack held = player.getItemInHand(hand);
+      CompoundTag data = getData(held);
+      int index = Math.max(1, data.getInt(SELECTED_INDEX));
+      if (index >= TRACKING.length) return InteractionResult.PASS;
+      if (player.level().isClientSide) return InteractionResult.SUCCESS;
+      String id = TRACKING[index];
+      if (data.hasUUID(id) && data.getUUID(id).equals(target.getUUID())) {
+         for (String suffix : new String[] {"", "Type", "Name", "Pos"}) data.remove(id + suffix);
+         data.putInt(id + "Dist", -1);
+         player.playNotifySound(WitherStormModSoundEvents.AMULET_UNBIND.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
       } else {
-         data.putUUID(TARGET_UUID, target.getUUID());
+         data.putUUID(id, target.getUUID());
+         data.putString(id + "Type", BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString());
+         record(data, id, player, target);
+         player.playNotifySound(WitherStormModSoundEvents.AMULET_BIND.get(), SoundSource.PLAYERS, 1.0F, 0.0F);
+         Set<UUID> linked = new HashSet<>();
+         for (int i = 1; i < TRACKING.length; i++) if (data.hasUUID(TRACKING[i])) linked.add(data.getUUID(TRACKING[i]));
+         if (linked.size() >= 4 && player instanceof ServerPlayer serverPlayer)
+            AdvancementHelper.award(serverPlayer, "main/fully_link_amulet", "fully_linked");
       }
-
-      stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
-      player.displayClientMessage(Component.translatable(
-         "message.witherstormmod.amulet.bound", target.getDisplayName()), true);
+      held.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
       return InteractionResult.CONSUME;
    }
 
    @Override
    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
       ItemStack stack = player.getItemInHand(hand);
-
-      // A locked Amulet cannot have its binding cleared.
-      if (!level.isClientSide && !isLocked(stack)) {
+      if (!level.isClientSide && player.isShiftKeyDown()) {
          CompoundTag data = getData(stack);
-         boolean trackTypes = data.getBoolean(TRACK_TYPES);
-         data.remove(TARGET_UUID);
-         data.remove(TARGET_TYPE);
-         data.remove(TARGET_NAME);
-         if (trackTypes) {
-            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
-         } else {
-            stack.remove(DataComponents.CUSTOM_DATA);
-         }
-         player.displayClientMessage(Component.translatable(
-            "message.witherstormmod.amulet.cleared"), true);
+         int next = data.getInt(SELECTED_INDEX) + 1;
+         data.putInt(SELECTED_INDEX, next < TRACKING.length ? Math.max(1, next) : 1);
+         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+         player.playNotifySound(WitherStormModSoundEvents.AMULET_SWAPS.get(), SoundSource.PLAYERS, 1.0F, 2.0F);
       }
-      return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+      return InteractionResultHolder.pass(stack);
    }
 
    @Override
-   public void appendHoverText(ItemStack stack, TooltipContext context,
-         List<Component> tooltip, TooltipFlag flag) {
-      CompoundTag data = getData(stack);
+   public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) { return slotChanged; }
 
-      if (isLocked(stack)) {
-         tooltip.add(Component.translatable("description.amulet.locked"));
-      } else if (data.getBoolean(TRACK_TYPES)) {
-         String targetType = data.getString(TARGET_TYPE);
-         tooltip.add(Component.translatable("description.witherstormmod.amulet.type_tracking",
-            targetType.isEmpty() ? "—" : targetType));
-      } else if (data.hasUUID(TARGET_UUID)) {
-         String targetName = data.getString(TARGET_NAME);
-         tooltip.add(Component.translatable("description.witherstormmod.amulet.bound",
-            targetName.isEmpty() ? data.getUUID(TARGET_UUID).toString() : targetName));
-      } else {
-         tooltip.add(Component.translatable("description.witherstormmod.amulet.unbound"));
+   @Override
+   public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+      CompoundTag data = getData(stack);
+      tooltip.add(Component.translatable("description.amulet.trackingDesc").withStyle(ChatFormatting.DARK_GRAY));
+      tooltip.add(Component.translatable("description.amulet.swap").withStyle(ChatFormatting.DARK_GRAY));
+      if (!isLocked(stack)) tooltip.add(Component.translatable("description.amulet.bind").withStyle(ChatFormatting.DARK_GRAY));
+      for (int i = 0; i < TRACKING.length; i++) {
+         String id = TRACKING[i];
+         String name = data.contains(id + "Name") ? data.getString(id + "Name") : i == 0 ? "No Nearby Wither Storm" : "Empty";
+         String distance = data.contains(id + "Dist") && data.getInt(id + "Dist") >= 0
+            ? String.valueOf(data.getInt(id + "Dist")) : data.contains(id + "Name") ? "Could not find nearby" : "";
+         tooltip.add(Component.translatable("description.amulet.tracking", name, distance).withStyle(COLOURS[i]));
       }
+      if (isLocked(stack)) tooltip.add(Component.translatable("description.amulet.locked").withStyle(ChatFormatting.YELLOW));
+      if (data.getBoolean(TRACK_TYPES)) tooltip.add(Component.translatable("description.amulet.tracksEntityTypes").withStyle(ChatFormatting.GOLD));
       super.appendHoverText(stack, context, tooltip, flag);
    }
 
@@ -111,33 +141,14 @@ public final class AmuletItem extends Item {
       CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
       return customData == null ? new CompoundTag() : customData.copyTag();
    }
-
-   /**
-    * Checks whether this Amulet is locked.
-    */
-   public static boolean isLocked(ItemStack stack) {
-      return stack.getItem() instanceof AmuletItem
-         && getData(stack).getBoolean(LOCKED);
-   }
-
-   /**
-    * Locks an Amulet while preserving its existing target binding.
-    */
-   public static void setLocked(ItemStack stack) {
-      CompoundTag data = getData(stack);
-      data.putBoolean(LOCKED, true);
-      stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
-   }
-
+   public static boolean isLocked(ItemStack stack) { return stack.getItem() instanceof AmuletItem && getData(stack).getBoolean(LOCKED); }
+   public static void setLocked(ItemStack stack) { CompoundTag data=getData(stack); data.putBoolean(LOCKED,true); stack.set(DataComponents.CUSTOM_DATA,CustomData.of(data)); }
    public static boolean isBound(ItemStack stack) {
       if (stack.getItem() instanceof AmuletItem) {
-         CompoundTag data = getData(stack);
-         return data.hasUUID(TARGET_UUID) || !data.getString(TARGET_TYPE).isEmpty();
+         CompoundTag data=getData(stack);
+         return data.hasUUID(TRACKING[Math.max(1,Math.min(4,data.getInt(SELECTED_INDEX)))]);
       }
       return false;
    }
-
-   public static CompoundTag getBinding(ItemStack stack) {
-      return getData(stack);
-   }
+   public static CompoundTag getBinding(ItemStack stack) { return getData(stack); }
 }

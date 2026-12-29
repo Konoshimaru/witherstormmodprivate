@@ -92,14 +92,14 @@ public final class BeaconItemCraftingReloadListener extends SimpleJsonResourceRe
       }
 
       // These recipes are intentionally limited to the supported non-Storm mobs.
-      // Do not allow datapacks to turn the beacon into a Wither Storm summoner.
-      // The Withered Symbiont is allowed, as in the original.
+      // As in the original, the beacon can also resummon the Symbiont and the Wither Storm.
       boolean symbiont = entityId.equals(ResourceLocation.fromNamespaceAndPath("witherstormmod", "withered_symbiont"));
       boolean vanillaReuben = entityId.equals(ResourceLocation.withDefaultNamespace("pig"));
       boolean sickenedMob = entityId.getNamespace().equals("witherstormmod")
          && entityId.getPath().startsWith("sickened_")
          && !entityId.getPath().equals("sickened_pillager");
-      if (!vanillaReuben && !sickenedMob && !symbiont) {
+      boolean storm = entityId.equals(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"));
+      if (!vanillaReuben && !sickenedMob && !symbiont && !storm) {
          LOGGER.warn("Ignoring unsupported or restricted Withered Beacon resummoning recipe {} -> {}", id, entityId);
          return null;
       }

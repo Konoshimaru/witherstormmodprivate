@@ -214,6 +214,7 @@ public final class PlayDeadManager {
       tag.putInt("CommandBlockMissingTicks",timeSinceCommandBlockMissing);
       tag.putInt("PlayDeadTotalTicks",totalTickCount);
    }
+   public void markRecentlyRevived(){recentlyRevived=true;revivalTicks=0;}
    public void load(net.minecraft.nbt.CompoundTag tag){
       int raw=tag.getInt("PlayDeadState");
       if(raw<0||raw>=WitherStormEntity.PlayDead.values().length)raw=0;

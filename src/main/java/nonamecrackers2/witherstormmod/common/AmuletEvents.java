@@ -1,16 +1,12 @@
 package nonamecrackers2.witherstormmod.common;
 
 import java.util.Comparator;
-import java.util.UUID;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -50,27 +46,9 @@ public final class AmuletEvents {
          ? selectedPlayer.getMainHandItem() : selectedPlayer.getOffhandItem();
       CompoundTag binding = AmuletItem.getBinding(stack);
 
-      if (binding.hasUUID("TargetUUID")) {
-         UUID target = binding.getUUID("TargetUUID");
-         storm.setUltimateTargetOverride(target);
-         return;
-      }
-
-      String targetType = binding.getString("TargetType");
-      if (targetType.isEmpty()) {
-         return;
-      }
-
-      AABB searchBounds = storm.getBoundingBox().inflate(TYPE_TRACKING_RANGE);
-      LivingEntity target = level.getEntitiesOfClass(LivingEntity.class, searchBounds,
-            candidate -> candidate != storm && candidate.isAlive()
-               && BuiltInRegistries.ENTITY_TYPE.getKey(candidate.getType()).toString().equals(targetType))
-         .stream()
-         .min(Comparator.comparingDouble(storm::distanceToSqr))
-         .orElse(null);
-      if (target != null) {
-         storm.setUltimateTargetOverride(target.getUUID());
-      }
+      // The selected colour decides what the Storm is drawn towards.
+      String slot = AmuletItem.TRACKING[Math.max(1, Math.min(4, binding.getInt(AmuletItem.SELECTED_INDEX)))];
+      if (binding.hasUUID(slot)) storm.setUltimateTargetOverride(binding.getUUID(slot));
    }
 
    private static boolean hasBoundAmulet(ItemStack stack) {

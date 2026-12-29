@@ -1,0 +1,11 @@
+{
+  "parent": "witherstormmod:main/amulet",
+  "display": {
+    "icon": { "id": "minecraft:ender_eye" },
+    "title": { "translate": "advancements.witherstormmod.main.fully_link_amulet.title" },
+    "description": { "translate": "advancements.witherstormmod.main.fully_link_amulet.description" },
+    "frame": "task", "show_toast": true, "announce_to_chat": true, "hidden": false
+  },
+  "criteria": { "fully_linked": { "trigger": "minecraft:impossible" } },
+  "requirements": [["fully_linked"]]
+}

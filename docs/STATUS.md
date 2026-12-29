@@ -1,5 +1,10 @@
 # Port status (update this in every change)
 
+## Audit pass (not tested in game)
+- Segments: original strolling, speed matching, periodic sagging while the Command Block is damaged, no body damage.
+- Super Beacon: 372 tick Wither Storm resummon from three wither skeleton skulls. The original halves the resummoned Storm's evolution speed; not ported.
+- Amulet: five tracking slots with colour swapping, distances and the fully linked advancement.
+
 ## Withered Symbiont parity pass (not built or tested)
 - Fixed: spell instance was discarded after a cast, so no spell could be cast until a new one was picked.
 - Restored: back-tear hit rule, retaliatory smash, half-health cap, explosion reduction, vulnerability ending on a hit, smash slam and explosion, casting knockback and particles, target predicates, mob targeting option, melee, despawn, spawn health scaling, 320 tick death and loot hand-out, sickened conversion on kill, intense theme, and the original Storm summoning manager with per-player cooldowns.
