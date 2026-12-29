@@ -49,8 +49,7 @@ The port does more than simple parent-following. `WitherStormSegmentEntity` curr
 
 The remaining differences include:
 
-- The original chooses and stores `tillFreeFall` when the segment is constructed. The port chooses it on the first `tickDeath()` call. The random range is similar, but the timing of the random choice is different.
-- The original segment continues its custom movement during the parent's FALLING state until the parent's play-dead timer passes 200 ticks. In the port, `followParent()` calls `fly()` only while `!isDeadOrPlayingDead()`; the play-dead state disables that movement immediately during FALLING. The original 200-tick cutoff is therefore not reproduced. The segment's `tillFreeFall` timer is now also initialized in the constructor, matching the original choice timing rather than rolling it on the first death tick.
+- The original segment continues its custom movement during the parent's FALLING state until the parent's play-dead timer passes 200 ticks. In the port, `followParent()` calls `fly()` only while `!isDeadOrPlayingDead()`; the play-dead state disables that movement immediately during FALLING. The original 200-tick cutoff is therefore not reproduced. The `tillFreeFall` random timer is now initialized in the constructor, matching the original choice timing.
 - The segment creation/recovery system is more consolidated than the original `SegmentsManager`. The original separates creation, adding, re-adding and resolving saved segment UUIDs. The port's `maintainSegments()` should be tested for partial loss, chunk unload/reload and multiplayer recovery.
 - Exact segment spawn timing, positions, custom movement and debris cadence still need a side-by-side in-game check.
 
@@ -104,7 +103,7 @@ The current `WitherSkullsSpell` offsets match the reference; the prior audit sta
 
 ### Fireball spell
 
-The original makes its orbiting projectiles non-physical while they circle the Symbiont and explicitly synchronizes their motion before release. The current `FireballSpell` does not set the orbiting projectiles to no-physics and uses ordinary entity velocity synchronization rather than the original projectile update path.
+The original makes its orbiting projectiles non-physical while they circle the Symbiont and explicitly synchronizes their motion before release. The port now sets the orbiting projectiles to no-physics, matching that part of the source. Its motion synchronization and release update path still differ from the original.
 
 ### Audio and client presentation
 
@@ -114,7 +113,7 @@ The current spell registry supplies `Optional.empty()` for spell-loop suppliers,
 
 ### Cluster renderer and block entities
 
-The original client cluster entity separates ordinary block rendering from stored block entities and the original renderer invokes the relevant block-entity renderer. The current `BlockClusterRenderer` renders stored states with `renderSingleBlock()`; the general cluster payload does not provide equivalent generic block-entity rendering. Normal radius extraction also skips blocks that have block entities. The Phlegm-specific payload has separate block-entity persistence, but that does not make ordinary terrain clusters equivalent to the original client cluster implementation.
+The original client cluster entity separates ordinary block rendering from stored block entities and the original renderer invokes the relevant block-entity renderer. The current `BlockClusterRenderer` renders stored states with `renderSingleBlock()`; the general cluster payload does not provide equivalent generic block-entity rendering. Normal radius extraction also skips blocks that have block entities. The Phlegm-specific payload has separate block-entity persistence, but that does not make ordinary terrain clusters equivalent to the original client cluster implementation. The renderer's accidental continuous free-spin when no rotation delta was configured has been removed; it now uses only the original accumulated rotation and shake values.
 
 ### Phase 4–7 Small Cluster source
 
@@ -151,7 +150,7 @@ Storm resummoning, the resummoned phase config, cluster pull-up, arrival cleanup
 
 Corrected: resummon clusters no longer receive the port-only `setShakeTime(20)` delay; the original does not add this extra delay.
 
-Beacon menu selection and support menu registration exist, but exact GUI behavior, cooldown feedback and visual timing still need in-game comparison.
+Beacon menu selection and support menu registration exist. The effect list now scrolls and uses the original 20-pixel row spacing and 18-pixel icons, but the original separate list-selection/select/unselect button flow is not yet reproduced. Cooldown feedback, button artwork and visual timing still need comparison and in-game validation.
 
 ### Amulet
 
@@ -185,4 +184,4 @@ The Storm's override target is the carrier/player, not the entity bound to the s
 
 ## Validation status
 
-This document records source differences only. It does not claim that any listed correction has been implemented, built or verified in-game. The latest source audit did not modify code. Every timing, movement, animation, explosion, rendering and multiplayer change should be followed by a successful build and targeted in-game comparison before being marked complete.
+This document began as a source-level audit of commit `f634d5cbe42fdd56e5b9907dff401f74739217d3`. Follow-up source corrections are recorded in the branch history; they do not establish in-game parity. Every timing, movement, animation, rendering and multiplayer change should be followed by a successful build and targeted in-game comparison before being marked complete.
