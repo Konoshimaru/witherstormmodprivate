@@ -111,7 +111,7 @@ public class BlockClusterEntity extends Entity {
 
    @Override
    public EntityDimensions getDimensions(Pose pose) {
-      return EntityDimensions.scalable(Math.max(0.1F, entityData.get(X_SIZE)), Math.max(0.1F, entityData.get(Y_SIZE)));
+      return EntityDimensions.scalable(Math.max(0.1F, Math.max(entityData.get(X_SIZE), entityData.get(Z_SIZE))), Math.max(0.1F, entityData.get(Y_SIZE)));
    }
 
    @Override
