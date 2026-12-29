@@ -409,6 +409,7 @@ public class BlockClusterEntity extends Entity {
       // block offsets and fade origin use the reference's integer centre block.
       setPos(min.getX() + width / 2.0D, min.getY(), min.getZ() + depth / 2.0D);
       Map<BlockPos, BlockState> removed = new HashMap<>();
+      Map<BlockPos, CompoundTag> capturedTileData = new HashMap<>();
       for (int x = min.getX(); x <= max.getX(); x++) {
          for (int y = min.getY(); y <= max.getY(); y++) {
             for (int z = min.getZ(); z <= max.getZ(); z++) {
