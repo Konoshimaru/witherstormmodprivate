@@ -37,6 +37,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue CATCH_FIRE_FUSE_TICKS;
    public static final ModConfigSpec.BooleanValue PHASE_FIVE_END_ONLY;
    public static final ModConfigSpec.BooleanValue CAN_SUMMON_SYMBIONT;
+   public static final ModConfigSpec.IntValue RESUMMONED_PHASE;
    public static final ModConfigSpec.BooleanValue SHOULD_SYMBIONT_ATTACK_MOBS;
    public static final ModConfigSpec.BooleanValue ATTACKABLE_WHEN_NOT_VULNERABLE;
    public static final ModConfigSpec.BooleanValue BOOK_DROPS_IN_INVENTORY;
@@ -247,6 +248,8 @@ public final class WitherStormModConfig {
          define("randomlySpeedUpWithTargetChange", false);
       BUILDER.pop();
 
+      RESUMMONED_PHASE = BUILDER.comment("Phase of a Wither Storm resummoned by the Super Beacon")
+         .defineInRange("resummonedPhase", 4, 0, 7);
       BUILDER.push("withered_symbiont");
       CAN_SUMMON_SYMBIONT = BUILDER.define("canSummonSymbiont", true);
       SHOULD_SYMBIONT_ATTACK_MOBS = BUILDER.define("shouldSymbiontAttackMobs", false);

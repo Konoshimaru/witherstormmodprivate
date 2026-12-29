@@ -58,6 +58,8 @@ import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public static final int MAX_PHASE = 7;
    private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Boolean> RESUMMONED =
+      SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.BOOLEAN);
    private static final EntityDataAccessor<Integer> CONSUMED = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> HEAD_TARGET_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> HEAD_TARGET_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
@@ -352,6 +354,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       builder.define(BODY_PITCH, 0.0F);
       builder.define(PHASE, 0);
       builder.define(CONSUMED, 0);
+      builder.define(RESUMMONED, false);
       builder.define(HEAD_TARGET_A, -1);
       builder.define(HEAD_TARGET_B, -1);
       builder.define(HEAD_TARGET_C, -1);
@@ -482,8 +485,22 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    /** Original evolutionAttributeModifier: below 1 evolves faster, above 1 slower. */
-   private static int scaledRequirement(int phase) {
-      return getConsumptionAmountForPhase(phase);
+   private int scaledRequirement(int phase) {
+      if (!isResummoned()) return getConsumptionAmountForPhase(phase);
+      // Original resummon modifier: -0.5 on the evolution rate, so phases need less.
+      double configured = nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.EVOLUTION_MODIFIER.get();
+      return (int) (getConsumptionAmountForPhase(phase) * (Math.max(0.01, configured - 0.5) / configured));
+   }
+
+   /** The consumption this particular Storm needs for a phase. */
+   public int getRequirement(int phase) { return scaledRequirement(phase); }
+   public boolean isResummoned() { return entityData.get(RESUMMONED); }
+   void copyResummoned(boolean value) { entityData.set(RESUMMONED, value); }
+
+   /** Halfway point between a phase's start and end, for this Storm. */
+   public int getSubRequirement(int phase) {
+      int start = scaledRequirement(phase - 1);
+      return start + (scaledRequirement(phase) - start) / 2;
    }
 
    public boolean isUltimateTargetStationary() {
@@ -497,7 +514,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    /** Original: the bowels can be entered once a final-phase Storm is fully fed. */
    public boolean isBeingTornApart() {
       return nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.SHOULD_SHOW_HOLE.get()
-         && getPhase() >= 7 && getConsumedEntities() >= getConsumptionAmountForPhase(7);
+         && getPhase() >= 7 && getConsumedEntities() >= scaledRequirement(7);
    }
 
    /** Progress through the current phase, using the configured evolution speed. */
@@ -911,10 +928,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    public boolean isChasingStationaryTarget() { return ultimateTargetManager.isTargetStationary(); }
 
-   private boolean resummoned;
    /** Marks a Storm brought back by the Super Beacon. */
    public void setResummoned() {
-      resummoned = true;
+      entityData.set(RESUMMONED, true);
       playDeadManager.markRecentlyRevived();
    }
 
@@ -1194,7 +1210,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       FormidibombEntity bomb = formidibomb;
       if (isSegment() || getPhase() < 5 || (getPhase() > 6 && isBeingTornApart()) || bomb == null) return false;
       if (nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.PHASE_FIVE_END_ONLY.get()
-            && getConsumedEntities() < getConsumptionAmountForPhase(5)) return false;
+            && getConsumedEntities() < scaledRequirement(5)) return false;
       if (!exploding && !bomb.isAlive()) return false;
       return bomb.getFuse() <= 600.0F + distanceTo(bomb);
    }
@@ -1358,8 +1374,28 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    private boolean isAlreadyTargetedByAnotherHead(int head, LivingEntity target) {
+      if (isTargetedByFamily(target)) return true;
       for (int other = 0; other < 3; other++) {
          if (other != head && getHeadTarget(other) == target) return true;
+      }
+      return false;
+   }
+
+   boolean hasHeadOn(LivingEntity target) {
+      for (int head = 0; head < 3; head++) if (getHeadTarget(head) == target) return true;
+      return false;
+   }
+
+   /** Original targetInUseBySegment: a Storm and its segments never share a target. */
+   protected boolean isTargetedByFamily(LivingEntity target) {
+      return segmentHasHeadOn(target, this);
+   }
+
+   boolean segmentHasHeadOn(LivingEntity target, WitherStormEntity asking) {
+      if (!(level() instanceof net.minecraft.server.level.ServerLevel server)) return false;
+      for (var id : segmentIds) {
+         if (id != null && server.getEntity(id) instanceof WitherStormSegmentEntity segment
+               && segment != asking && segment.hasHeadOn(target)) return true;
       }
       return false;
    }
@@ -1961,7 +1997,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override public float getHeadYRotO(int head) { return head == 0 ? yHeadRotO : headYRotO[head]; }
    @Override public float getHeadXRot(int head) { return entityData.get(headPitchAccessor(head)); }
    @Override public float getHeadXRotO(int head) { return headXRotO[head]; }
-   @Override public boolean areOtherHeadsDisabled() { return getPhase() == 6 && getConsumedEntities() < getSubPhaseRequirement(6); }
+   @Override public boolean areOtherHeadsDisabled() { return getPhase() == 6 && getConsumedEntities() < getSubRequirement(6); }
 
    public static int getSubPhaseRequirement(int phase) {
       int amount = getConsumptionAmountForPhase(phase - 1);
@@ -2362,7 +2398,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       tag.put("ConsumedPets", pets);
       for (int i = 0; i < 2; i++) if (segmentIds[i] != null) tag.putUUID("Segment" + i, segmentIds[i]);
       tag.putInt("SymbiontCooldown", symbiontSummoning.getSummoningDelay());
-      tag.putBoolean("Resummoned", resummoned);
+      tag.putBoolean("Resummoned", isResummoned());
       super.addAdditionalSaveData(tag);
       tag.putInt("Phase", getPhase());
       tag.putInt("ConsumedEntities", getConsumedEntities());
@@ -2387,7 +2423,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
       for (int i = 0; i < 2; i++) segmentIds[i] = tag.hasUUID("Segment" + i) ? tag.getUUID("Segment" + i) : null;
       symbiontSummoning.setSummoningDelay(tag.getInt("SymbiontCooldown"));
-      resummoned = tag.getBoolean("Resummoned");
+      entityData.set(RESUMMONED, tag.getBoolean("Resummoned"));
       // Set the phase-dependent maximum before vanilla reads the saved health value.
       if (tag.contains("Phase")) {
          int savedPhase = Mth.clamp(tag.getInt("Phase"), 0, MAX_PHASE);

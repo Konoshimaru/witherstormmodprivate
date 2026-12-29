@@ -79,6 +79,7 @@ public class BlockClusterEntity extends Entity {
       builder.define(BLOCKS, new CompoundTag());
       builder.define(DIAMETER, 1);
       builder.define(SHAKE_TIME, 0);
+      builder.define(FADE_POS, java.util.Optional.empty());
       builder.define(ROTATION_X, 0.0F);
       builder.define(ROTATION_Y, 0.0F);
    }
@@ -138,6 +139,23 @@ public class BlockClusterEntity extends Entity {
             data.putInt("StoredXp", (int)Math.min(Integer.MAX_VALUE, total));
          }
       }
+   }
+
+   private static final net.minecraft.network.syncher.EntityDataAccessor<java.util.Optional<BlockPos>> FADE_POS =
+      net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class,
+         net.minecraft.network.syncher.EntityDataSerializers.OPTIONAL_BLOCK_POS);
+   /** Ticks before a beacon cluster removes itself; 0 means no limit. */
+   private int lifetimeTicks;
+
+   public void setFadePos(BlockPos pos) { entityData.set(FADE_POS, java.util.Optional.of(pos.immutable())); }
+   public void setLifetimeTicks(int ticks) { lifetimeTicks = ticks; }
+
+   /** 1 far from the fade point, shrinking to 0 on arrival. 10 is the original fade strength. */
+   public float getFadeAmount(float partialTick) {
+      var fade = entityData.get(FADE_POS);
+      if (fade.isEmpty() || isShaking()) return 1.0F;
+      return (float) Math.min(1.0, getPosition(partialTick).distanceTo(
+         net.minecraft.world.phys.Vec3.atCenterOf(fade.get())) / 10.0);
    }
 
    public void setShakeTime(int ticks) {
@@ -444,6 +462,11 @@ public class BlockClusterEntity extends Entity {
       }
 
       tickShakeAndSpin();
+      // Beacon clusters vanish when their time is up and never put blocks back.
+      if (!level().isClientSide && lifetimeTicks > 0 && tickCount >= lifetimeTicks * 2) {
+         discard();
+         return;
+      }
       if (debris && !level().isClientSide) {
          setDeltaMovement(getDeltaMovement().add(0.0, -0.04, 0.0));
          if (tickCount > 200 || onGround() || getY() < level().getMinBuildHeight()) {

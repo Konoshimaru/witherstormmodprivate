@@ -95,7 +95,7 @@ public class PhasometerItem extends SpyglassItem {
    private static void read(CompoundTag tag, WitherStormEntity storm, boolean upgraded) {
       int phase = storm.getPhase();
       tag.putInt("LookingAtPhase", phase);
-      if (phase == 5 && storm.getConsumedEntities() >= WitherStormEntity.getConsumptionAmountForPhase(5)) {
+      if (phase == 5 && storm.getConsumedEntities() >= storm.getRequirement(5)) {
          tag.putBoolean("IsFormidibombable", true);
       }
       if (storm.isBeingTornApart()) tag.putBoolean("BowelsAccessible", true);

@@ -45,6 +45,9 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          stack.mulPose(Axis.YP.rotationDegrees(time * (1.5F + seed % 7 * 0.4F)));
          stack.mulPose(Axis.ZP.rotationDegrees(time * (0.8F + seed % 3 * 0.5F)));
       }
+      // Beacon clusters shrink away as they reach the fade point.
+      float fade = entity.getFadeAmount(partialTicks);
+      stack.scale(fade, fade, fade);
       stack.translate(0.0, -0.5, 0.0);
 
       double xOffset = -0.5 + (Math.round(entity.getBoundingBox().getXsize()) % 2L == 0L ? -0.5 : 0.0);

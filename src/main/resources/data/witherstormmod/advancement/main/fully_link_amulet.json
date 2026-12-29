@@ -6,6 +6,19 @@
     "description": { "translate": "advancements.witherstormmod.main.fully_link_amulet.description" },
     "frame": "task", "show_toast": true, "announce_to_chat": true, "hidden": false
   },
-  "criteria": { "fully_linked": { "trigger": "minecraft:impossible" } },
-  "requirements": [["fully_linked"]]
+  "criteria": {
+    "fully_linked": {
+      "trigger": "witherstormmod:link_amulet",
+      "conditions": {
+        "total_linked": {
+          "min": 4
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "fully_linked"
+    ]
+  ]
 }

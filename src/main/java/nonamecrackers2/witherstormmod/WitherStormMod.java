@@ -68,7 +68,8 @@ public class WitherStormMod {
          event.put(WitherStormModEntityTypes.TENTACLE.get(), nonamecrackers2.witherstormmod.common.entity.TentacleEntity.createAttributes().build());
          event.put(WitherStormModEntityTypes.WITHERED_SYMBIONT.get(), WitheredSymbiontEntity.createAttributes().build());
          event.put(WitherStormModEntityTypes.WITHER_STORM.get(), WitherStormEntity.createStormAttributes().build());
-         event.put(WitherStormModEntityTypes.WITHER_STORM_SEGMENT.get(), WitherStormEntity.createStormAttributes().build());
+         event.put(WitherStormModEntityTypes.WITHER_STORM_SEGMENT.get(),
+         nonamecrackers2.witherstormmod.common.entity.WitherStormSegmentEntity.createSegmentAttributes().build());
       });
       WitherStormModSoundEvents.SOUND_EVENTS.register(modBus);
       WitherStormModBlocks.BLOCKS.register(modBus);

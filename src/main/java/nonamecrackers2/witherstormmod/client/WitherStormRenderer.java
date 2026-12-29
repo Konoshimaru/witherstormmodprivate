@@ -94,10 +94,10 @@ public class WitherStormRenderer extends WitherBossRenderer {
          case 1 -> consumed >= 250 ? p1_2 : consumed >= 150 ? p1_1 : p1;
          case 2 -> consumed >= 800 ? p2_1 : p2;
          case 3 -> consumed >= 3500 ? p3_2 : consumed >= 2350 ? p3_1 : p3;
-         case 4 -> consumed <= WitherStormEntity.getSubPhaseRequirement(4) ? p4 : p4_5;
-         case 5 -> WitherStormEntity.getConsumptionAmountForPhase(5) < consumed ? p6
-            : consumed <= WitherStormEntity.getSubPhaseRequirement(5) ? p5 : p5_5;
-         case 6 -> consumed <= WitherStormEntity.getSubPhaseRequirement(6) ? pd : p6_5;
+         case 4 -> consumed <= entity.getSubRequirement(4) ? p4 : p4_5;
+         case 5 -> entity.getRequirement(5) < consumed ? p6
+            : consumed <= entity.getSubRequirement(5) ? p5 : p5_5;
+         case 6 -> consumed <= entity.getSubRequirement(6) ? pd : p6_5;
          case 7 -> entity.isBeingTornApart() ? torn : p7;
          default -> p0;
       };

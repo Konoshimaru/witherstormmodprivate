@@ -1,5 +1,10 @@
 # Port status (update this in every change)
 
+## Second audit pass (not tested in game)
+- Segments: original attributes, no shared targets with parent or sibling, die with the parent with a hover then fall over 360 ticks.
+- Super Beacon: resummonedPhase config, resummoned Storms need less to evolve, beacon clusters shrink on approach and expire. The original fades them by transparency, not size. The main Storm's own long death is not ported.
+- Amulet: link_amulet trigger and override tooltip. Bound-entity targeting in AmuletEvents is not in the original; left in place.
+
 ## Audit pass (not tested in game)
 - Segments: original strolling, speed matching, periodic sagging while the Command Block is damaged, no body damage.
 - Super Beacon: 372 tick Wither Storm resummon from three wither skeleton skulls. The original halves the resummoned Storm's evolution speed; not ported.

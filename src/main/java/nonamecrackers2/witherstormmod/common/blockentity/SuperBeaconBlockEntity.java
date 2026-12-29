@@ -202,6 +202,8 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       if (cluster.getBlockCount() <= 0) return;
       cluster.setCountsAsConsumption(false);
       cluster.setShakeTime(20);
+      cluster.setFadePos(origin);
+      cluster.setLifetimeTicks(200);
       cluster.setRotationDelta(level.getRandom().nextInt(20) * 0.05F, level.getRandom().nextInt(20) * 0.05F);
       if (elapsed % 40 == 0) cluster.playSound(WitherStormModSoundEvents.BLOCK_CLUSTER_SHAKE.get(), 2.0F, 1.0F);
       level.addFreshEntity(cluster);
@@ -219,9 +221,10 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       level.removeBlock(origin, false);
       for (BlockPos support : supports) level.removeBlock(support, false);
       level.explode(null, center.x, center.y, center.z, 8.0F, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
-      storm.setPhase(4);
-      storm.moveTo(center.x, center.y, center.z, 0.0F, 0.0F);
+      // Flag first: the phase's starting consumption depends on it.
       storm.setResummoned();
+      storm.setPhase(nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.RESUMMONED_PHASE.get());
+      storm.moveTo(center.x, center.y, center.z, 0.0F, 0.0F);
       level.addFreshEntity(storm);
       level.playSound(null, origin, WitherStormModSoundEvents.WITHER_STORM_EVOLVES.get(), SoundSource.HOSTILE, 16.0F, 1.0F);
       for (var player : level.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, new AABB(origin).inflate(100.0D))) {

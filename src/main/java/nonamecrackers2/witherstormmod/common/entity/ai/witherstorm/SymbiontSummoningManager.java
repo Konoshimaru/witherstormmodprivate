@@ -57,7 +57,7 @@ public final class SymbiontSummoningManager {
    private boolean canSummon(ServerLevel level) {
       if (delay > 0 || storm.isDeadOrPlayingDead() || !storm.isAlive() || storm.isAttractingFormidibomb()
             || storm.hasRecentlyBeenRevived() || storm.getPhase() < 5
-            || storm.getConsumedEntities() < WitherStormEntity.getConsumptionAmountForPhase(5)) return false;
+            || storm.getConsumedEntities() < storm.getRequirement(5)) return false;
       AABB box = storm.getSearchBox().inflate(50.0D);
       if (!level.getEntitiesOfClass(WitheredSymbiontEntity.class, box, WitheredSymbiontEntity::isAlive).isEmpty()) return false;
       if (!level.getEntitiesOfClass(FormidibombEntity.class, box, bomb -> bomb.isAlive() && bomb.getStartFuse() > 0).isEmpty()) {

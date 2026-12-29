@@ -13,7 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
-import nonamecrackers2.witherstormmod.common.util.AdvancementHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -101,8 +100,10 @@ public final class AmuletItem extends Item {
          player.playNotifySound(WitherStormModSoundEvents.AMULET_BIND.get(), SoundSource.PLAYERS, 1.0F, 0.0F);
          Set<UUID> linked = new HashSet<>();
          for (int i = 1; i < TRACKING.length; i++) if (data.hasUUID(TRACKING[i])) linked.add(data.getUUID(TRACKING[i]));
-         if (linked.size() >= 4 && player instanceof ServerPlayer serverPlayer)
-            AdvancementHelper.award(serverPlayer, "main/fully_link_amulet", "fully_linked");
+         if (player instanceof ServerPlayer serverPlayer) {
+            nonamecrackers2.witherstormmod.common.init.WitherStormModTriggers.LINK_AMULET.get()
+               .trigger(serverPlayer, linked.size());
+         }
       }
       held.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
       return InteractionResult.CONSUME;
@@ -129,6 +130,10 @@ public final class AmuletItem extends Item {
    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
       CompoundTag data = getData(stack);
       migrateLegacyKeys(data);
+      if (nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.SPEC.isLoaded()
+            && nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.AMULET_OVERRIDE.get()) {
+         tooltip.add(Component.translatable("description.amulet.mainUse").withStyle(ChatFormatting.DARK_GRAY));
+      }
       tooltip.add(Component.translatable("description.amulet.trackingDesc").withStyle(ChatFormatting.DARK_GRAY));
       tooltip.add(Component.translatable("description.amulet.swap").withStyle(ChatFormatting.DARK_GRAY));
       if (!isLocked(stack)) tooltip.add(Component.translatable("description.amulet.bind").withStyle(ChatFormatting.DARK_GRAY));

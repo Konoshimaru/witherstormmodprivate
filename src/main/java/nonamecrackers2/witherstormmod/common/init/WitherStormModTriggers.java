@@ -17,6 +17,9 @@ public final class WitherStormModTriggers {
    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> RING_BELL =
       TRIGGERS.register("ring_bell_near_storm", PlayerTrigger::new);
 
+   public static final DeferredHolder<CriterionTrigger<?>, nonamecrackers2.witherstormmod.common.advancement.LinkAmuletTrigger>
+      LINK_AMULET = TRIGGERS.register("link_amulet", nonamecrackers2.witherstormmod.common.advancement.LinkAmuletTrigger::new);
+
    private WitherStormModTriggers() {
    }
 }

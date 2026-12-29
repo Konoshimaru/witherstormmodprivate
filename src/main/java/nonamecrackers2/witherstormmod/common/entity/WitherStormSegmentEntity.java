@@ -50,6 +50,7 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
    }
 
    private void copyParent(WitherStormEntity parent) {
+      copyResummoned(parent.isResummoned());
       if (getPhase() != parent.getPhase()) setPhase(parent.getPhase());
       syncConsumedEntitiesFromParent(parent.getConsumedEntities());
       // The original synchronizes state changes, not the timer every tick. A segment
@@ -72,6 +73,11 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
          return;
       }
       orphanedTicks = 0;
+      // Segments do not outlive their parent.
+      if (parent.isDeadOrDying()) {
+         hurt(damageSources().genericKill(), Float.MAX_VALUE);
+         return;
+      }
       copyParent(parent);
       int slot = getOriginalSegmentIndex();
       Vec3 desired = new Vec3(parent.getDesiredSegmentX(slot), parent.getDesiredSegmentY(slot), parent.getDesiredSegmentZ(slot));
@@ -139,6 +145,53 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
    }
 
    /** Original mirrored mapping: created index 0 follows desired slot 1; index 1 follows slot 2. */
+   private int tillFreeFall;
+
+   /** Original attributes; phase changes must not replace the segment's 4000 health. */
+   public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createSegmentAttributes() {
+      return createStormAttributes()
+         .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 4000.0)
+         .add(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.6)
+         .add(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE, 160.0)
+         .add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 6.0);
+   }
+
+   @Override
+   public void setPhase(int phase) {
+      super.setPhase(phase);
+      var health = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+      if (health != null) health.setBaseValue(4000.0);
+   }
+
+   @Override
+   protected boolean isTargetedByFamily(net.minecraft.world.entity.LivingEntity target) {
+      return level() instanceof ServerLevel server && parentId != null
+         && server.getEntity(parentId) instanceof WitherStormEntity parent
+         && (parent.hasHeadOn(target) || parent.segmentHasHeadOn(target, this));
+   }
+
+   /** Original: hovers briefly, then falls, and is removed after 360 ticks. */
+   @Override
+   protected void tickDeath() {
+      deathTime++;
+      if (tillFreeFall == 0) tillFreeFall = Math.max(220, random.nextInt(260));
+      if (level().isClientSide) {
+         if (!onGround()) {
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
+               getX() + (random.nextFloat() - 0.5F) * (getBbWidth() + 5.0F),
+               getEyeY() + (random.nextFloat() - 0.5F) * (getBbHeight() + 5.0F),
+               getZ() + (random.nextFloat() - 0.5F) * (getBbWidth() + 5.0F), -5.0, 0.0, 0.0);
+         }
+         return;
+      }
+      if (deathTime < tillFreeFall) {
+         setDeltaMovement(getDeltaMovement().scale(0.9));
+      } else if (!onGround()) {
+         setDeltaMovement(getDeltaMovement().add(0.0, -0.05, 0.0));
+      }
+      if (deathTime >= 360) remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+   }
+
    private int getOriginalSegmentIndex() {
       return index == 0 ? 1 : 2;
    }
