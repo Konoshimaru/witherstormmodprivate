@@ -62,6 +62,8 @@ public class BlockClusterEntity extends Entity {
    private float shakeX, shakeZ, shakeXO, shakeZO;
    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> SHAKE_TIME =
       net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+   private static final EntityDataAccessor<BlockPos> START_POS =
+      SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.BLOCK_POS);
    private static final net.minecraft.network.syncher.EntityDataAccessor<java.util.Optional<BlockPos>> FADE_POS =
       SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
    private static final EntityDataAccessor<Float> FADE_STRENGTH =
@@ -89,6 +91,7 @@ public class BlockClusterEntity extends Entity {
       builder.define(BLOCKS, new CompoundTag());
       builder.define(DIAMETER, 1);
       builder.define(SHAKE_TIME, 0);
+      builder.define(START_POS, BlockPos.ZERO);
       builder.define(FADE_POS, java.util.Optional.empty());
       builder.define(FADE_STRENGTH, 10.0F);
       builder.define(FADE_DISTANCE_OFFSET, 0);
@@ -156,6 +159,9 @@ public class BlockClusterEntity extends Entity {
    public void setTime(int time) { this.clusterAge = Math.max(0, time); }
    public int getTime() { return this.clusterAge; }
 
+   public void setStartPos(BlockPos pos) { entityData.set(START_POS, pos.immutable()); }
+   public BlockPos getStartPos() { return entityData.get(START_POS); }
+
    public void setFadePos(BlockPos pos) {
       entityData.set(FADE_POS, java.util.Optional.ofNullable(pos == null ? null : pos.immutable()));
    }
@@ -173,7 +179,7 @@ public class BlockClusterEntity extends Entity {
       BlockPos point = getFadePos();
       if (point != null) {
          double offset = getFadeDistanceOffset();
-         double distanceFromCreationToFade = Math.sqrt(origin.distSqr(point)) - offset;
+         double distanceFromCreationToFade = Math.sqrt(getStartPos().distSqr(point)) - offset;
          double distance = Math.max(0.0D,
             net.minecraft.world.phys.Vec3.atCenterOf(point).distanceTo(position()) - offset);
          double fadeRange = Math.min(distanceFromCreationToFade, getFadeStrength());
@@ -271,6 +277,7 @@ public class BlockClusterEntity extends Entity {
    public void populateWithRadius(BlockPos center, float radius, boolean smallBlacklist) {
       origin = center.immutable();
       hasOrigin = true;
+      setStartPos(origin);
       int r = Mth.ceil(radius);
       // Match the original cluster's physical dimensions and position: its bounding-box
       // centre stays on the extracted block while its feet are offset by half the size.
@@ -380,8 +387,8 @@ public class BlockClusterEntity extends Entity {
       if (level().isClientSide && SHAKE_TIME.equals(accessor)) {
          this.shakeTime = entityData.get(SHAKE_TIME);
       }
-      if (level().isClientSide && (FADE_POS.equals(accessor) || FADE_STRENGTH.equals(accessor)
-            || FADE_DISTANCE_OFFSET.equals(accessor))) {
+      if (level().isClientSide && (START_POS.equals(accessor) || FADE_POS.equals(accessor)
+            || FADE_STRENGTH.equals(accessor) || FADE_DISTANCE_OFFSET.equals(accessor))) {
          calculateFade();
          fadeAmountO = fadeAmount;
       }
@@ -509,7 +516,7 @@ public class BlockClusterEntity extends Entity {
       if (!level().isClientSide) {
          if (blocks.isEmpty()) {
             discard();
-         } else if (tickCount > MAX_LIFETIME && restoreToOrigin()) {
+         } else if (clusterAge > MAX_LIFETIME && restoreToOrigin()) {
             discard();
          }
       }
@@ -625,6 +632,7 @@ public class BlockClusterEntity extends Entity {
       if (hasOrigin) {
          origin = BlockPos.of(tag.getLong("Origin"));
       }
+      setStartPos(tag.contains("StartPos") ? BlockPos.of(tag.getLong("StartPos")) : origin);
       stormOwner = tag.hasUUID("StormOwner") ? tag.getUUID("StormOwner") : null;
       clusterAge = tag.contains("Time") ? Math.max(0, tag.getInt("Time")) : 0;
       setFadePos(tag.contains("StaticFadePos") ? BlockPos.of(tag.getLong("StaticFadePos")) : null);
@@ -685,6 +693,7 @@ public class BlockClusterEntity extends Entity {
          }
          tag.put("PhlegmTileData", tileList);
       }
+      tag.putLong("StartPos", getStartPos().asLong());
       if (hasOrigin) {
          tag.putLong("Origin", origin.asLong());
       }
