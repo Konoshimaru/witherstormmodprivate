@@ -3,9 +3,11 @@ package nonamecrackers2.witherstormmod.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -13,12 +15,20 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
 
@@ -63,12 +73,33 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       if (immediate != null) immediate.endBatch();
       RenderSystem.setShaderColor(Math.min(1.0F, fade + 0.1F), fade, Math.min(1.0F, fade + 0.2F), 1.0F);
       try {
+         // The original renderer exposes the carried blocks as a virtual world. This
+         // preserves neighbour lookups, biome tint and the block model's render-layer split.
+         BlockAndTintGetter blockGetter = new BlockClusterWorld(entity.level(), entity);
+         var dispatcher = minecraft.getBlockRenderer();
          for (Map.Entry<BlockPos, BlockState> entry : entity.getBlocks().entrySet()) {
-            BlockPos pos = entry.getKey();
-            stack.pushPose();
-            stack.translate(pos.getX(), pos.getY() + entity.getBbHeight() / 2.0, pos.getZ());
-            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(entry.getValue(), stack, buffer, packedLight, OverlayTexture.NO_OVERLAY);
-            stack.popPose();
+            BlockPos relative = entry.getKey();
+            BlockState state = entry.getValue();
+            if (state.getRenderShape() != RenderShape.MODEL) {
+               continue;
+            }
+
+            BlockPos worldPos = entity.getStartPos().offset(relative);
+            var model = dispatcher.getBlockModel(state);
+            var random = RandomSource.create(state.getSeed(entity.getStartPos()));
+            var renderTypes = model.getRenderTypes(state, random, ModelData.EMPTY);
+            for (RenderType renderType : RenderType.chunkBufferLayers()) {
+               if (!renderTypes.contains(renderType)) {
+                  continue;
+               }
+
+               stack.pushPose();
+               stack.translate(relative.getX(), relative.getY() + entity.getBbHeight() / 2.0D, relative.getZ());
+               VertexConsumer consumer = buffer.getBuffer(renderType);
+               dispatcher.renderBatched(state, worldPos, blockGetter, stack, consumer, true,
+                  RandomSource.create(state.getSeed(entity.getStartPos())), ModelData.EMPTY, renderType);
+               stack.popPose();
+            }
          }
 
          // The original renderer draws animated block entities in a separate pass.
@@ -121,6 +152,74 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
       }
       stack.popPose();
+   }
+
+   
+   /**
+    * Read-only block view of the cluster, matching the original BlockClusterWorld:
+    * world coordinates are translated back into the cluster's stored relative map.
+    */
+   private static final class BlockClusterWorld implements BlockAndTintGetter {
+      private final net.minecraft.world.level.Level wrapped;
+      private final BlockClusterEntity cluster;
+
+      private BlockClusterWorld(net.minecraft.world.level.Level wrapped, BlockClusterEntity cluster) {
+         this.wrapped = wrapped;
+         this.cluster = cluster;
+      }
+
+      @Override
+      public BlockEntity getBlockEntity(BlockPos pos) {
+         return null;
+      }
+
+      @Override
+      public BlockState getBlockState(BlockPos pos) {
+         BlockState state = this.cluster.getBlocks().get(pos.subtract(this.cluster.getStartPos()));
+         return state == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : state;
+      }
+
+      @Override
+      public FluidState getFluidState(BlockPos pos) {
+         return getBlockState(pos).getFluidState();
+      }
+
+      @Override
+      public int getHeight() {
+         return this.wrapped.getHeight();
+      }
+
+      @Override
+      public int getMinBuildHeight() {
+         return this.wrapped.getMinBuildHeight();
+      }
+
+      @Override
+      public float getShade(Direction direction, boolean shaded) {
+         return this.wrapped.getShade(direction, shaded);
+      }
+
+      @Override
+      public LevelLightEngine getLightEngine() {
+         return this.wrapped.getLightEngine();
+      }
+
+      @Override
+      public int getBlockTint(BlockPos pos, ColorResolver resolver) {
+         return this.wrapped.getBlockTint(pos, resolver);
+      }
+
+      // The reference uses full brightness for carried terrain unless shader
+      // compatibility is active. The vanilla path is therefore intentionally 15.
+      @Override
+      public int getRawBrightness(BlockPos pos, int ambientDarkness) {
+         return 15;
+      }
+
+      @Override
+      public int getBrightness(LightLayer layer, BlockPos pos) {
+         return 15;
+      }
    }
 
    @Override
