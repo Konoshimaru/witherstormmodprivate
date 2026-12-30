@@ -39,6 +39,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
 
 /**
  * A chunk of terrain torn out of the world and carried towards the storm. Blocks are stored relative to
