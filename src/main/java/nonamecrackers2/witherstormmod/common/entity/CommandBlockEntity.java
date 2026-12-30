@@ -125,6 +125,7 @@ public class CommandBlockEntity extends Mob {
       BlockPos min = blockPosition().offset(-5, -13, -5);
       BlockPos max = min.offset(10, 19, 10);
       cluster.populateBox(min, max);
+      cluster.setResetGravityOnLoad(false);
       // The reference podium remains visible even when ordinary Block Cluster
       // rendering is disabled in the client's performance settings.
       cluster.setForceRender(true);

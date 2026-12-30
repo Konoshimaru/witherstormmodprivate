@@ -97,7 +97,6 @@ public class BlockClusterEntity extends Entity {
       // explicitly in tick(), matching its fixed -0.04 vertical acceleration.
       this.noPhysics = false;
       this.dropItems = WitherStormModConfig.BLOCK_CLUSTERS_DROP_ITEMS.get();
-      this.setNoGravity(true);
    }
 
    @Override
@@ -326,6 +325,10 @@ public class BlockClusterEntity extends Entity {
 
    public boolean antiStacking() {
       return this.antiStacking;
+   }
+
+   public void setResetGravityOnLoad(boolean resetGravity) {
+      this.resetGravityOnLoad = resetGravity;
    }
 
    /** Places a landed cluster using the reference's position-relative placement rules. */
@@ -784,6 +787,7 @@ public class BlockClusterEntity extends Entity {
    private int strandedTicks;
    private int clusterSink;
    private boolean antiStacking;
+   private boolean resetGravityOnLoad = true;
 
    /** Clusters whose Storm has moved on are drawn back to it, or fall if it is gone or too far. */
    private boolean tickStranded() {
@@ -931,9 +935,15 @@ public class BlockClusterEntity extends Entity {
          }
       }
       syncBlockEntityData();
+      this.resetGravityOnLoad = tag.getBoolean("ResetGravity");
+      if (this.resetGravityOnLoad) {
+         this.setNoGravity(false);
+      }
       setPhysics(!tag.contains("HasPhysics") || tag.getBoolean("HasPhysics"));
       setForceRender(tag.getBoolean("ForceRender"));
-      this.setNoGravity(true);
+      if (this.phlegmPayload) {
+         this.setNoGravity(true);
+      }
       // Backward compatibility for clusters saved before their bounds were persisted.
       if (!tag.contains("ClusterDiameter") && !blocks.isEmpty()) {
          int extent = 0;
@@ -961,6 +971,7 @@ public class BlockClusterEntity extends Entity {
       tag.putInt("FadeDistanceOffset", getFadeDistanceOffset());
       tag.putInt("GroundSink", getSink());
       tag.putBoolean("AntiStacking", antiStacking());
+      tag.putBoolean("ResetGravity", this.resetGravityOnLoad);
       if (getFadePos() != null) tag.putLong("StaticFadePos", getFadePos().asLong());
       tag.putFloat("RotationX", entityData.get(ROTATION_X));
       tag.putFloat("RotationY", entityData.get(ROTATION_Y));
