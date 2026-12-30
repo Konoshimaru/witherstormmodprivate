@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -31,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
 import nonamecrackers2.witherstormmod.common.blockentity.WitheredPhlegmBlockEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
+import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
 
 /**
@@ -83,6 +85,7 @@ public class BlockClusterEntity extends Entity {
    private boolean countsAsConsumption = true;
    /** Original BlockClusterEntity.time counter; Beacon resummon clusters start at 200. */
    private int clusterAge;
+   private boolean dropItems;
    private float fadeAmount = 1.0F;
    private float fadeAmountO = 1.0F;
 
@@ -91,6 +94,7 @@ public class BlockClusterEntity extends Entity {
       // The reference enables cluster collision/physics by default. Gravity is applied
       // explicitly in tick(), matching its fixed -0.04 vertical acceleration.
       this.noPhysics = false;
+      this.dropItems = WitherStormModConfig.BLOCK_CLUSTERS_DROP_ITEMS.get();
       this.setNoGravity(true);
    }
 
@@ -317,6 +321,14 @@ public class BlockClusterEntity extends Entity {
 
    public boolean countsAsConsumption() {
       return this.countsAsConsumption;
+   }
+
+   public void setDropItems(boolean dropItems) {
+      this.dropItems = dropItems;
+   }
+
+   public boolean shouldDropItems() {
+      return this.dropItems;
    }
 
    public void setStormOwner(UUID owner) {
@@ -568,10 +580,15 @@ public class BlockClusterEntity extends Entity {
                   target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D, stack);
                item.setDefaultPickUpDelay();
                level().addFreshEntity(item);
-            } else {
-               // Do not overwrite blocks placed after the cluster was created. Preserve the
-               // extracted block as a drop instead.
-               Block.dropResources(state, level(), target);
+            } else if (this.dropItems && level().getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) {
+               // The reference emits one block item, not the block loot table, and
+               // only when the optional Block Cluster drop setting is enabled.
+               ItemStack stack = new ItemStack(state.getBlock());
+               if (!stack.isEmpty()) {
+                  ItemEntity item = new ItemEntity(level(), target.getX(), target.getY(), target.getZ(), stack);
+                  item.setDefaultPickUpDelay();
+                  level().addFreshEntity(item);
+               }
             }
          }
       }
@@ -761,6 +778,8 @@ public class BlockClusterEntity extends Entity {
          setBlocks(new HashMap<>());
       }
       this.phlegmPayload = tag.getBoolean("PhlegmPayload");
+      this.dropItems = tag.contains("DropItems")
+         ? tag.getBoolean("DropItems") : WitherStormModConfig.BLOCK_CLUSTERS_DROP_ITEMS.get();
       setShakeTime(tag.getInt("ShakeTime"));
       setRotationDelta(tag.getFloat("RotationX"), tag.getFloat("RotationY"));
       this.countsAsConsumption = !tag.contains("CountsAsConsumption") || tag.getBoolean("CountsAsConsumption");
@@ -795,6 +814,7 @@ public class BlockClusterEntity extends Entity {
       tag.putFloat("YSize", entityData.get(Y_SIZE));
       tag.putFloat("ZSize", entityData.get(Z_SIZE));
       tag.putBoolean("PhlegmPayload", this.phlegmPayload);
+      tag.putBoolean("DropItems", this.dropItems);
       tag.putBoolean("HasPhysics", physicsEnabled());
       tag.putBoolean("ForceRender", forceRender());
       tag.putInt("Time", this.clusterAge);
