@@ -31,4 +31,9 @@ public interface WitherStormBase {
    float getHeadShakeAnim(int head, float partialTick);
 
    boolean isDeadOrPlayingDead();
+
+   /** Distance to the first block obstructing a head's beam, or -1 when unobstructed. */
+   default double getTractorBeamCutoffDistance(int head) {
+      return -1.0D;
+   }
 }
