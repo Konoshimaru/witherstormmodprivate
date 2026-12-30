@@ -1,6 +1,7 @@
 package nonamecrackers2.witherstormmod.client.gui.menu;
 
 import java.util.List;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -24,6 +25,8 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/gui/container/super_beacon.png");
    private static final ResourceLocation WINDOW =
       ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/gui/container/super_beacon_window.png");
+   private static final ResourceLocation BUTTONS =
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/gui/container/super_beacon_buttons.png");
 
    private static final int EFFECT_LIST_X = 116;
    private static final int EFFECT_LIST_Y = 33;
@@ -32,11 +35,11 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
    private static final int EFFECT_LIST_HEIGHT = 88;
    private int effectScrollOffset;
 
-   private Button selectEffectButton;
-   private Button clearEffectButton;
+   private BeaconButton selectEffectButton;
+   private BeaconButton clearEffectButton;
    private Button infoButton;
    private Button closeInfoButton;
-   private Button workingAreaButton;
+   private BeaconButton workingAreaButton;
    private int highlightedEffectIndex = -1;
    private boolean showingInfo;
 
@@ -57,17 +60,18 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
             .bounds(this.leftPos + 10, this.topPos + 130, 20, 20).build());
 
       this.selectEffectButton = this.addRenderableWidget(
-         Button.builder(Component.literal("✓"), button -> this.applyHighlightedEffect())
-            .bounds(this.leftPos + 91, this.topPos + 130, 22, 22).build());
+         new BeaconButton(Button.builder(Component.empty(), button -> this.applyHighlightedEffect())
+            .bounds(this.leftPos + 91, this.topPos + 130, 22, 22), 22 * 3));
 
       this.clearEffectButton = this.addRenderableWidget(
-         Button.builder(Component.literal("×"), button -> this.sendMenuButton(30))
-            .bounds(this.leftPos + 117, this.topPos + 130, 22, 22).build());
+         new BeaconButton(Button.builder(Component.empty(), button -> this.sendMenuButton(30))
+            .bounds(this.leftPos + 117, this.topPos + 130, 22, 22), 22 * 4));
 
       this.workingAreaButton = this.addRenderableWidget(
-         Button.builder(this.getWorkingAreaLabel(), button -> this.sendMenuButton(31))
+         new BeaconButton(Button.builder(Component.empty(), button -> this.sendMenuButton(31))
             .tooltip(Tooltip.create(Component.translatable("gui.witherstormmod.button.showArea.description")))
-            .bounds(this.leftPos + 198, this.topPos + 130, 22, 22).build());
+            .bounds(this.leftPos + 198, this.topPos + 130, 22, 22),
+            this.menu.isShowingWorkingArea() ? 22 * 6 : 22 * 7));
 
       this.closeInfoButton = this.addRenderableWidget(
          Button.builder(Component.literal("X"), button -> this.showingInfo = false)
@@ -81,7 +85,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
    }
 
    private Component getWorkingAreaLabel() {
-      return Component.literal(this.menu.isShowingWorkingArea() ? "●" : "○");
+      return Component.empty();
    }
 
    private void applyHighlightedEffect() {
@@ -101,11 +105,15 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
             && this.highlightedEffectIndex < this.menu.getValidEffects().size()
             && this.highlightedEffectIndex != this.menu.getSelectedEffectIndex()
             && this.menu.getEffectSetCooldown() <= 0;
-         this.selectEffectButton.visible = !this.showingInfo;
+         this.selectEffectButton.visible = !this.showingInfo
+            && this.highlightedEffectIndex >= 0
+            && this.highlightedEffectIndex < this.menu.getValidEffects().size()
+            && this.highlightedEffectIndex != this.menu.getSelectedEffectIndex()
+            && this.menu.getEffectSetCooldown() <= 0;
       }
       if (this.clearEffectButton != null) {
          this.clearEffectButton.active = !this.showingInfo && this.menu.getSelectedEffectIndex() >= 0;
-         this.clearEffectButton.visible = !this.showingInfo;
+         this.clearEffectButton.visible = !this.showingInfo && this.menu.getSelectedEffectIndex() >= 0;
       }
       if (this.infoButton != null) {
          this.infoButton.visible = !this.showingInfo;
@@ -114,7 +122,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
          this.closeInfoButton.visible = this.showingInfo;
       }
       if (this.workingAreaButton != null) {
-         this.workingAreaButton.setMessage(this.getWorkingAreaLabel());
+         this.workingAreaButton.setOverlayTexY(this.menu.isShowingWorkingArea() ? 22 * 6 : 22 * 7);
          this.workingAreaButton.visible = !this.showingInfo;
       }
 
@@ -206,6 +214,34 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       int selectedIndex = this.menu.getSelectedEffectIndex();
       List<Holder<MobEffect>> effects = this.menu.getValidEffects();
       return selectedIndex >= 0 && selectedIndex < effects.size() ? effects.get(selectedIndex) : null;
+   }
+
+
+   /** Texture-backed 22x22 button used by the original Withered Beacon screen. */
+   private static final class BeaconButton extends Button {
+      private int overlayTexY;
+
+      private BeaconButton(Button.Builder builder, int overlayTexY) {
+         super(builder);
+         this.overlayTexY = overlayTexY;
+      }
+
+      private void setOverlayTexY(int overlayTexY) {
+         this.overlayTexY = overlayTexY;
+      }
+
+      @Override
+      protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+         int backgroundY = this.isHoveredOrFocused() ? 22 : 0;
+         if (!this.active) {
+            backgroundY = 44;
+         }
+         RenderSystem.enableDepthTest();
+         graphics.blit(BUTTONS, this.getX(), this.getY(), 0.0F, (float) backgroundY,
+            this.width, this.height, 256, 256);
+         graphics.blit(BUTTONS, this.getX(), this.getY(), 0.0F, (float) this.overlayTexY,
+            this.width, this.height, 256, 256);
+      }
    }
 
    private void renderInfoOverlay(GuiGraphics graphics) {
