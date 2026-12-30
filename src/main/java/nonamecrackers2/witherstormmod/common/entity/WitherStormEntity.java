@@ -2024,7 +2024,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
    }
 
-   private Vec3 closestBeamPoint(int head, Vec3 target, double offset) {
+   Vec3 closestBeamPoint(int head, Vec3 target, double offset) {
       Vec3 headPos = getHeadPos(head);
       return headPos.add(getHeadViewVector(head).scale(headPos.distanceTo(target) + offset));
    }
@@ -2115,10 +2115,14 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          if (cluster.getBlockCount() == 0) continue;
          cluster.setStormOwner(getUUID());
          cluster.setCreatedFromTractorBeam(true);
+         cluster.setHeadCreatedFrom(head);
+         cluster.setTractorBeamDistanceThreshold(random.nextDouble() * 5.0D);
          cluster.setNoGravity(true);
          cluster.setPhysics(false);
          cluster.setTime(50);
-         if (random.nextBoolean()) cluster.addTag("RotateClockwise");
+         cluster.setRotationDelta(
+            (random.nextInt(120) - 60) * 0.05F / (radius * 3.0F),
+            (random.nextInt(120) - 60) * 0.05F / (radius * 3.0F));
          // The beam creates the cluster at its far end; begin moving it back along that beam.
          Vec3 pull = origin.subtract(cluster.position());
          if (pull.lengthSqr() > 1.0E-4) cluster.setDeltaMovement(pull.normalize().scale(0.35));

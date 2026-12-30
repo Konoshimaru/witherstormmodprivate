@@ -91,6 +91,8 @@ public class BlockClusterEntity extends Entity {
    private boolean countsAsConsumption = true;
    private boolean shouldCrumble;
    private boolean createdFromTractorBeam;
+   private int headCreatedFrom = -1;
+   private double tractorBeamDistanceThreshold;
    /** Original BlockClusterEntity.time counter; Beacon resummon clusters start at 200. */
    private int clusterAge;
    private boolean dropItems;
@@ -441,12 +443,33 @@ public class BlockClusterEntity extends Entity {
       return this.createdFromTractorBeam;
    }
 
+   public int getHeadCreatedFrom() {
+      return this.headCreatedFrom;
+   }
+
+   public void setHeadCreatedFrom(int head) {
+      this.headCreatedFrom = head;
+   }
+
+   public double getTractorBeamDistanceThreshold() {
+      return this.tractorBeamDistanceThreshold;
+   }
+
+   public void setTractorBeamDistanceThreshold(double threshold) {
+      this.tractorBeamDistanceThreshold = threshold;
+   }
+
    public double getStormPullSpeed(WitherStormEntity storm, double distance) {
       double speed;
-      if (storm.getPhase() <= 3) speed = 0.125D;
-      else speed = distance >= 240.0D ? 0.375D : 0.0625D;
+      if (storm.getPhase() <= 3) {
+         speed = 0.125D;
+      } else {
+         speed = distance >= 240.0D && !createdFromTractorBeam() ? 0.375D : 0.0625D;
+      }
       speed += getTime() * 0.005D;
-      double modifier = WitherStormModConfig.BLOCK_CLUSTER_PULL_SPEED_MODIFIER.get();
+      double modifier = createdFromTractorBeam()
+         ? WitherStormModConfig.TRACTOR_BEAM_CLUSTER_SPEED_MODIFIER.get()
+         : WitherStormModConfig.BLOCK_CLUSTER_PULL_SPEED_MODIFIER.get();
       speed *= modifier;
       return speed * Mth.clamp(distance / modifier, 0.1D, 1.0D);
    }
@@ -469,6 +492,27 @@ public class BlockClusterEntity extends Entity {
       if (rotationSpeed > 5.0D && storm.getPhase() >= 4) rotationSpeed = 5.0D;
       else if (rotationSpeed > 2.0D && storm.getPhase() <= 3) rotationSpeed = 2.0D;
       if (storm.getPhase() <= 3) rotationSpeed = 0.2D;
+
+      if (createdFromTractorBeam() && position().distanceTo(storm.getEyePosition()) > 25.0D) {
+         int head = getHeadCreatedFrom();
+         if (head >= 0 && storm.tractorBeamActive(head)) {
+            Vec3 beamPoint = storm.closestBeamPoint(head, position(), 0.0D);
+            double distanceToBeam = position().distanceTo(beamPoint);
+            double distanceFromHead = position().distanceTo(storm.getHeadPos(head));
+            double tractDistance = 4.0D * ((distanceFromHead + 20.0D) * 0.015D);
+            double threshold = getTractorBeamDistanceThreshold()
+               * Mth.clamp((distanceFromHead - 60.0D) * 0.1D, 0.0D, 1.0D);
+            double alignSpeed = Mth.clamp(distanceToBeam + threshold - tractDistance, 0.0D, 4.0D);
+            Vec3 alignment = distanceToBeam > 1.0E-7D
+               ? beamPoint.subtract(position()).scale(alignSpeed / distanceToBeam)
+               : Vec3.ZERO;
+            Vec3 toHead = storm.getHeadPos(head).subtract(position());
+            Vec3 headVelocity = toHead.lengthSqr() > 1.0E-8D
+               ? toHead.normalize().scale(defaultVelocity.length())
+               : Vec3.ZERO;
+            return headVelocity.add(alignment);
+         }
+      }
 
       boolean counterClockwise = WitherStormModConfig.CAN_CLUSTERS_SPIRAL_COUNTER_CLOCKWISE.get()
          && getTags().contains("RotateClockwise");
@@ -523,6 +567,8 @@ public class BlockClusterEntity extends Entity {
       child.setDeltaMovement(getDeltaMovement().scale(0.8D));
       child.setShouldCrumble(shouldCrumble());
       child.setCreatedFromTractorBeam(createdFromTractorBeam());
+      child.setHeadCreatedFrom(getHeadCreatedFrom());
+      child.setTractorBeamDistanceThreshold(getTractorBeamDistanceThreshold());
       child.setFadePos(getFadePos());
       child.setFadeDistanceOffset(getFadeDistanceOffset());
       child.setFadeStrength(getFadeStrength());
@@ -1056,6 +1102,8 @@ public class BlockClusterEntity extends Entity {
       setShakeTime(tag.getInt("ShakeTime"));
       setShouldCrumble(tag.getBoolean("ShouldCrumble"));
       setCreatedFromTractorBeam(tag.getBoolean("CreatedFromBeam"));
+      setHeadCreatedFrom(tag.contains("HeadCreatedFrom") ? tag.getInt("HeadCreatedFrom") : -1);
+      setTractorBeamDistanceThreshold(tag.getDouble("TractorBeamDistanceThreshold"));
       setRotationDelta(tag.getFloat("RotationX"), tag.getFloat("RotationY"));
       this.countsAsConsumption = !tag.contains("CountsAsConsumption") || tag.getBoolean("CountsAsConsumption");
       this.blockEntityData = new HashMap<>();
@@ -1102,6 +1150,8 @@ public class BlockClusterEntity extends Entity {
       tag.putInt("ShakeTime", this.shakeTime);
       tag.putBoolean("ShouldCrumble", this.shouldCrumble);
       tag.putBoolean("CreatedFromBeam", this.createdFromTractorBeam);
+      tag.putInt("HeadCreatedFrom", this.headCreatedFrom);
+      tag.putDouble("TractorBeamDistanceThreshold", this.tractorBeamDistanceThreshold);
       tag.putFloat("FadeStrength", getFadeStrength());
       tag.putInt("FadeDistanceOffset", getFadeDistanceOffset());
       tag.putInt("GroundSink", getSink());

@@ -13,6 +13,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue WITHER_STORM_INVULNERABILITY;
    public static final ModConfigSpec.BooleanValue HEAL_FROM_CHOMP;
    public static final ModConfigSpec.DoubleValue BLOCK_CLUSTER_PULL_SPEED_MODIFIER;
+   public static final ModConfigSpec.DoubleValue TRACTOR_BEAM_CLUSTER_SPEED_MODIFIER;
    public static final ModConfigSpec.IntValue CLUSTER_PICKUP_INTERVAL;
    public static final ModConfigSpec.IntValue DEVOURER_CLUSTER_PICKUP_INTERVAL;
    public static final ModConfigSpec.IntValue CLUSTER_SIZE_MODIFIER;
@@ -154,6 +155,9 @@ public final class WitherStormModConfig {
       BLOCK_CLUSTER_PULL_SPEED_MODIFIER = BUILDER
          .comment("Multiplier applied to the original block-cluster pull speed.")
          .defineInRange("blockClusterPullSpeedModifier", 1.0, 0.1, 10.0);
+      TRACTOR_BEAM_CLUSTER_SPEED_MODIFIER = BUILDER
+         .comment("Multiplier applied to the pull speed of clusters created by a head tractor beam.")
+         .defineInRange("tractorBeamClusterSpeedModifier", 1.0, 0.1, 10.0);
       CLUSTER_PICKUP_INTERVAL = BUILDER
          .comment("Default cluster pickup interval for phases 4 and 5, in ticks.")
          .defineInRange("clusterPickupInterval", 40, 10, 80);
