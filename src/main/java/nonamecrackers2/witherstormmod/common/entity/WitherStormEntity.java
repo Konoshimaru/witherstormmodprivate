@@ -697,6 +697,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
    }
 
+   private boolean isEntityTicking(BlockPos pos) {
+      return level() instanceof net.minecraft.server.level.ServerLevel serverLevel
+         && serverLevel.isPositionEntityTicking(pos);
+   }
+
    private double absorptionRadius() {
       // Keep the radius continuous when the Storm crosses from phase 3 into phase 4.
       return Math.min(80.0, 12.0 + getConsumedEntities() * 0.00445);
@@ -2311,7 +2316,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             double distance = delta.length();
             double speed = cluster.getStormPullSpeed(this, distance);
             Vec3 defaultVelocity = distance > 1.0E-7D ? delta.scale(speed / distance) : Vec3.ZERO;
-            if (distance >= 320.0D || !level().isLoaded(cluster.blockPosition())) {
+            if (distance >= 320.0D || !isEntityTicking(cluster.blockPosition())) {
                cluster.setPos(center.x, center.y, center.z);
             }
             cluster.setDeltaMovement(cluster.applyStormPullBehavior(this, center, defaultVelocity));
@@ -2324,8 +2329,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                continue;
             }
 
-            if (cluster.shouldCrumble() && tickCount % 20 == 0
-                  && random.nextInt(3) == 0 && level().isLoaded(cluster.blockPosition())) {
+            if (isEntityTicking(cluster.blockPosition())
+                  && cluster.getShakeTime() <= 0
+                  && cluster.shouldCrumble()
+                  && tickCount % 20 == 0
+                  && random.nextInt(3) == 0) {
                BlockClusterEntity split = cluster.splitAt(Direction.Axis.values()[random.nextInt(3)]);
                if (split != null) {
                   split.setStormOwner(getUUID());
