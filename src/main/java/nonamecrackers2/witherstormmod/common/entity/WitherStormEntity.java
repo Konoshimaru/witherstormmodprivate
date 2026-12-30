@@ -11,6 +11,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -29,6 +30,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.BlockHitResult;
@@ -2363,9 +2365,37 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (distance >= 320.0D || !isEntityTicking(entity.blockPosition())) {
          entity.setPos(absorptionPoint.x, absorptionPoint.y, absorptionPoint.z);
       }
-      Vec3 velocity = distance > 1.0E-7D ? delta.scale(0.5D / distance) : Vec3.ZERO;
+
+      double speed = 0.5D;
+      if (entity instanceof ItemEntity || entity instanceof Slime) {
+         double modifier = WitherStormModConfig.BLOCK_CLUSTER_PULL_SPEED_MODIFIER.get();
+         speed = 0.375D * modifier * Mth.clamp(distance / modifier, 0.1D, 1.0D);
+      }
+
+      Vec3 direction = distance > 1.0E-7D ? delta.scale(1.0D / distance) : Vec3.ZERO;
+      Vec3 velocity = direction.scale(speed);
+      boolean shouldSpiral = distance > getUnmodifiedWidth() * 1.5D
+         && (entity instanceof Slime || entity instanceof ItemEntity && distance > 4.0D);
+      if (shouldSpiral && distance > 1.0E-7D) {
+         Vec3 rotation = direction.cross(new Vec3(0.0D, -1.0D, 0.0D)).normalize().scale(0.25D);
+         velocity = direction.scale(speed).add(rotation);
+         if (velocity.length() > 5.0D) {
+            velocity = velocity.normalize().scale(5.0D);
+         }
+      }
+
       entity.setDeltaMovement(velocity);
       entity.hurtMarked = true;
+
+      // The reference sends an explicit motion packet for ItemPullBehavior so remote
+      // clients see its custom spiral velocity immediately. Slimes use normal tracking.
+      if (entity instanceof ItemEntity && level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+         ClientboundSetEntityMotionPacket packet = new ClientboundSetEntityMotionPacket(entity);
+         for (ServerPlayer player : serverLevel.players()) {
+            player.connection.send(packet);
+         }
+      }
+
       if (absorptionBox.contains(entity.position())) consumeTrackedEntity(entity);
    }
 
