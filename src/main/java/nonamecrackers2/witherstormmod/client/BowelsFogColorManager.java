@@ -55,8 +55,15 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
    private static final Vec3 DEFAULT_FOG =
       new Vec3(133.0D / 255.0D, 69.0D / 255.0D, 62.0D / 255.0D);
    private static final Color DEFAULT_NIGHT_SHINE = new Color(150, 59, 255, 75);
-   private static final ResourceLocation DEFAULT_DEBRIS_RING =
-      ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/entity/wither_storm/debris.png");
+   public record StormTextures(ResourceLocation invulnerable, ResourceLocation main,
+         ResourceLocation emissiveDecal, ResourceLocation debrisRing) {
+   }
+
+   private static final StormTextures DEFAULT_STORM_TEXTURES = new StormTextures(
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/entity/wither_storm/wither_storm_invulnerable.png"),
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/entity/wither_storm/wither_storm.png"),
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/entity/wither_storm/wither_storm_emissive_decal.png"),
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/entity/wither_storm/debris.png"));
    private static final StormColors DEFAULT_STORM_COLORS =
       new StormColors(DEFAULT_SKY, DEFAULT_CLOUDS, DEFAULT_FOG, null, null, null, DEFAULT_NIGHT_SHINE);
 
@@ -64,7 +71,7 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
 
    private volatile Optional<Vec3> bowelsFogColor = Optional.empty();
    private volatile Map<Integer, StormColors> stormColors = defaultStormColors();
-   private volatile Map<Integer, ResourceLocation> debrisRingTextures = defaultDebrisRingTextures();
+   private volatile Map<Integer, StormTextures> stormTextures = defaultStormTextures();
 
    private BowelsFogColorManager() {
       super(GSON, "config");
@@ -75,7 +82,7 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
          ResourceManager resourceManager, ProfilerFiller profiler) {
       Optional<Vec3> loadedBowelsColor = Optional.empty();
       Map<Integer, StormColors> loadedStormColors = new java.util.HashMap<>(defaultStormColors());
-      Map<Integer, ResourceLocation> loadedDebrisRingTextures = new java.util.HashMap<>(defaultDebrisRingTextures());
+      Map<Integer, StormTextures> loadedStormTextures = new java.util.HashMap<>(defaultStormTextures());
 
       for (Map.Entry<ResourceLocation, JsonElement> entry : resources.entrySet()) {
          String file = entry.getKey().getPath();
@@ -125,18 +132,10 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
             } else if ("textures".equals(file)) {
                for (int phase = 0; phase <= 7; phase++) {
                   String key = Integer.toString(phase);
-                  ResourceLocation texture = DEFAULT_DEBRIS_RING;
-                  if (root.has(key) && root.get(key).isJsonObject()) {
-                     JsonObject phaseTextures = root.getAsJsonObject(key);
-                     if (phaseTextures.has("debris_ring")) {
-                        ResourceLocation parsed = ResourceLocation.tryParse(phaseTextures.get("debris_ring").getAsString());
-                        if (parsed == null) {
-                           throw new IllegalArgumentException("Invalid debris_ring texture for phase " + phase);
-                        }
-                        texture = parsed;
-                     }
-                  }
-                  loadedDebrisRingTextures.put(phase, texture);
+                  StormTextures textures = root.has(key) && root.get(key).isJsonObject()
+                     ? readStormTextures(root.getAsJsonObject(key), DEFAULT_STORM_TEXTURES)
+                     : DEFAULT_STORM_TEXTURES;
+                  loadedStormTextures.put(phase, textures);
                }
                LOGGER.info("Loaded Storm debris-ring textures from {}", entry.getKey());
             }
@@ -147,15 +146,35 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
 
       this.bowelsFogColor = loadedBowelsColor;
       this.stormColors = Map.copyOf(loadedStormColors);
-      this.debrisRingTextures = Map.copyOf(loadedDebrisRingTextures);
+      this.stormTextures = Map.copyOf(loadedStormTextures);
    }
 
-   private static Map<Integer, ResourceLocation> defaultDebrisRingTextures() {
-      Map<Integer, ResourceLocation> defaults = new java.util.HashMap<>();
+   private static Map<Integer, StormTextures> defaultStormTextures() {
+      Map<Integer, StormTextures> defaults = new java.util.HashMap<>();
       for (int phase = 0; phase <= 7; phase++) {
-         defaults.put(phase, DEFAULT_DEBRIS_RING);
+         defaults.put(phase, DEFAULT_STORM_TEXTURES);
       }
       return Map.copyOf(defaults);
+   }
+
+   private static StormTextures readStormTextures(JsonObject object, StormTextures fallback) {
+      return new StormTextures(
+         readResourceLocation(object, "invulnerable", fallback.invulnerable()),
+         readResourceLocation(object, "main", fallback.main()),
+         readResourceLocation(object, "emissive_decal", fallback.emissiveDecal()),
+         readResourceLocation(object, "debris_ring", fallback.debrisRing()));
+   }
+
+   private static ResourceLocation readResourceLocation(JsonObject object, String name, ResourceLocation fallback) {
+      if (!object.has(name)) {
+         return fallback;
+      }
+      String raw = object.get(name).getAsString();
+      ResourceLocation parsed = ResourceLocation.tryParse(raw);
+      if (parsed == null) {
+         throw new IllegalArgumentException("Invalid texture resource location for " + name + ": " + raw);
+      }
+      return parsed;
    }
 
    private static Map<Integer, StormColors> defaultStormColors() {
@@ -235,8 +254,24 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
       return getStormColors(phase).nightShine();
    }
 
+   public static StormTextures getStormTextures(int phase) {
+      return INSTANCE.stormTextures.getOrDefault(
+         net.minecraft.util.Mth.clamp(phase, 0, 7), DEFAULT_STORM_TEXTURES);
+   }
+
+   public static ResourceLocation getMainStormTexture(int phase) {
+      return getStormTextures(phase).main();
+   }
+
+   public static ResourceLocation getInvulnerableStormTexture(int phase) {
+      return getStormTextures(phase).invulnerable();
+   }
+
+   public static ResourceLocation getEmissiveDecalTexture(int phase) {
+      return getStormTextures(phase).emissiveDecal();
+   }
+
    public static ResourceLocation getDebrisRingTexture(int phase) {
-      return INSTANCE.debrisRingTextures.getOrDefault(
-         net.minecraft.util.Mth.clamp(phase, 0, 7), DEFAULT_DEBRIS_RING);
+      return getStormTextures(phase).debrisRing();
    }
 }

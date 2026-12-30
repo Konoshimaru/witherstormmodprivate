@@ -37,9 +37,6 @@ import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
  */
 public class WitherStormRenderer extends WitherBossRenderer {
    private static final String DIR = "textures/entity/wither_storm/";
-   private static final ResourceLocation MAIN = tex("wither_storm.png");
-   private static final ResourceLocation INVULNERABLE = tex("wither_storm_invulnerable.png");
-   private static final ResourceLocation EMISSIVE = tex("wither_storm_emissive_decal.png");
 
    private final WitherStormCommandBlockModel<WitherStormEntity> p0;
    private final WitherStormHunchbackModel<WitherStormEntity> p1;
@@ -133,11 +130,14 @@ public class WitherStormRenderer extends WitherBossRenderer {
       stack.translate(0.0F, -1.501F, 0.0F);
       model.setupAnimations(entity, partialTicks, bob, yHeadRot - yBodyRot, xRot);
       int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
-      ResourceLocation texture = invulnerable <= 0 || invulnerable <= 80 && invulnerable / 5 % 2 == 1 ? MAIN : INVULNERABLE;
+      ResourceLocation texture = invulnerable <= 0 || invulnerable <= 80 && invulnerable / 5 % 2 == 1
+         ? BowelsFogColorManager.getMainStormTexture(entity.getPhase())
+         : BowelsFogColorManager.getInvulnerableStormTexture(entity.getPhase());
+      ResourceLocation emissiveTexture = BowelsFogColorManager.getEmissiveDecalTexture(entity.getPhase());
       model.render(entity, stack, buffer, RenderType.entityCutoutNoCull(texture),
          FormidibombClientConfig.RENDER_EMISSIVE_DECAL_FOR_HEADS.get()
-            ? RenderType.entityTranslucentEmissive(EMISSIVE) : RenderType.entityCutout(EMISSIVE),
-         RenderType.eyes(EMISSIVE),
+            ? RenderType.entityTranslucentEmissive(emissiveTexture) : RenderType.entityCutout(emissiveTexture),
+         RenderType.eyes(emissiveTexture),
          packedLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
       model.renderInjuredHeads(entity, stack, buffer.getBuffer(RenderType.entityDecal(tex("wither_storm_hurt_overlay.png"))),
          overlay, packedLight, 1.0F, 1.0F, 1.0F, 1.0F);
