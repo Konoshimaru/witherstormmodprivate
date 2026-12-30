@@ -42,9 +42,11 @@ class BowelsBossFight {
    private static final int DEATH_INDEX = ORDER.length - 2;
    private static final double[][] TENTACLES = {{2, -2, 3, -70}, {0, -2, 4, -90}, {-2, -2, 3, -110},
       {2, -2, -3, 70}, {0, -2, -4, 90}, {-2, -2, -3, 110}};
+   private static final ResourceLocation TENTACLE_KNOCKBACK_MODIFIER =
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "command_block_tentacle_knockback");
 
    private final CommandBlockEntity block;
-   private final List<UUID> tentacles = new ArrayList<>();
+   private final UUID[] tentacles = new UUID[TENTACLES.length];
    private int index;
    private int ticks;
    private int specialDeathTicks;
@@ -449,21 +451,46 @@ class BowelsBossFight {
 
    private List<TentacleEntity> liveTentacles(ServerLevel level) {
       List<TentacleEntity> found = new ArrayList<>();
-      for (UUID id : tentacles)
-         if (level.getEntity(id) instanceof TentacleEntity tentacle && tentacle.isAlive()) found.add(tentacle);
+      for (UUID id : tentacles) {
+         if (id != null && level.getEntity(id) instanceof TentacleEntity tentacle && tentacle.isAlive()) {
+            found.add(tentacle);
+         }
+      }
       return found;
    }
 
+   /**
+    * Mirrors the original TentacleManager's per-slot recovery. A missing tentacle must not
+    * prevent the other five from being retained, and replacements keep the same arena offset.
+    */
    private void maintainTentacles(ServerLevel level) {
-      if (!tentacles.isEmpty()) return;
-      for (double[] offset : TENTACLES) {
+      for (int i = 0; i < TENTACLES.length; i++) {
+         UUID id = tentacles[i];
+         if (id != null && level.getEntity(id) instanceof TentacleEntity existing && existing.isAlive()) {
+            continue;
+         }
+
+         double[] offset = TENTACLES[i];
          TentacleEntity tentacle = WitherStormModEntityTypes.TENTACLE.get().create(level);
          if (tentacle == null) continue;
+
          Vec3 at = block.position().add(offset[0], offset[1], offset[2]);
          tentacle.moveTo(at.x, at.y, at.z, (float) offset[3], 0.0F);
          tentacle.setBaseYaw((float) offset[3]);
+         tentacle.setDormant(true);
+         tentacle.setCanStrangle(false);
+         tentacle.setAnimationOffset(block.getRandom().nextInt(35) * 10000);
+
+         AttributeInstance knockback = tentacle.getAttribute(Attributes.ATTACK_KNOCKBACK);
+         if (knockback != null) {
+            knockback.addOrUpdateTransientModifier(new AttributeModifier(
+               TENTACLE_KNOCKBACK_MODIFIER, 5.0D, AttributeModifier.Operation.ADD_VALUE));
+         }
+
          tentacle.setPersistenceRequired();
-         if (level.addFreshEntity(tentacle)) tentacles.add(tentacle.getUUID());
+         if (level.addFreshEntity(tentacle)) {
+            tentacles[i] = tentacle.getUUID();
+         }
       }
    }
 
@@ -477,8 +504,16 @@ class BowelsBossFight {
       tag.putInt("SpecialDeathTicks", specialDeathTicks);
       tag.putBoolean("DeathStarted", deathStarted);
       tag.putBoolean("WinHandled", winHandled);
+      // Preserve the original manager slot assignments. Also keep the compact legacy list
+      // so saves from the earlier port can still be read.
       net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-      tentacles.forEach(id -> list.add(NbtUtils.createUUID(id)));
+      for (int i = 0; i < tentacles.length; i++) {
+         UUID id = tentacles[i];
+         if (id != null) {
+            tag.putUUID("Tentacle" + i, id);
+            list.add(NbtUtils.createUUID(id));
+         }
+      }
       tag.put("Tentacles", list);
    }
 
@@ -489,7 +524,21 @@ class BowelsBossFight {
       deathStarted = tag.getBoolean("DeathStarted") || index == DEATH_INDEX;
       winHandled = tag.getBoolean("WinHandled");
       block.setFightPhase(index);
-      tentacles.clear();
-      for (var id : tag.getList("Tentacles", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) tentacles.add(NbtUtils.loadUUID(id));
+      java.util.Arrays.fill(tentacles, null);
+      boolean hasSlotData = false;
+      for (int i = 0; i < tentacles.length; i++) {
+         String key = "Tentacle" + i;
+         if (tag.hasUUID(key)) {
+            tentacles[i] = tag.getUUID(key);
+            hasSlotData = true;
+         }
+      }
+      // Older port saves stored a compact UUID list without slot indices.
+      if (!hasSlotData) {
+         var oldList = tag.getList("Tentacles", net.minecraft.nbt.Tag.TAG_INT_ARRAY);
+         for (int i = 0; i < Math.min(oldList.size(), tentacles.length); i++) {
+            tentacles[i] = NbtUtils.loadUUID(oldList.get(i));
+         }
+      }
    }
 }

@@ -31,6 +31,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 /** Multipart tentacle used by the Bowels Command Block arena. */
 public class TentacleEntity extends Mob implements IMultipartHurtable {
    private static final EntityDataAccessor<Boolean> DORMANT = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.BOOLEAN);
+   private static final EntityDataAccessor<Integer> ANIMATION_OFFSET = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Float> BASE_YAW = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDataAccessor<Float> CURL = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDataAccessor<Integer> AWAKE = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.INT);
@@ -63,7 +64,7 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
 
    public static AttributeSupplier.Builder createAttributes() {
       return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 80.0).add(Attributes.MOVEMENT_SPEED, 0.0)
-         .add(Attributes.ARMOR, 12.0).add(Attributes.ATTACK_DAMAGE, 8.0).add(Attributes.ATTACK_KNOCKBACK, 6.5);
+         .add(Attributes.ARMOR, 12.0).add(Attributes.ATTACK_DAMAGE, 8.0).add(Attributes.ATTACK_KNOCKBACK, 1.5);
    }
 
    @Override
@@ -92,6 +93,8 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
 
    public boolean isDormant() { return entityData.get(DORMANT); }
    public void setDormant(boolean dormant) { entityData.set(DORMANT, dormant); }
+   public int getAnimationOffset() { return entityData.get(ANIMATION_OFFSET); }
+   public void setAnimationOffset(int offset) { entityData.set(ANIMATION_OFFSET, offset); }
    public float getBaseYaw() { return entityData.get(BASE_YAW); }
    public void setBaseYaw(float yaw) {
       entityData.set(BASE_YAW, yaw);
@@ -222,7 +225,7 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
          if (swingTicks == 0) stopSwingAnimation(false);
       }
 
-      float phase = (animationTicks + getId() * 37) * 0.05F * animationSpeed;
+      float phase = (animationTicks + getAnimationOffset()) * 0.05F * animationSpeed;
       setXRot(35.0F + Mth.cos(phase) * 5.0F * animationReach - getCurl() * 12.0F);
       setYRot(getBaseYaw() + Mth.sin(phase * 0.6F) * 4.0F * animationReach);
       updateParts();
@@ -287,6 +290,7 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
       super.defineSynchedData(builder);
       builder.define(DORMANT, true);
+      builder.define(ANIMATION_OFFSET, 0);
       builder.define(BASE_YAW, 0.0F);
       builder.define(CURL, 0.0F);
       builder.define(AWAKE, 0);
@@ -297,6 +301,7 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
    public void addAdditionalSaveData(CompoundTag tag) {
       super.addAdditionalSaveData(tag);
       tag.putBoolean("Dormant", isDormant());
+      tag.putInt("AnimationOffset", getAnimationOffset());
       tag.putFloat("BaseYaw", getBaseYaw());
       tag.putFloat("Curl", getCurl());
       tag.putInt("Awake", entityData.get(AWAKE));
@@ -310,6 +315,7 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
    public void readAdditionalSaveData(CompoundTag tag) {
       super.readAdditionalSaveData(tag);
       setDormant(!tag.contains("Dormant") || tag.getBoolean("Dormant"));
+      setAnimationOffset(tag.getInt("AnimationOffset"));
       setBaseYaw(tag.getFloat("BaseYaw"));
       entityData.set(CURL, tag.getFloat("Curl"));
       entityData.set(AWAKE, tag.getInt("Awake"));
