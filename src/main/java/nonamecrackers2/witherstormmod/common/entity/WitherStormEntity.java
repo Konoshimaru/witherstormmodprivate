@@ -996,6 +996,32 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             segmentMissingTicks[i] = 0;
             continue;
          }
+
+         // Match the reference SegmentsManager.findSegments(): when the parent's saved
+         // UUID no longer points at a loaded entity, recover any loaded segment with the
+         // same parent and slot. If duplicates exist, keep the one with the longest
+         // uninterrupted parent relationship (TimeWithParent).
+         final int slot = i;
+         List<WitherStormSegmentEntity> candidates = server.getEntitiesOfClass(
+            WitherStormSegmentEntity.class,
+            getBoundingBox().inflate(1000.0D),
+            candidate -> candidate.isAlive()
+               && getUUID().equals(candidate.getParentUUID())
+               && candidate.getSegmentSlotIndex() == slot
+         );
+         if (!candidates.isEmpty()) {
+            WitherStormSegmentEntity recovered = candidates.stream()
+               .max((first, second) -> Integer.compare(first.getTimeWithParent(), second.getTimeWithParent()))
+               .orElseThrow();
+            for (WitherStormSegmentEntity candidate : candidates) {
+               if (candidate != recovered) candidate.discard();
+            }
+            recovered.setParent(this, i);
+            segmentIds[i] = recovered.getUUID();
+            segmentMissingTicks[i] = 0;
+            continue;
+         }
+
          if (tracked != null) {
             segmentIds[i] = null;
             segmentMissingTicks[i] = 0;

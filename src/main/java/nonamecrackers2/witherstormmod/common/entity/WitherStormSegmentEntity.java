@@ -21,6 +21,7 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
       SynchedEntityData.defineId(WitherStormSegmentEntity.class, EntityDataSerializers.INT);
    private UUID parentId;
    private int index;
+   private int timeWithParent;
    private int orphanedTicks;
    private Vec3 strollPos;
    private int tillNextStroll;
@@ -99,6 +100,9 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
          return;
       }
       orphanedTicks = 0;
+      // The reference increments this for every tick spent attached to a parent.
+      // It is persisted and used to choose the newest copy when recovering duplicates.
+      timeWithParent++;
       if (this.entityData.get(PARENT_ENTITY_ID) != parent.getId()) {
          this.entityData.set(PARENT_ENTITY_ID, parent.getId());
       }
@@ -241,11 +245,25 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
       return index == 0 ? 1 : 2;
    }
 
+   public int getSegmentSlotIndex() {
+      return index;
+   }
+
+   public int getTimeWithParent() {
+      return timeWithParent;
+   }
+
+   @javax.annotation.Nullable
+   public UUID getParentUUID() {
+      return parentId;
+   }
+
    @Override
    public void addAdditionalSaveData(CompoundTag tag) {
       super.addAdditionalSaveData(tag);
       if (parentId != null) tag.putUUID("Parent", parentId);
       tag.putInt("SegmentIndex", index);
+      tag.putInt("TimeWithParent", timeWithParent);
    }
 
    @Override
@@ -253,6 +271,7 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
       super.readAdditionalSaveData(tag);
       if (tag.hasUUID("Parent")) parentId = tag.getUUID("Parent");
       index = tag.getInt("SegmentIndex");
+      timeWithParent = Math.max(0, tag.getInt("TimeWithParent"));
       // Do not restore lastSyncedParentState: the parent may have changed state
       // while this segment was unloaded. A null value forces a fresh sync on load.
    }
