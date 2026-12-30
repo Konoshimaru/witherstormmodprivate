@@ -20,7 +20,7 @@ public final class BlockClusterPullBehavior extends WitherStormPullBehavior<Bloc
 
    @Override
    public boolean canPullIn(BlockClusterEntity cluster, WitherStormEntity storm) {
-      return cluster.getShakeTime() <= 0;
+      return !cluster.isShaking();
    }
 
    @Override

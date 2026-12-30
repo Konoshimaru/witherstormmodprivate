@@ -65,6 +65,8 @@ import nonamecrackers2.witherstormmod.common.util.TractorBeamHelper;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 import nonamecrackers2.witherstormmod.api.common.event.WitherStormConsumeEvent;
+import nonamecrackers2.witherstormmod.api.common.ai.witherstorm.WitherStormWorldInteractions;
+import nonamecrackers2.witherstormmod.api.common.ai.witherstorm.pullbehavior.WitherStormPullBehavior;
 import nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload;
 
 /** Phase progression, multipart heads, per-head targeting, absorption and Storm-specific flight behaviour. */
