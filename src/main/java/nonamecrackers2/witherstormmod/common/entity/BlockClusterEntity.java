@@ -11,6 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -285,21 +286,112 @@ public class BlockClusterEntity extends Entity {
       entityData.set(ROTATION_Y, y);
    }
 
-   /** Runs on both sides: shake while waiting, then tumble, as in the original. */
-   private void tickShakeAndSpin() {
+   /** The original updates shake before movement and rotation after the base entity tick. */
+   private void tickShake() {
       shakeXO = shakeX;
       shakeZO = shakeZ;
-      xSpinO = xSpin;
-      ySpinO = ySpin;
       if (shakeTime > 0) {
          shakeX = net.minecraft.util.Mth.cos(shakeTime * 4.5F) * 0.05F + (random.nextFloat() - 0.5F) * 0.05F;
          shakeZ = net.minecraft.util.Mth.sin(shakeTime * 3.5F) * 0.15F + (random.nextFloat() - 0.5F) * 0.2F;
          shakeTime--;
+         if (shakeTime == 0) {
+            setShakeTime(0);
+         }
       } else {
          shakeX = 0.0F;
          shakeZ = 0.0F;
+      }
+   }
+
+   private void advanceClusterRotation() {
+      xSpinO = xSpin;
+      ySpinO = ySpin;
+      if (shakeTime <= 0) {
          xSpin += entityData.get(ROTATION_X);
          ySpin += entityData.get(ROTATION_Y);
+      }
+   }
+
+   public void setSink(int sink) {
+      this.clusterSink = sink;
+   }
+
+   public int getSink() {
+      return this.clusterSink;
+   }
+
+   public void setAntiStacking(boolean antiStacking) {
+      this.antiStacking = antiStacking;
+   }
+
+   public boolean antiStacking() {
+      return this.antiStacking;
+   }
+
+   /** Places a landed cluster using the reference's position-relative placement rules. */
+   private void placeAtCurrentPosition() {
+      Map<BlockPos, BlockState> payload = new HashMap<>(this.blocks);
+      Map<BlockPos, CompoundTag> tilePayload = new HashMap<>();
+      for (Map.Entry<BlockPos, CompoundTag> entry : this.blockEntityData.entrySet()) {
+         tilePayload.put(entry.getKey(), entry.getValue().copy());
+      }
+
+      BlockPos base = this.blockPosition();
+      if (this.antiStacking) {
+         BlockPos scan = base;
+         BlockState scanState = level().getBlockState(scan);
+         for (int i = 0; i < 50 && scanState.isAir(); i++) {
+            scan = scan.below();
+            scanState = level().getBlockState(scan);
+         }
+         base = base.atY(scan.getY());
+      }
+
+      // Clear the entity payload before discard so the safety removal hook does not
+      // restore it to its original extraction location instead of its landing site.
+      setBlocks(new HashMap<>());
+      this.blockEntityData.clear();
+      syncBlockEntityData();
+      this.hasOrigin = false;
+      this.stormOwner = null;
+      discard();
+
+      int verticalOffset = Mth.floor(this.getBbHeight() / 2.0D - 0.5D);
+      for (Map.Entry<BlockPos, BlockState> entry : payload.entrySet()) {
+         BlockPos relative = entry.getKey();
+         BlockState state = entry.getValue();
+         BlockPos placementPos = base.offset(relative.getX(), relative.getY() - this.clusterSink, relative.getZ())
+            .above(verticalOffset);
+
+         boolean canPlace = level().getBlockEntity(placementPos) == null
+            && !level().getBlockState(placementPos).is(BlockTags.FIRE)
+            && !state.is(BLOCK_CLUSTERS_CANNOT_PLACE)
+            && level().setBlock(placementPos, state, 3);
+
+         if (canPlace) {
+            CompoundTag tileData = tilePayload.get(relative);
+            if (state.hasBlockEntity() && tileData != null) {
+               BlockEntity blockEntity = level().getBlockEntity(placementPos);
+               if (blockEntity != null) {
+                  CompoundTag data = tileData.copy();
+                  data.putInt("x", placementPos.getX());
+                  data.putInt("y", placementPos.getY());
+                  data.putInt("z", placementPos.getZ());
+                  BlockEntity.addEntityType(data, blockEntity.getType());
+                  blockEntity.loadWithComponents(data, level().registryAccess());
+                  blockEntity.setChanged();
+               }
+            }
+            level().blockUpdated(placementPos, state.getBlock());
+         } else if (this.dropItems && level().getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) {
+            ItemStack stack = new ItemStack(state.getBlock());
+            if (!stack.isEmpty()) {
+               ItemEntity item = new ItemEntity(level(), placementPos.getX(), placementPos.getY(),
+                  placementPos.getZ(), stack);
+               item.setDefaultPickUpDelay();
+               level().addFreshEntity(item);
+            }
+         }
       }
    }
 
@@ -604,9 +696,9 @@ public class BlockClusterEntity extends Entity {
 
    @Override
    public void tick() {
-      clusterAge++;
-      super.tick();
       if (this.phlegmPayload) {
+         clusterAge++;
+         super.tick();
          if (!level().isClientSide) {
             if (!onGround()) {
                setDeltaMovement(getDeltaMovement().add(0.0D, -0.04D, 0.0D).scale(0.98D));
@@ -623,32 +715,75 @@ public class BlockClusterEntity extends Entity {
          return;
       }
 
-      tickShakeAndSpin();
-      if (level().isClientSide) calculateFade();
-      // PHYSICS controls collision only; the reference applies gravity to all
-      // clusters unless they are in water or a bubble column.
+      // Match the reference order: shake and gravity, move, advance the entity's
+      // base tick, then rotate/fade and handle server-side landing.
+      tickShake();
+      // PHYSICS controls collision only; gravity applies independently unless the
+      // cluster is in water or a bubble column.
       if (!isInWaterOrBubble()) {
          setDeltaMovement(getDeltaMovement().add(0.0D, -0.04D, 0.0D));
       }
-      if (debris && !level().isClientSide) {
-         if (tickCount > 200 || onGround() || getY() < level().getMinBuildHeight()) {
-            setBlocks(new HashMap<>());
-            discard();
-            return;
-         }
+
+      if (debris && !level().isClientSide
+            && (tickCount > 200 || onGround() || getY() < level().getMinBuildHeight())) {
+         setBlocks(new HashMap<>());
+         this.blockEntityData.clear();
+         syncBlockEntityData();
+         discard();
+         return;
       }
-      if (!level().isClientSide && tickCount % 10 == 0 && tickStranded()) return;
+
       move(MoverType.SELF, getDeltaMovement());
+      clusterAge++;
+      this.noPhysics = !physicsEnabled();
+      super.tick();
+      advanceClusterRotation();
+      if (level().isClientSide) {
+         calculateFade();
+      }
+
       if (!level().isClientSide) {
          if (blocks.isEmpty()) {
             discard();
-         } else if (clusterAge > MAX_LIFETIME && restoreToOrigin()) {
-            discard();
+            return;
+         }
+
+         if (tickCount % 10 == 0 && tickStranded()) {
+            return;
+         }
+
+         if (!onGround()) {
+            if (blockPosition().getY() + getBbHeight() > level().getMaxBuildHeight()) {
+               if (clusterAge <= 600) {
+                  return;
+               }
+               if (this.dropItems && level().getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) {
+                  BlockPos base = blockPosition();
+                  for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
+                     BlockPos dropPos = base.offset(entry.getKey());
+                     ItemStack stack = new ItemStack(entry.getValue().getBlock());
+                     if (!stack.isEmpty()) {
+                        ItemEntity item = new ItemEntity(level(), dropPos.getX(), dropPos.getY(),
+                           dropPos.getZ(), stack);
+                        item.setDefaultPickUpDelay();
+                        level().addFreshEntity(item);
+                     }
+                  }
+               }
+               setBlocks(new HashMap<>());
+               this.blockEntityData.clear();
+               syncBlockEntityData();
+               discard();
+            }
+         } else {
+            placeAtCurrentPosition();
          }
       }
    }
 
    private int strandedTicks;
+   private int clusterSink;
+   private boolean antiStacking;
 
    /** Clusters whose Storm has moved on are drawn back to it, or fall if it is gone or too far. */
    private boolean tickStranded() {
@@ -765,6 +900,8 @@ public class BlockClusterEntity extends Entity {
       setFadePos(tag.contains("StaticFadePos") ? BlockPos.of(tag.getLong("StaticFadePos")) : null);
       setFadeStrength(tag.contains("FadeStrength") ? tag.getFloat("FadeStrength") : 10.0F);
       setFadeDistanceOffset(tag.getInt("FadeDistanceOffset"));
+      setSink(tag.getInt("GroundSink"));
+      setAntiStacking(tag.getBoolean("AntiStacking"));
       if (tag.contains("XSize") || tag.contains("YSize") || tag.contains("ZSize")) {
          int legacyDiameter = tag.contains("ClusterDiameter") ? tag.getInt("ClusterDiameter") : 1;
          setClusterSize(tag.contains("XSize") ? tag.getFloat("XSize") : legacyDiameter,
@@ -822,6 +959,8 @@ public class BlockClusterEntity extends Entity {
       tag.putInt("ShakeTime", this.shakeTime);
       tag.putFloat("FadeStrength", getFadeStrength());
       tag.putInt("FadeDistanceOffset", getFadeDistanceOffset());
+      tag.putInt("GroundSink", getSink());
+      tag.putBoolean("AntiStacking", antiStacking());
       if (getFadePos() != null) tag.putLong("StaticFadePos", getFadePos().asLong());
       tag.putFloat("RotationX", entityData.get(ROTATION_X));
       tag.putFloat("RotationY", entityData.get(ROTATION_Y));
