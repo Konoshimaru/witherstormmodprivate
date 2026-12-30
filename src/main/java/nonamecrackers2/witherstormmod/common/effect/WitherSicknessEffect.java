@@ -53,6 +53,16 @@ public final class WitherSicknessEffect extends MobEffect {
          new AttributeModifier(MAX_HEALTH_MODIFIER, reducedAmount, modifier.operation()));
    }
 
+   /**
+    * The original effect's curative-item list is empty; do not let milk or other
+    * default NeoForge cures remove Wither Sickness.
+    */
+   @Override
+   public void fillEffectCures(java.util.Set<net.neoforged.neoforge.common.EffectCure> cures,
+         net.minecraft.world.effect.MobEffectInstance effectInstance) {
+      cures.clear();
+   }
+
    @Override
    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
       int interval = 7_200 >> Math.min(amplifier, 12);
