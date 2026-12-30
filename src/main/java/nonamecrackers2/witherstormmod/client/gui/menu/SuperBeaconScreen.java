@@ -156,7 +156,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       this.renderBackground(graphics, mouseX, mouseY, partialTick);
       super.render(graphics, mouseX, mouseY, partialTick);
       if (this.showingInfo) {
-         this.renderInfoOverlay(graphics);
+         this.renderInfoOverlay(graphics, mouseX, mouseY, partialTick);
       }
    }
 
@@ -234,7 +234,15 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       }
    }
 
-   private void renderInfoOverlay(GuiGraphics graphics) {
+   private void renderInfoOverlay(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+      // The reference redraws the blank Beacon window over the controls before
+      // showing its information text, then renders the exit button above it.
+      graphics.blit(WINDOW, this.leftPos, this.topPos, 0, 0,
+         this.imageWidth, this.imageHeight, 256, 256);
+      if (this.closeInfoButton != null) {
+         this.closeInfoButton.render(graphics, mouseX, mouseY, partialTick);
+      }
+
       int textX = this.leftPos - 20;
       int textWidth = this.imageWidth + 40;
       List<FormattedCharSequence> lines = this.font.split(
