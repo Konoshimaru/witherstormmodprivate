@@ -167,9 +167,9 @@ public class WitherStormRenderer extends WitherBossRenderer {
       float distantFogAlpha = distanceFade * (1.0F - nightLerp);
       Color dayBeamColor = BowelsFogColorManager.getTractorBeamColor();
       Color nightBeamColor = BowelsFogColorManager.getTractorBeamNightColor();
-      float beamR = Mth.lerp(nightLerp, dayBeamColor.getRed(), nightBeamColor.getRed()) / 255.0F;
-      float beamG = Mth.lerp(nightLerp, dayBeamColor.getGreen(), nightBeamColor.getGreen()) / 255.0F;
-      float beamB = Mth.lerp(nightLerp, dayBeamColor.getBlue(), nightBeamColor.getBlue()) / 255.0F;
+      float beamR = Mth.lerp(nightLerp, (float) dayBeamColor.getRed(), (float) nightBeamColor.getRed()) / 255.0F;
+      float beamG = Mth.lerp(nightLerp, (float) dayBeamColor.getGreen(), (float) nightBeamColor.getGreen()) / 255.0F;
+      float beamB = Mth.lerp(nightLerp, (float) dayBeamColor.getBlue(), (float) nightBeamColor.getBlue()) / 255.0F;
       boolean rainbow = entity.hasCustomName() && entity.getCustomName().getString().equals("jeb_");
       if (!rainbow && entity instanceof WitherStormSegmentEntity segment) {
          WitherStormEntity parent = segment.getParent();
