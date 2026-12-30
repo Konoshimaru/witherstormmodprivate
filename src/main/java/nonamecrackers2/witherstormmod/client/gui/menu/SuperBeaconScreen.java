@@ -32,7 +32,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
    private static final int EFFECT_LIST_Y = 33;
    private static final int EFFECT_ROW_HEIGHT = 20;
    private static final int EFFECT_LIST_WIDTH = 105;
-   private static final int EFFECT_LIST_HEIGHT = 88;
+   private static final int EFFECT_LIST_HEIGHT = 92;
    private int effectScrollOffset;
 
    private BeaconButton selectEffectButton;
@@ -153,9 +153,14 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       Holder<MobEffect> selected = this.getAppliedEffect();
       if (selected != null && this.minecraft != null) {
          TextureAtlasSprite sprite = this.minecraft.getMobEffectTextures().get(selected);
-         // The reference scales the 18x18 effect sprite to 54x54 and centres it at (62, 59).
-         graphics.blit(35, 32, 0, 54, 54, sprite);
-         graphics.drawCenteredString(this.font, this.menu.getSelectedEffectName(), 62, 86, 0xFFFFFF);
+         // Match the reference's position calculation from the actual sprite dimensions.
+         int spriteWidth = sprite.contents().width();
+         int spriteHeight = sprite.contents().height();
+         int iconX = 62 - (int)((float)spriteWidth * 1.5F);
+         int iconY = 67 - (int)((float)spriteHeight * 1.5F) - 8;
+         graphics.blit(iconX, iconY, 0, 54, 54, sprite);
+         graphics.drawCenteredString(this.font, this.menu.getSelectedEffectName(),
+            62, iconY + spriteWidth * 3, 0xFFFFFF);
       }
 
       Component level = this.menu.getBeaconLevel() > 0
