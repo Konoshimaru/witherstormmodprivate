@@ -387,7 +387,7 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
       if (target == null) return;
 
       Vec3 direction = target.position().subtract(position()).normalize();
-      WitherSkull skull = new WitherSkull(level(), this, direction.x, direction.y, direction.z);
+      WitherSkull skull = new WitherSkull(level(), this, direction);
       level().addFreshEntity(skull);
       if (random.nextInt(16) == 1) skull.setDangerous(true);
       skull.playSound(SoundEvents.WITHER_SHOOT, 2.0F, 1.0F);
