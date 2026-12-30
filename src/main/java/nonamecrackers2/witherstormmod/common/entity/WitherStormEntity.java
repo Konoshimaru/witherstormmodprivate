@@ -908,25 +908,44 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private void headAttacks() {
       if (isDeadOrDying() || getInvulnerableTicks() > 0) return;
       for (int head = 0; head < attackingHeads(); head++) {
-         if (isHeadInjured(head)) continue;
          LivingEntity target = getHeadTarget(head);
          boolean beam = tractorBeamActive(head);
          boolean smallPhase = getPhase() < 4;
          boolean canShootSkulls = !beam;
-         boolean canShootFlaming = (beam || (smallPhase && head == 0 && target != null)) && !isAttractingFormidibomb();
+         boolean canShootFlaming = (beam || (smallPhase && head == 0 && target != null))
+            && !isAttractingFormidibomb();
+
          if (tickCount >= nextHeadUpdate[head]) {
-            nextHeadUpdate[head] = tickCount + (smallPhase ? 40 + random.nextInt(20) : 1200 + random.nextInt(120));
-            if (target != null && target.isAlive()) {
+            // The original first schedules a short update, then chooses a separate cadence
+            // for a target or an idle head below.
+            nextHeadUpdate[head] = tickCount + (smallPhase ? 10 + random.nextInt(10) : 1200 + random.nextInt(120));
+            int previousIdleUpdates = idleHeadUpdates[head]++;
+            if (previousIdleUpdates > 15) {
                if (canShootSkulls) {
-                  shootWitherSkull(head, target.getX(), target.getY() + target.getEyeHeight() * 0.5, target.getZ(), head == 0 && random.nextFloat() < 0.001F);
+                  Vec3 pos = getHeadPos(head);
+                  shootWitherSkull(head,
+                     pos.x + Mth.nextDouble(random, -10.0, 10.0),
+                     pos.y + Mth.nextDouble(random, -5.0, 5.0),
+                     pos.z + Mth.nextDouble(random, -10.0, 10.0), true);
                }
                idleHeadUpdates[head] = 0;
-            } else if (canShootSkulls && ++idleHeadUpdates[head] > 15) {
-               Vec3 pos = getHeadPos(head);
-               shootWitherSkull(head, pos.x + Mth.nextDouble(random, -10.0, 10.0), pos.y + Mth.nextDouble(random, -5.0, 5.0), pos.z + Mth.nextDouble(random, -10.0, 10.0), true);
+            }
+
+            if (target != null) {
+               if (canShootSkulls) {
+                  shootWitherSkull(head, target.getX(), target.getY() + target.getEyeHeight() * 0.5,
+                     target.getZ(), head == 0 && random.nextFloat() < 0.001F);
+               }
+               nextHeadUpdate[head] = tickCount
+                  + (smallPhase ? 40 + random.nextInt(20) : 1800 + random.nextInt(160));
                idleHeadUpdates[head] = 0;
+            } else {
+               // Idle heads continue checking every 40–59 ticks in every phase. This is
+               // independent of the much longer target reacquisition/attack cooldown.
+               nextHeadUpdate[head] = tickCount + 40 + random.nextInt(20);
             }
          }
+
          if (nextRoarTick[head] == 0) {
             nextRoarTick[head] = tickCount + 200 + random.nextInt(200);
          }
@@ -935,14 +954,30 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                Vec3 view = getHeadViewVector(head);
                spawnFlamingWitherSkull(head, view.x, view.y, view.z);
             }
-            // Original: the mouth opens for 40 ticks. Phases 0-1 roar silently, 2-3 only the main head is heard.
-            roarOpenUntil[head] = tickCount + 40;
-            if (getPhase() >= 4 || (getPhase() >= 2 && head == 0)) {
-               stormSound(WitherStormModSoundEvents.WITHER_STORM_ROAR.get(), 4.0F, 10.0F);
-            }
-            nextRoarTick[head] = tickCount + (20 + random.nextInt(31)) * 20;
+            roarHead(head);
+            int minimum = WitherStormModConfig.MINIMUM_ROAR_INTERVAL.get() * 20;
+            int maximum = WitherStormModConfig.MAXIMUM_ROAR_INTERVAL.get() * 20;
+            int randomMaximum = maximum - minimum;
+            int randomInterval = randomMaximum > 0 ? random.nextInt(randomMaximum) : 0;
+            nextRoarTick[head] = tickCount + minimum + randomInterval;
          }
       }
+   }
+
+   /** Mirrors the original head-specific roar sound, injured-head voice and 40-tick mouth pose. */
+   private void roarHead(int head) {
+      roarOpenUntil[head] = tickCount + 40;
+      boolean otherHeadsDisabled = areOtherHeadsDisabled();
+      boolean shouldPlaySound = (!otherHeadsDisabled && getPhase() >= 4)
+         || (head == 0 && (otherHeadsDisabled || (getPhase() >= 2 && getPhase() < 4)));
+      if (!shouldPlaySound) return;
+
+      Vec3 pos = getHeadPos(head);
+      var sound = isHeadInjured(head)
+         ? WitherStormModSoundEvents.WITHER_STORM_HURT.get()
+         : WitherStormModSoundEvents.WITHER_STORM_ROAR.get();
+      level().playSound(null, pos.x, pos.y, pos.z, sound, SoundSource.HOSTILE,
+         Math.max(6.0F, getSoundVolume() + 2.5F), 1.0F);
    }
 
    public void shootWitherSkull(int head, double x, double y, double z, boolean dangerous) {
@@ -966,9 +1001,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    public void spawnFlamingWitherSkull(int head, double dx, double dy, double dz) {
-      level().playSound(null, getX(), getY(), getZ(), WitherStormModSoundEvents.WITHER_STORM_SHOOT.get(), SoundSource.HOSTILE, Math.max(5.0F, (getPhase() >= 4 ? 10.0F : 4.0F) * 2.0F - 5.0F), 1.0F);
       Vec3 pos = getHeadPos(head);
-      FlamingWitherSkullEntity skull = new FlamingWitherSkullEntity(level(), this, dx, dy, dz);
+      level().playSound(null, pos.x, pos.y, pos.z, WitherStormModSoundEvents.WITHER_STORM_SHOOT.get(),
+         SoundSource.HOSTILE, Math.max(5.0F, getSoundVolume() - 5.0F), 1.0F);
+      double speed = WitherStormModConfig.FLAMING_SKULL_SPEED_MODIFIER.get();
+      FlamingWitherSkullEntity skull = new FlamingWitherSkullEntity(level(), this,
+         dx * speed, dy * speed, dz * speed);
       skull.setOwner(this);
       skull.setPos(pos.x, pos.y, pos.z);
       level().addFreshEntity(skull);
@@ -1743,6 +1781,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public void setCustomName(Component name) {
       super.setCustomName(name);
       stormBossEvent.setName(getDisplayName());
+   }
+
+   @Override
+   public float getSoundVolume() {
+      return getPhase() > 3 ? 25.0F : super.getSoundVolume();
    }
 
    private void stormSound(SoundEvent sound, float volumeFor3, float volumeFor4) {

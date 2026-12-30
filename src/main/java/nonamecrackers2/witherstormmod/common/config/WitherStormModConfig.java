@@ -42,6 +42,9 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue AUTO_SPAWN_TIME;
    public static final ModConfigSpec.DoubleValue EVOLUTION_MODIFIER;
    public static final ModConfigSpec.DoubleValue ROTATION_SPEED;
+   public static final ModConfigSpec.DoubleValue FLAMING_SKULL_SPEED_MODIFIER;
+   public static final ModConfigSpec.IntValue MINIMUM_ROAR_INTERVAL;
+   public static final ModConfigSpec.IntValue MAXIMUM_ROAR_INTERVAL;
    public static final ModConfigSpec.BooleanValue AMULET_OVERRIDE;
    public static final ModConfigSpec.BooleanValue FORMIDIBOMB_FUSE_ENABLED;
    public static final ModConfigSpec.BooleanValue FORMIDIBOMB_DROPS;
@@ -208,6 +211,19 @@ public final class WitherStormModConfig {
          .defineInRange("evolutionAttributeModifier", 1.0, 0.0001, 32.0);
       ROTATION_SPEED = BUILDER.comment("Body turn speed from phase 4, in degrees per tick.")
          .defineInRange("rotationSpeed", 0.1, 0.1, 1.0);
+      BUILDER.push("flaming_skulls");
+      FLAMING_SKULL_SPEED_MODIFIER = BUILDER
+         .comment("Speed modifier for flaming Wither Storm skulls.")
+         .defineInRange("flamingSkullSpeedModifier", 1.0, 0.5, 8.0);
+      BUILDER.pop();
+      BUILDER.push("roaring");
+      MINIMUM_ROAR_INTERVAL = BUILDER
+         .comment("Minimum interval, in seconds, between head roars and flaming skull shots.")
+         .defineInRange("minimumRoarInterval", 20, 1, 100);
+      MAXIMUM_ROAR_INTERVAL = BUILDER
+         .comment("Maximum interval, in seconds, between head roars and flaming skull shots.")
+         .defineInRange("maximumRoarInterval", 50, 1, 100);
+      BUILDER.pop();
       SHOULD_PICKUP_VEHICLES = BUILDER
          .comment("Whether a tractor beam pulls a living target's vehicle together with the target.")
          .define("shouldPickUpVehicles", true);
