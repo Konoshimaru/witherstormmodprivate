@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -33,6 +35,45 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
 
 public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
+   // The original client entity rebuilds these groups only when its synchronized
+   // BLOCKS payload changes. Keep an equivalent client-side cache per cluster.
+   private static final Map<BlockClusterEntity, RenderCache> RENDER_CACHE = new WeakHashMap<>();
+
+   private static final class RenderCache {
+      private final Map<BlockPos, BlockState> states;
+      private final Map<RenderType, Map<BlockPos, BlockState>> grouped;
+
+      private RenderCache(Map<BlockPos, BlockState> states, Map<RenderType, Map<BlockPos, BlockState>> grouped) {
+         this.states = new LinkedHashMap<>(states);
+         this.grouped = grouped;
+      }
+   }
+
+   private static Map<RenderType, Map<BlockPos, BlockState>> getRenderGroups(
+         BlockClusterEntity entity, net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher) {
+      Map<BlockPos, BlockState> blocks = entity.getBlocks();
+      RenderCache cached = RENDER_CACHE.get(entity);
+      if (cached != null && cached.states.equals(blocks)) {
+         return cached.grouped;
+      }
+
+      Map<RenderType, Map<BlockPos, BlockState>> grouped = new LinkedHashMap<>();
+      for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
+         BlockState state = entry.getValue();
+         if (state.getRenderShape() != RenderShape.MODEL) {
+            continue;
+         }
+         var model = dispatcher.getBlockModel(state);
+         var random = RandomSource.create(state.getSeed(entity.getStartPos()));
+         for (RenderType renderType : model.getRenderTypes(state, random, ModelData.EMPTY)) {
+            grouped.computeIfAbsent(renderType, ignored -> new LinkedHashMap<>())
+               .put(entry.getKey(), state);
+         }
+      }
+
+      RENDER_CACHE.put(entity, new RenderCache(blocks, grouped));
+      return grouped;
+   }
    public BlockClusterRenderer(EntityRendererProvider.Context context) {
       super(context);
    }
@@ -78,25 +119,16 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          // preserves neighbour lookups, biome tint and the block model's render-layer split.
          BlockAndTintGetter blockGetter = new BlockClusterWorld(entity.level(), entity);
          var dispatcher = minecraft.getBlockRenderer();
-         for (Map.Entry<BlockPos, BlockState> entry : entity.getBlocks().entrySet()) {
-            BlockPos relative = entry.getKey();
-            BlockState state = entry.getValue();
-            if (state.getRenderShape() != RenderShape.MODEL) {
-               continue;
-            }
-
-            BlockPos worldPos = entity.getStartPos().offset(relative);
-            var model = dispatcher.getBlockModel(state);
-            var random = RandomSource.create(state.getSeed(entity.getStartPos()));
-            var renderTypes = model.getRenderTypes(state, random, ModelData.EMPTY);
-            for (RenderType renderType : RenderType.chunkBufferLayers()) {
-               if (!renderTypes.contains(renderType)) {
-                  continue;
-               }
+         for (Map.Entry<RenderType, Map<BlockPos, BlockState>> layer : getRenderGroups(entity, dispatcher).entrySet()) {
+            RenderType renderType = layer.getKey();
+            VertexConsumer consumer = buffer.getBuffer(renderType);
+            for (Map.Entry<BlockPos, BlockState> entry : layer.getValue().entrySet()) {
+               BlockPos relative = entry.getKey();
+               BlockState state = entry.getValue();
+               BlockPos worldPos = entity.getStartPos().offset(relative);
 
                stack.pushPose();
                stack.translate(relative.getX(), relative.getY() + entity.getBbHeight() / 2.0D, relative.getZ());
-               VertexConsumer consumer = buffer.getBuffer(renderType);
                dispatcher.renderBatched(state, worldPos, blockGetter, stack, consumer, true,
                   RandomSource.create(state.getSeed(entity.getStartPos())), ModelData.EMPTY, renderType);
                stack.popPose();
