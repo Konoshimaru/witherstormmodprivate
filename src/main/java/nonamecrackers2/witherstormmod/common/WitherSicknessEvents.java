@@ -39,7 +39,6 @@ public final class WitherSicknessEvents {
       }
 
       if (living.level().isClientSide) {
-         WitherSicknessTracker.tickClient(living);
          return;
       }
 
