@@ -192,11 +192,11 @@ public class WitherStormRenderer extends WitherBossRenderer {
             DyeColor firstColor = DyeColor.byId(Math.floorMod(colorTick, dyeCount));
             DyeColor secondColor = DyeColor.byId(Math.floorMod(colorTick + 1, dyeCount));
             float blend = ((entity.tickCount % 25) + partialTicks) / 25.0F;
-            float[] first = firstColor.getTextureDiffuseColors();
-            float[] second = secondColor.getTextureDiffuseColors();
-            r = first[0] * (1.0F - blend) + second[0] * blend;
-            g = first[1] * (1.0F - blend) + second[1] * blend;
-            b = first[2] * (1.0F - blend) + second[2] * blend;
+            Color first = new Color(firstColor.getTextureDiffuseColorValue());
+            Color second = new Color(secondColor.getTextureDiffuseColorValue());
+            r = (first.getRed() * (1.0F - blend) + second.getRed() * blend) / 255.0F;
+            g = (first.getGreen() * (1.0F - blend) + second.getGreen() * blend) / 255.0F;
+            b = (first.getBlue() * (1.0F - blend) + second.getBlue() * blend) / 255.0F;
          } else if (FormidibombClientConfig.DISTANT_FOG.get()) {
             r += (0.3F - r) * distantFogAlpha;
             g += (0.3F - g) * distantFogAlpha;
