@@ -31,12 +31,17 @@ import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.monster.WitherSkeleton;
 import nonamecrackers2.witherstormmod.common.tags.WitherStormModEntityTags;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import nonamecrackers2.witherstormmod.api.common.entity.WitherStormBase;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
+import nonamecrackers2.witherstormmod.common.init.WitherStormModDamageTypes;
+import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
+import nonamecrackers2.witherstormmod.common.network.PlayerMotionPayload;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** A severed head lying in the bowels. It wakes during the last wave and is silenced by enough damage. */
 public class WitherStormHeadEntity extends Monster implements WitherStormBase {
@@ -79,9 +84,14 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
    public boolean isBiting() { return entityData.get(BITING); }
 
    public void roar(int time) {
-      entityData.set(ROARING, true);
+      setRoar(false);
       roarTime = time;
-      playSound(WitherStormModSoundEvents.WITHER_STORM_ROAR.get(), getSoundVolume(), 1.0F);
+   }
+
+   public void setRoar(boolean screaming) {
+      entityData.set(ROARING, true);
+      playSound(screaming ? WitherStormModSoundEvents.WITHER_STORM_HURT.get()
+         : WitherStormModSoundEvents.WITHER_STORM_ROAR.get(), getSoundVolume(), 1.0F);
    }
 
    private void bite() {
@@ -159,22 +169,24 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
       });
    }
 
+   private boolean isDestroyerLivingType(LivingEntity target) {
+      return target.isAlive()
+         && !target.getType().is(WitherStormModEntityTags.WITHER_STORM_TARGETING_BLACKLIST)
+         && !(target instanceof net.minecraft.world.entity.boss.wither.WitherBoss)
+         && !(target instanceof FlyingMob)
+         && !(target instanceof EnderDragon)
+         && !(target instanceof WitherStormEntity)
+         && !(target instanceof WitherSickened)
+         && !(target instanceof CommandBlockEntity)
+         && !(target instanceof WitheredSymbiontEntity)
+         && !(target instanceof WitherStormHeadEntity)
+         && !(target instanceof TentacleEntity)
+         && !(target instanceof AmbientCreature)
+         && !(target instanceof ArmorStand);
+   }
+
    private boolean isPrey(LivingEntity target) {
-      if (!target.isAlive()
-            || target.getType().is(WitherStormModEntityTags.WITHER_STORM_TARGETING_BLACKLIST)
-            || target instanceof net.minecraft.world.entity.boss.wither.WitherBoss
-            || target instanceof FlyingMob
-            || target instanceof EnderDragon
-            || target instanceof WitherStormEntity
-            || target instanceof WitherSickened
-            || target instanceof CommandBlockEntity
-            || target instanceof WitheredSymbiontEntity
-            || target instanceof WitherStormHeadEntity
-            || target instanceof TentacleEntity
-            || target instanceof AmbientCreature
-            || target instanceof ArmorStand) {
-         return false;
-      }
+      if (!isDestroyerLivingType(target)) return false;
 
       // Each active head takes a separate victim, matching the original isATarget check.
       return level().getEntitiesOfClass(WitherStormHeadEntity.class, getBoundingBox().inflate(getAttributeValue(Attributes.FOLLOW_RANGE)),
@@ -293,7 +305,7 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
             return false;
          }
          if (hasLineOfSight(target)) unseenTicks = 0;
-         else if (++unseenTicks > UNSEEN_TIME) return false;
+         else if (unseenTicks++ > UNSEEN_TIME) return false;
 
          if (!isDistracted()) makeDistracted(target.position(), random.nextInt(80) + 80, 0);
          else setDistractedPos(0, target.position());
@@ -335,7 +347,8 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
       if (level().isClientSide || isDeadOrPlayingDead()) return;
       if (--nextRoar <= 0) {
          nextRoar = 400 + random.nextInt(600);
-         roar(40);
+         setRoar(false);
+         roarTime = 40;
       }
       if (roarTime > 0 && --roarTime == 0) entityData.set(ROARING, false);
       if (biteTime > 0 && --biteTime == 0) {
@@ -347,10 +360,9 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
          LivingEntity target = getTarget();
          if (target != null) {
             WitherSkull skull = new WitherSkull(level(), this, target.position().subtract(position()).normalize());
-            skull.setPos(getX(), getY(0.5), getZ());
             if (random.nextInt(16) == 1) skull.setDangerous(true);
             level().addFreshEntity(skull);
-            playSound(SoundEvents.WITHER_SHOOT, 2.0F, 1.0F);
+            skull.playSound(SoundEvents.WITHER_SHOOT, 2.0F, 1.0F);
          }
          shootTime = 60 + random.nextInt(40);
       }
@@ -358,20 +370,36 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
 
    @Override
    protected void customServerAiStep() {
-      super.customServerAiStep();
-      if (!isActive() || isHurt()) return;
+      if (isPlayingDead() || isHurt()) return;
+
       LivingEntity target = getTarget();
       if (target != null) {
-         getLookControl().setLookAt(target);
-         target.setDeltaMovement(position().subtract(target.position()).normalize().scale(0.2));
+         Vec3 delta = position().subtract(target.position()).normalize().scale(0.2D);
+         Entity vehicle = target.getVehicle();
+         boolean pullVehicle = target.isPassenger() && vehicle != null
+            && WitherStormModConfig.SHOULD_PICKUP_VEHICLES.get()
+            && (!(vehicle instanceof LivingEntity vehicleLiving) || isDestroyerLivingType(vehicleLiving));
+         Entity moved = pullVehicle ? vehicle : target;
+         moved.setDeltaMovement(delta);
+         moved.hurtMarked = true;
          target.hurtMarked = true;
+
+         if (target instanceof ServerPlayer player) {
+            PacketDistributor.sendToPlayer(player, new PlayerMotionPayload(delta));
+         }
+
          if (getBoundingBox().intersects(target.getBoundingBox())) {
-            boolean hit = target instanceof Player
-               ? target.hurt(damageSources().mobAttack(this), 3.5F)
-               : target.hurt(damageSources().mobAttack(this), Float.MAX_VALUE);
-            if (hit) bite();
+            if (target instanceof Player player) {
+               if (player.isAlive() && !player.isDeadOrDying() && !player.getAbilities().invulnerable) {
+                  player.hurt(WitherStormModDamageTypes.witherStormAttack(this), 3.5F);
+               }
+            } else {
+               target.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
+            }
+            bite();
          }
       }
+
       if (tickCount % 80 == 0) heal(10.0F);
    }
 
@@ -394,7 +422,10 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
    public boolean hurt(DamageSource source, float amount) {
       if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
       if (!isActive() || isHurt()) return false;
-      if (!level().isClientSide && !isRoaring()) roar(20);
+      if (!level().isClientSide && !isRoaring()) {
+         setRoar(true);
+         roarTime = 20;
+      }
       boolean hit = super.hurt(source, amount);
       if (!level().isClientSide && getHealth() < getMaxHealth() / 1.5F) setHurt(true);
       return hit;
