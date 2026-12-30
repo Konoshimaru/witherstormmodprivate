@@ -192,8 +192,8 @@ public class WitherStormRenderer extends WitherBossRenderer {
             DyeColor firstColor = DyeColor.byId(Math.floorMod(colorTick, dyeCount));
             DyeColor secondColor = DyeColor.byId(Math.floorMod(colorTick + 1, dyeCount));
             float blend = ((entity.tickCount % 25) + partialTicks) / 25.0F;
-            Color first = new Color(firstColor.getTextureDiffuseColorValue());
-            Color second = new Color(secondColor.getTextureDiffuseColorValue());
+            Color first = new Color(firstColor.getTextureDiffuseColor());
+            Color second = new Color(secondColor.getTextureDiffuseColor());
             r = (first.getRed() * (1.0F - blend) + second.getRed() * blend) / 255.0F;
             g = (first.getGreen() * (1.0F - blend) + second.getGreen() * blend) / 255.0F;
             b = (first.getBlue() * (1.0F - blend) + second.getBlue() * blend) / 255.0F;
