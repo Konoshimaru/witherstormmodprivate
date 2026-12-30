@@ -344,27 +344,40 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
    public void aiStep() {
       super.aiStep();
       if (distractedTime > 0 && --distractedTime == 0) setDistractedPos(0, null);
-      if (level().isClientSide || isDeadOrPlayingDead()) return;
-      if (--nextRoar <= 0) {
-         nextRoar = 400 + random.nextInt(600);
-         setRoar(false);
-         roarTime = 40;
-      }
-      if (roarTime > 0 && --roarTime == 0) entityData.set(ROARING, false);
-      if (biteTime > 0 && --biteTime == 0) {
-         entityData.set(BITING, false);
-         playSound(WitherStormModSoundEvents.WITHER_STORM_BITE.get(), getSoundVolume(), 1.0F);
-      }
-      // A silenced head can no longer drag prey in, but still spits skulls.
-      if (isHurt() && shootTime > 0 && --shootTime == 0) {
-         LivingEntity target = getTarget();
-         if (target != null) {
-            WitherSkull skull = new WitherSkull(level(), this, target.position().subtract(position()).normalize());
-            if (random.nextInt(16) == 1) skull.setDangerous(true);
-            level().addFreshEntity(skull);
-            skull.playSound(SoundEvents.WITHER_SHOOT, 2.0F, 1.0F);
+      if (isDeadOrPlayingDead()) return;
+
+      if (!level().isClientSide) {
+         if (--nextRoar <= 0) {
+            nextRoar = 400 + random.nextInt(600);
+            setRoar(false);
+            roarTime = 40;
          }
-         shootTime = 60 + random.nextInt(40);
+         if (roarTime > 0 && --roarTime == 0) entityData.set(ROARING, false);
+         if (biteTime > 0 && --biteTime == 0) {
+            entityData.set(BITING, false);
+            playSound(WitherStormModSoundEvents.WITHER_STORM_BITE.get(), getSoundVolume(), 1.0F);
+         }
+      }
+
+      // The reference advances this local timer on both sides: shake first, aim below 60,
+      // and shoot/reset when it reaches zero.
+      if (isHurt() && tickCount % 20 == 0 && shootTime > 60) {
+         shaking = true;
+      }
+      if (isHurt() && shootTime > 0) {
+         shootTime--;
+         if (shootTime < 60) {
+            LivingEntity target = getTarget();
+            if (target != null) {
+               setLookAt(0, target.position(), 10);
+               shaking = false;
+            }
+         }
+         if (shootTime == 0) {
+            shootSkullAtTarget();
+            shootTime = 60 + random.nextInt(40);
+            shaking = false;
+         }
       }
    }
 
@@ -411,7 +424,6 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
       else if (isRoaring()) mouth = Math.min(2.0F, mouth + (1.0F - mouth) * 0.15F + 0.04F);
       else mouth = Math.max(0.0F, mouth - mouth * 0.16F - 0.02F);
       shakeOld = shake;
-      if (isHurt() && isActive() && tickCount % 20 == 0) shaking = true;
       if (shaking && (shake += 0.02F + random.nextFloat() * 0.05F) >= 2.0F) {
          shake = shakeOld = 0.0F;
          shaking = false;
