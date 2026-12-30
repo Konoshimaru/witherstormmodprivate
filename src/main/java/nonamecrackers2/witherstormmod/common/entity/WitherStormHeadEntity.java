@@ -23,6 +23,13 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.FlyingMob;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.ambient.AmbientCreature;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.entity.monster.WitherSkeleton;
+import nonamecrackers2.witherstormmod.common.tags.WitherStormModEntityTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.level.Level;
@@ -46,6 +53,9 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
    private float mouth, mouthOld;
    private float shake, shakeOld;
    private boolean shaking;
+   private Vec3 distractedPos;
+   private int distractedTime;
+   private Goal lookTargetGoal;
 
    public WitherStormHeadEntity(EntityType<? extends WitherStormHeadEntity> type, Level level) {
       super(type, level);
@@ -97,14 +107,51 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
 
          @Override
          public boolean canUse() {
-            return !isActive() || isHurt();
+            return isPlayingDead();
          }
       });
+      goalSelector.addGoal(1, new LookAtDistractionGoal());
+      lookTargetGoal = new Goal() {
+         private LivingEntity target;
+
+         {
+            setFlags(EnumSet.of(Flag.LOOK));
+         }
+
+         @Override
+         public boolean canUse() {
+            LivingEntity current = getTarget();
+            if (current == null || !current.isAlive()) return false;
+            target = current;
+            return true;
+         }
+
+         @Override
+         public boolean canContinueToUse() {
+            return target != null && target.isAlive() && getTarget() == target && !isHurt();
+         }
+
+         @Override
+         public void stop() {
+            target = null;
+            super.stop();
+         }
+
+         @Override
+         public void tick() {
+            if (target != null) getLookControl().setLookAt(target);
+         }
+      };
+      goalSelector.addGoal(2, lookTargetGoal);
       goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 12.0F));
       goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+
       targetSelector.addGoal(0, new HurtByTargetGoal(this));
+      targetSelector.addGoal(1, new NearestDistractionGoal());
+      // The reference keeps a head's target while it is hurt so it can spit skulls at it.
+      // setHurt() disables only the target-look goal; it does not erase the target.
       targetSelector.addGoal(2, new NearestAttackableTargetGoal<LivingEntity>(this, LivingEntity.class, 100, true, false,
-            target -> isActive() && !isHurt() && isPrey(target)) {
+            target -> isActive() && isPrey(target)) {
          @Override
          protected AABB getTargetSearchArea(double range) {
             return mob.getBoundingBox().inflate(range);
@@ -113,18 +160,178 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
    }
 
    private boolean isPrey(LivingEntity target) {
-      if (target instanceof WitherSickened || target instanceof WitheredSymbiontEntity || target instanceof TentacleEntity
-            || target instanceof CommandBlockEntity || target instanceof WitherStormHeadEntity || target instanceof WitherStormEntity) {
+      if (!target.isAlive()
+            || target.getType().is(WitherStormModEntityTags.WITHER_STORM_TARGETING_BLACKLIST)
+            || target instanceof net.minecraft.world.entity.boss.wither.WitherBoss
+            || target instanceof FlyingMob
+            || target instanceof EnderDragon
+            || target instanceof WitherStormEntity
+            || target instanceof WitherSickened
+            || target instanceof CommandBlockEntity
+            || target instanceof WitheredSymbiontEntity
+            || target instanceof WitherStormHeadEntity
+            || target instanceof TentacleEntity
+            || target instanceof AmbientCreature
+            || target instanceof ArmorStand) {
          return false;
       }
-      // Each head takes its own victim.
-      return level().getEntitiesOfClass(WitherStormHeadEntity.class, getBoundingBox().inflate(40.0),
+
+      // Each active head takes a separate victim, matching the original isATarget check.
+      return level().getEntitiesOfClass(WitherStormHeadEntity.class, getBoundingBox().inflate(getAttributeValue(Attributes.FOLLOW_RANGE)),
          other -> other != this && !other.isHurt() && other.getTarget() == target).isEmpty();
+   }
+
+   private boolean canBeDistracted() {
+      return tractorBeamActive(0);
+   }
+
+   private boolean isDistracted() {
+      return distractedPos != null;
+   }
+
+   @javax.annotation.Nullable
+   public Vec3 getDistractedPos(int head) {
+      return head == 0 ? distractedPos : null;
+   }
+
+   public void setDistractedPos(int head, @javax.annotation.Nullable Vec3 pos) {
+      if (head == 0) distractedPos = pos;
+   }
+
+   public void makeDistracted(Vec3 pos, int time, int head) {
+      if (head == 0) {
+         distractedTime = time;
+         distractedPos = pos;
+      }
+   }
+
+   public boolean isPosBehindBack(Vec3 pos) {
+      // The original severed head never rejects distraction positions as behind its back.
+      return false;
+   }
+
+   public void setLookAt(int head, @javax.annotation.Nullable Vec3 pos, int steps) {
+      if (head == 0 && pos != null) getLookControl().setLookAt(pos.x, pos.y, pos.z);
+   }
+
+   public void setHurt(boolean hurt) {
+      entityData.set(HURT, hurt);
+      if (lookTargetGoal == null) return;
+      goalSelector.removeGoal(lookTargetGoal);
+      if (!hurt) goalSelector.addGoal(2, lookTargetGoal);
+   }
+
+   private final class LookAtDistractionGoal extends Goal {
+      private Vec3 target;
+
+      private LookAtDistractionGoal() {
+         setFlags(EnumSet.of(Flag.LOOK));
+      }
+
+      @Override
+      public boolean canUse() {
+         Vec3 pos = getDistractedPos(0);
+         if (pos == null || pos.distanceToSqr(position()) > getAttributeValue(Attributes.FOLLOW_RANGE) * getAttributeValue(Attributes.FOLLOW_RANGE)
+               || isPosBehindBack(pos)) return false;
+         target = pos;
+         return true;
+      }
+
+      @Override
+      public boolean canContinueToUse() {
+         Vec3 pos = getDistractedPos(0);
+         return target != null && pos != null
+            && pos.distanceToSqr(position()) <= getAttributeValue(Attributes.FOLLOW_RANGE) * getAttributeValue(Attributes.FOLLOW_RANGE);
+      }
+
+      @Override
+      public void stop() {
+         target = null;
+         setDistractedPos(0, null);
+      }
+
+      @Override
+      public void tick() {
+         Vec3 pos = getDistractedPos(0);
+         if (pos != null) setLookAt(0, pos, 10);
+      }
+   }
+
+   private final class NearestDistractionGoal extends Goal {
+      private Entity target;
+      private int unseenTicks;
+      private static final int UNSEEN_TIME = 180;
+
+      private NearestDistractionGoal() {
+         setFlags(EnumSet.of(Flag.TARGET));
+      }
+
+      @Override
+      public boolean canUse() {
+         if (!canBeDistracted() || isDistracted() || random.nextInt(8) != 0) return false;
+         findTarget();
+         return target != null;
+      }
+
+      @Override
+      public boolean canContinueToUse() {
+         if (isDistracted()) {
+            if (target == null || !target.isAlive()) {
+               if (random.nextInt(8) == 0 && distractedPos != null) {
+                  distractedPos = distractedPos.add(random.nextGaussian(), random.nextGaussian(), random.nextGaussian());
+               }
+               Entity previous = target;
+               findTarget();
+               if (target != null && target != previous) {
+                  makeDistracted(target.position(), random.nextInt(80) + 80, 0);
+               }
+            }
+            return true;
+         }
+
+         if (target == null || !target.isAlive() || distanceTo(target) > getAttributeValue(Attributes.FOLLOW_RANGE)) {
+            return false;
+         }
+         if (hasLineOfSight(target)) unseenTicks = 0;
+         else if (++unseenTicks > UNSEEN_TIME) return false;
+
+         if (!isDistracted()) makeDistracted(target.position(), random.nextInt(80) + 80, 0);
+         else setDistractedPos(0, target.position());
+         return true;
+      }
+
+      @Override
+      public void start() {
+         unseenTicks = 0;
+         setTarget((LivingEntity)null);
+      }
+
+      @Override
+      public void stop() {
+         setDistractedPos(0, null);
+         target = null;
+      }
+
+      private void findTarget() {
+         AABB area = getBoundingBox().inflate(getAttributeValue(Attributes.FOLLOW_RANGE));
+         double best = Double.MAX_VALUE;
+         Entity nearest = null;
+         for (FireworkRocketEntity firework : level().getEntitiesOfClass(FireworkRocketEntity.class, area)) {
+            if (!firework.isAlive() || isPosBehindBack(firework.position())) continue;
+            double distance = firework.position().distanceToSqr(getHeadPos(0));
+            if (distance < best) {
+               best = distance;
+               nearest = firework;
+            }
+         }
+         target = nearest;
+      }
    }
 
    @Override
    public void aiStep() {
       super.aiStep();
+      if (distractedTime > 0 && --distractedTime == 0) setDistractedPos(0, null);
       if (level().isClientSide || isDeadOrPlayingDead()) return;
       if (--nextRoar <= 0) {
          nextRoar = 400 + random.nextInt(600);
@@ -189,7 +396,7 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
       if (!isActive() || isHurt()) return false;
       if (!level().isClientSide && !isRoaring()) roar(20);
       boolean hit = super.hurt(source, amount);
-      if (!level().isClientSide && getHealth() < getMaxHealth() / 1.5F) entityData.set(HURT, true);
+      if (!level().isClientSide && getHealth() < getMaxHealth() / 1.5F) setHurt(true);
       return hit;
    }
 
@@ -234,7 +441,17 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
    public void addAdditionalSaveData(CompoundTag tag) {
       super.addAdditionalSaveData(tag);
       tag.putBoolean("IsActive", isActive());
+      tag.putBoolean("IsRoaring", isRoaring());
+      tag.putInt("RoarTime", roarTime);
       tag.putBoolean("IsHurt", isHurt());
+      if (distractedPos != null) {
+         CompoundTag pos = new CompoundTag();
+         pos.putDouble("X", distractedPos.x);
+         pos.putDouble("Y", distractedPos.y);
+         pos.putDouble("Z", distractedPos.z);
+         tag.put("DistractedPos", pos);
+      }
+      tag.putInt("DistractedTime", distractedTime);
       tag.putFloat("YBodyRot", yBodyRot);
    }
 
@@ -242,8 +459,39 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
    public void readAdditionalSaveData(CompoundTag tag) {
       super.readAdditionalSaveData(tag);
       if (tag.contains("IsActive")) setActive(tag.getBoolean("IsActive"));
-      entityData.set(HURT, tag.getBoolean("IsHurt"));
+      entityData.set(ROARING, tag.getBoolean("IsRoaring"));
+      roarTime = tag.getInt("RoarTime");
+      setHurt(tag.getBoolean("IsHurt"));
+      if (tag.contains("DistractedPos", CompoundTag.TAG_COMPOUND)) {
+         CompoundTag pos = tag.getCompound("DistractedPos");
+         distractedPos = new Vec3(pos.getDouble("X"), pos.getDouble("Y"), pos.getDouble("Z"));
+      } else {
+         distractedPos = null;
+      }
+      distractedTime = tag.getInt("DistractedTime");
       if (tag.contains("YBodyRot")) yBodyRot = yBodyRotO = tag.getFloat("YBodyRot");
+   }
+
+   public boolean isPlayingDead() { return !isActive(); }
+
+   public boolean canSee(int head, Entity entity) {
+      return head == 0 && hasLineOfSight(entity);
+   }
+
+   public LivingEntity getTarget(int head) {
+      return head == 0 ? getTarget() : null;
+   }
+
+   public void setTarget(int head, LivingEntity target) {
+      if (head == 0) setTarget(target);
+   }
+
+   public int getTotalHeads() { return 1; }
+
+   public boolean isATarget(LivingEntity target) {
+      return level().getEntitiesOfClass(WitherStormHeadEntity.class,
+         getBoundingBox().inflate(getAttributeValue(Attributes.FOLLOW_RANGE)),
+         other -> !other.isHurt() && other.getTarget() == target).stream().anyMatch(other -> other != this);
    }
 
    @Override
