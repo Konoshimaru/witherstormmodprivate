@@ -381,6 +381,18 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
       }
    }
 
+   /** Matches the original head's targeted skull constructor and launch direction. */
+   private void shootSkullAtTarget() {
+      LivingEntity target = getTarget();
+      if (target == null) return;
+
+      Vec3 direction = target.position().subtract(position()).normalize();
+      WitherSkull skull = new WitherSkull(level(), this, direction.x, direction.y, direction.z);
+      level().addFreshEntity(skull);
+      if (random.nextInt(16) == 1) skull.setDangerous(true);
+      skull.playSound(SoundEvents.WITHER_SHOOT, 2.0F, 1.0F);
+   }
+
    @Override
    protected void customServerAiStep() {
       if (isPlayingDead() || isHurt()) return;
