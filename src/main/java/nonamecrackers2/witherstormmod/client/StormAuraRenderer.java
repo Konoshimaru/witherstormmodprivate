@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 
-/** Debris rings and the night shine. Both fade out when the Storm plays dead. */
+/** Configurable debris rings and phase-colored night shine, matching the original aura renderer. */
 public final class StormAuraRenderer {
    private static final ResourceLocation SHINE = tex("shine.png");
    /** segments, bottom radius, top radius, y, height, speed, direction, phase */
@@ -58,7 +58,7 @@ public final class StormAuraRenderer {
             float top = ring[3] + ring[4];
             float[][] quad = {{x * ring[1], ring[3], z * ring[1], 0, 0}, {x * ring[2], top, z * ring[2], 0, 1},
                {x2 * ring[2], top, z2 * ring[2], 1, 1}, {x2 * ring[1], ring[3], z2 * ring[1], 1, 0}};
-            for (float[] v : quad) vertex(builder, pose, v, 255, 255, 255, alpha, light);
+            for (float[] v : quad) vertex(builder, pose, v, 255, 255, 255, alpha, light, 0.0F, -1.0F, 0.0F);
             // The reverse face uses the reference back-face UV assignment.
             float[][] backFace = {
                {quad[3][0], quad[3][1], quad[3][2], 1, 1},
@@ -66,7 +66,7 @@ public final class StormAuraRenderer {
                {quad[1][0], quad[1][1], quad[1][2], 0, 0},
                {quad[0][0], quad[0][1], quad[0][2], 0, 1}
             };
-            for (float[] v : backFace) vertex(builder, pose, v, 255, 255, 255, alpha, light);
+            for (float[] v : backFace) vertex(builder, pose, v, 255, 255, 255, alpha, light, 0.0F, -1.0F, 0.0F);
          }
       }
    }
