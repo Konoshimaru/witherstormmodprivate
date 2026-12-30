@@ -92,7 +92,13 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       }
       if (cached != null) cached.close();
 
+      // Pre-create layers in the engine's canonical chunk order. Inserting a
+      // layer only when its first block is encountered can put translucent
+      // geometry ahead of solid/cutout geometry when a cluster starts with glass.
       Map<RenderType, Map<BlockPos, BlockState>> grouped = new LinkedHashMap<>();
+      for (RenderType renderType : RenderType.chunkBufferLayers()) {
+         grouped.put(renderType, new LinkedHashMap<>());
+      }
       Map<BlockPos, BlockState> blocks = entity.getBlocks();
       for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
          BlockState state = entry.getValue();
@@ -102,14 +108,14 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          var renderTypes = model.getRenderTypes(state, random, ModelData.EMPTY);
          for (RenderType renderType : RenderType.chunkBufferLayers()) {
             if (renderTypes.contains(renderType)) {
-               grouped.computeIfAbsent(renderType, ignored -> new LinkedHashMap<>())
-                  .put(entry.getKey(), state);
+               grouped.get(renderType).put(entry.getKey(), state);
             }
          }
       }
 
       Map<RenderType, VertexBuffer> buffers = new LinkedHashMap<>();
       for (Map.Entry<RenderType, Map<BlockPos, BlockState>> layer : grouped.entrySet()) {
+         if (layer.getValue().isEmpty()) continue;
          RenderType renderType = layer.getKey();
          BufferBuilder builder = Tesselator.getInstance().begin(renderType.mode(), renderType.format());
          PoseStack blockStack = new PoseStack();
