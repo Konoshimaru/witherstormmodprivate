@@ -24,7 +24,16 @@ public final class FormidibombClientConfig {
    public static final ModConfigSpec.BooleanValue DISTANT_FOG = defineDistantFog();
    public static final ModConfigSpec.BooleanValue WITHER_STORM_LOD = defineWitherStormLod();
    public static final ModConfigSpec.BooleanValue LOW_RES_MODELS = defineLowResModels();
+   public static final ModConfigSpec.BooleanValue RENDER_DEBRIS_CLOUD = defineClientToggle("renderDebrisCloud", "Toggles the rendering of the debris cloud surrounding the Wither Storm.", true);
+   public static final ModConfigSpec.BooleanValue WITHER_SICKNESS_LAYER = defineClientToggle("witherSicknessLayer", "Specifies if the Wither Sickness overlay should be rendered on infected entities.", true);
    public static final ModConfigSpec SPEC = BUILDER.build();
+
+   private static ModConfigSpec.BooleanValue defineClientToggle(String name, String comment, boolean defaultValue) {
+      BUILDER.push("client");
+      ModConfigSpec.BooleanValue value = BUILDER.comment(comment).define(name, defaultValue);
+      BUILDER.pop();
+      return value;
+   }
 
    private static ModConfigSpec.BooleanValue defineRenderDistantDebris() {
       BUILDER.push("client");

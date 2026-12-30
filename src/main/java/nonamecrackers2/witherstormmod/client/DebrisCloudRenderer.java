@@ -24,7 +24,8 @@ public final class DebrisCloudRenderer {
    }
 
    public static void render(WitherStormEntity storm, float pt, PoseStack stack, MultiBufferSource buffer, int light) {
-      if (storm.getPhase() < 4 || storm.isSegmentEntity()) return;
+      if (!FormidibombClientConfig.RENDER_DEBRIS_CLOUD.get()
+            || storm.getPhase() < 4 || storm.isSegmentEntity()) return;
       if (storm.isDistantRenderReplica() && !FormidibombClientConfig.RENDER_DISTANT_DEBRIS.get()) return;
       // Original: clumps drop out of the cloud over the 360 ticks of its death.
       float remaining = Math.max(0.0F, (360.0F - storm.deathTime) / 360.0F);

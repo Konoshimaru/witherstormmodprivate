@@ -12,6 +12,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherSicknessTracker;
 
 /**
@@ -60,6 +61,7 @@ public final class WitherSicknessLayerEvents {
    @SubscribeEvent
    public static void onLivingRender(RenderLivingEvent.Post<?, ?> event) {
       LivingEntity entity = event.getEntity();
+      if (!FormidibombClientConfig.WITHER_SICKNESS_LAYER.get()) return;
       if (entity.isInvisible() || WitherSicknessTracker.isImmune(entity)
             || (!WitherSicknessTracker.isInfected(entity) && !WitherSicknessTracker.isBeingCured(entity))) {
          return;
