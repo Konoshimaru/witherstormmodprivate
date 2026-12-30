@@ -2,12 +2,11 @@ package nonamecrackers2.witherstormmod.common.entity.ai.witherstorm;
 
 import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -79,14 +78,12 @@ public final class PersistentTrackedEntities {
    public CompoundTag save() {
       CompoundTag tag = new CompoundTag();
       ListTag list = new ListTag();
-      Set<UUID> ids = new LinkedHashSet<>(savedTrackedEntities);
+      List<UUID> ids = new ArrayList<>(savedTrackedEntities);
       for (Entity entity : currentTrackedEntities) {
          ids.add(entity.getUUID());
       }
       for (UUID id : ids) {
-         CompoundTag entry = new CompoundTag();
-         entry.putUUID("UUID", id);
-         list.add(entry);
+         list.add(NbtUtils.createUUID(id));
       }
       tag.put("Entities", list);
       return tag;
@@ -97,15 +94,9 @@ public final class PersistentTrackedEntities {
          return;
       }
       savedTrackedEntities.clear();
-      ListTag list = tag.getList("Entities", Tag.TAG_COMPOUND);
+      ListTag list = tag.getList("Entities", Tag.TAG_INT_ARRAY);
       for (int i = 0; i < list.size(); i++) {
-         CompoundTag entry = list.getCompound(i);
-         if (entry.hasUUID("UUID")) {
-            UUID id = entry.getUUID("UUID");
-            if (!savedTrackedEntities.contains(id)) {
-               savedTrackedEntities.add(id);
-            }
-         }
+         savedTrackedEntities.add(NbtUtils.loadUUID(list.get(i)));
       }
       hasLoadedSaved = true;
    }
