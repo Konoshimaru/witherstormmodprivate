@@ -65,9 +65,15 @@ public final class PhlegmGravestoneEvents {
       cluster.setPos(spawnPosition.x, spawnPosition.y, spawnPosition.z);
       cluster.setDeltaMovement(
          victim.getRandom().nextGaussian() * 0.3D,
-         0.18D,
+         0.0D,
          victim.getRandom().nextGaussian() * 0.3D
       );
+      cluster.setRotationDelta(
+         victim.getRandom().nextInt(20) * 0.3F / 2.0F,
+         victim.getRandom().nextInt(20) * 0.3F / 2.0F
+      );
+      cluster.setSink(1);
+      cluster.setAntiStacking(true);
       if (level.addFreshEntity(cluster)) {
          event.getDrops().clear();
          PENDING_EXPERIENCE.put(victim.getUUID(), new PendingCluster(cluster, level, level.getGameTime()));
