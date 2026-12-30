@@ -10,6 +10,7 @@ public final class FormidibombClientConfig {
    public static final ModConfigSpec.BooleanValue EAR_RINGING = defineClientToggle("accessibility", "earRingingEffects", "Disables the ear-ringing effects used in the mod when set to false.", true);
    public static final ModConfigSpec.BooleanValue PLAY_SYMBIONT_THEME = defineClientToggle("boss_music", "playSymbiontTheme", "Toggles the Withered Symbiont theme.", true);
    public static final ModConfigSpec.BooleanValue RENDER_SKY_AMBIENCE = defineClientToggle("preference", "renderSkyAmbienceEffects", "Specifies whether sky ambience effects should render when a Wither Storm is nearby.", true);
+   public static final ModConfigSpec.BooleanValue TRACTOR_BEAM_PARTICLES = defineClientToggle("preference", "tractorBeamParticles", "Specifies if particles inside the tractor beams of the Wither Storm should render.", true);
    public static final ModConfigSpec.BooleanValue DISTANT_STORM_RENDERER = defineClientToggle("compatibility", "distantRenderer", "Enables rendering the Wither Storm from much greater distances than vanilla allows; disable if compatibility issues occur.", true);
    public static final ModConfigSpec.BooleanValue BLOCK_CLUSTER_RENDERING = defineBlockClusterRendering();
    public static final ModConfigSpec.BooleanValue RENDER_DISTANT_DEBRIS = defineRenderDistantDebris();

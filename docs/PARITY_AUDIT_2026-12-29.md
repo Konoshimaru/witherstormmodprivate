@@ -17,7 +17,7 @@ This document supersedes conflicting older parity summaries in `docs/STATUS.md`.
 The port is not yet 1:1. The most significant remaining differences are:
 
 1. The Symbiont Pulse spell's source implementation has now been brought substantially closer to the reference: it uses the original 1,024-position scan, per-block physics-enabled clusters, exclusion rules and player-motion payload. In-game verification is still outstanding.
-2. The severed-head encounter AI is still incomplete: distraction state/goals, original target selectors and client-side tractor-beam particle emission are not reproduced. The head-position, beam-active, broken-jaw and tentacle-animation interface methods that previously looked suspicious do match the reference.
+2. The severed-head encounter AI is still incomplete: distraction state/goals and original target selectors are not reproduced. Its client-side tractor-beam particles have now been corrected to the reference's five randomized samples on its single head, behind the original client config toggle.
 3. The Storm's custom movement and ranged-attack scheduling remain approximations of the original AI.
 4. The Formidibomb crater/damage implementation is custom code rather than the original Minecraft explosion pipeline and does not reproduce all of its event, resistance and protection behavior.
 5. The cluster source and renderer systems still differ in selection, exact phase-specific sizing and filters. Generic block-entity capture, persistence, synchronization and animated rendering have now been implemented in the port source. The renderer also uses a virtual block view for carried-state neighbour lookups and tint, obtains animated-block lighting from that view, and caches ordinary block render-layer groups against the current cluster block payload. The virtual-view and lighting changes passed CI, and the render-layer cache and chunk-layer enumeration changes also passed CI (runs `52643295906` and `52643321478`). In-game behavior remains to be verified.
@@ -61,7 +61,7 @@ The current `WitherStormHeadEntity` can awaken, target, bite, be damaged and bec
 
 - The original registers `LookAtDistractionGoal`, `LookAtTargetGoal`, `NearestDistractionGoal` and its filtered attack goal. The port instead uses a generic player-look goal and a simplified nearest-attackable-target selector.
 - The original stores and times out a per-head `distractedPos`; the port has no equivalent distraction state.
-- The original emits five randomized tractor-beam particles per client tick while the configurable particle option is enabled and the beam is active. The port has no corresponding severed-head client particle path.
+- The original emits five randomized tractor-beam particle samples per client tick while the configurable particle option is enabled and the beam is active. The port's previous generic path mistakenly treated the severed head as three head indices. The port now emits five reference-style candidate points for head 0, including the 0–200 block forward sampling range, distance-scaled Gaussian jitter, beam-intersection test, inward velocity and `tractorBeamParticles` client toggle.
 
 **Correction to earlier audit wording:** `getHeadPos()` returning the bounding-box center is identical to the reference. The original also returns zero from `getBrokenJawAnimation()` and `getTentacleAnimation()`, and its beam-active method is the base injured-head gate combined with not playing dead. The current implementations of those methods are not missing functionality and should not be listed as parity gaps.
 
@@ -169,7 +169,7 @@ The Storm's override target is the carrier/player, not the entity bound to the s
 ## 9. Recommended implementation order
 
 1. Verify the restored Pulse implementation in-game, especially high block counts and player motion synchronization.
-2. Restore the severed-head distraction/target goals and client tractor-beam particles, then verify Bowels stage timing and per-slot tentacle recovery in-game.
+2. Restore the severed-head distraction/target goals, then verify Bowels stage timing, beam particles and per-slot tentacle recovery in-game.
 3. Correct the segment FALLING movement cutoff and free-fall timer initialization, then test segment unload/reload and parent recovery.
 4. Restore the Storm's delayed hole timer, Command Block-health distraction veto, missing target event and original per-head attack cadence; continue flight-controller parity.
 5. Correct the Wither Skulls offsets and Fireball orbit physics/synchronization; restore spell-loop suppliers and intense-theme behavior.

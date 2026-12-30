@@ -12,6 +12,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import nonamecrackers2.witherstormmod.api.common.entity.WitherStormBase;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModParticleTypes;
+import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
+import nonamecrackers2.witherstormmod.common.entity.WitherStormHeadEntity;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -85,6 +87,43 @@ public final class ClientParticleEvents {
 
          if (entity instanceof WitherStormEntity storm && storm.isAlive()) {
             phaseParticles(level, storm);
+         }
+
+         if (!FormidibombClientConfig.TRACTOR_BEAM_PARTICLES.get()) {
+            continue;
+         }
+
+         // The original severed head samples five randomized points along its one active beam.
+         // Do not feed it through the generic three-head path below: it has exactly one head.
+         if (entity instanceof WitherStormHeadEntity headEntity) {
+            if (!headEntity.tractorBeamActive(0)) {
+               continue;
+            }
+
+            var headRandom = headEntity.getRandom();
+            Vec3 headPosition = headEntity.getHeadPos(0);
+            for (int amount = 0; amount < 5; amount++) {
+               Vec3 direction = TractorBeamHelper.getViewVector(
+                  headEntity.getHeadXRot(0), headEntity.getHeadYRot(0)
+               ).scale(headRandom.nextFloat() * 200.0F);
+               Vec3 position = headPosition.add(direction).add(0.0D, 1.5D, 0.0D);
+               double distanceFromHead = position.distanceTo(headPosition);
+               double distanceAllowed = distanceFromHead * 2.0D * 0.02D;
+               position = position.add(
+                  headRandom.nextGaussian() * distanceAllowed,
+                  headRandom.nextGaussian() * distanceAllowed,
+                  headRandom.nextGaussian() * distanceAllowed
+               );
+
+               if (!TractorBeamHelper.isInsideTractorBeam(position, headEntity, 4.0D, 0)) {
+                  continue;
+               }
+
+               Vec3 velocity = position.subtract(headPosition).normalize().scale(-0.8D);
+               level.addAlwaysVisibleParticle(new TractorBeamParticleOptions(entity.getId(), 0), true,
+                  position.x, position.y, position.z, velocity.x, velocity.y, velocity.z);
+            }
+            continue;
          }
 
          if (entity instanceof WitherStormBase storm) {
