@@ -47,6 +47,7 @@ public class WitherStormMod {
       WitherStormModParticleTypes.PARTICLE_TYPES.register(modBus);
       WitherStormModEntityTypes.ENTITIES.register(modBus);
       nonamecrackers2.witherstormmod.common.init.WitherStormModTriggers.TRIGGERS.register(modBus);
+      nonamecrackers2.witherstormmod.common.init.WitherStormModFeatures.FEATURES.register(modBus);
       nonamecrackers2.witherstormmod.common.init.WitherStormModStructures.TYPES.register(modBus);
       nonamecrackers2.witherstormmod.common.init.WitherStormModStructures.PIECES.register(modBus);
       WitherStormModBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
