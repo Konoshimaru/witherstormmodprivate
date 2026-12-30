@@ -3,6 +3,8 @@ package nonamecrackers2.witherstormmod.client.gui.menu;
 import java.util.List;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -33,14 +35,13 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
    private static final int EFFECT_ROW_HEIGHT = 20;
    private static final int EFFECT_LIST_WIDTH = 105;
    private static final int EFFECT_LIST_HEIGHT = 92;
-   private int effectScrollOffset;
 
+   private EffectList effectList;
    private BeaconButton selectEffectButton;
    private BeaconButton clearEffectButton;
    private Button infoButton;
    private Button closeInfoButton;
    private BeaconButton workingAreaButton;
-   private int highlightedEffectIndex = -1;
    private boolean showingInfo;
 
    public SuperBeaconScreen(SuperBeaconMenu menu, Inventory inventory, Component title) {
@@ -54,6 +55,14 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
    @Override
    protected void init() {
       super.init();
+
+      this.effectList = new EffectList(Minecraft.getInstance(), EFFECT_LIST_WIDTH,
+         EFFECT_LIST_HEIGHT, this.topPos + EFFECT_LIST_Y, EFFECT_ROW_HEIGHT, this);
+      this.effectList.setPosition(this.leftPos + EFFECT_LIST_X, this.topPos + EFFECT_LIST_Y);
+      for (Holder<MobEffect> effect : this.menu.getValidEffects()) {
+         this.effectList.addEffect(effect);
+      }
+      this.addRenderableWidget(this.effectList);
 
       this.infoButton = this.addRenderableWidget(
          Button.builder(Component.literal("i"), button -> this.showingInfo = true)
@@ -85,22 +94,41 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       }
    }
 
+   private int getHighlightedEffectIndex() {
+      if (this.effectList == null || this.effectList.getSelected() == null) {
+         return -1;
+      }
+      Holder<MobEffect> selected = this.effectList.getSelected().getEffect();
+      List<Holder<MobEffect>> effects = this.menu.getValidEffects();
+      for (int i = 0; i < effects.size(); i++) {
+         if (effects.get(i).value() == selected.value()) {
+            return i;
+         }
+      }
+      return -1;
+   }
+
    private void applyHighlightedEffect() {
-      if (this.highlightedEffectIndex >= 0
-            && this.highlightedEffectIndex < this.menu.getValidEffects().size()
-            && this.highlightedEffectIndex != this.menu.getSelectedEffectIndex()
+      int selectedIndex = this.getHighlightedEffectIndex();
+      if (selectedIndex >= 0
+            && selectedIndex != this.menu.getSelectedEffectIndex()
             && this.menu.getEffectSetCooldown() <= 0) {
-         this.sendMenuButton(2 + this.highlightedEffectIndex);
+         this.sendMenuButton(2 + selectedIndex);
       }
    }
 
    @Override
    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+      int highlightedEffectIndex = this.getHighlightedEffectIndex();
+      if (this.effectList != null) {
+         this.effectList.visible = !this.showingInfo;
+         this.effectList.active = !this.showingInfo;
+      }
       if (this.selectEffectButton != null) {
          boolean canSelect = !this.showingInfo
-            && this.highlightedEffectIndex >= 0
-            && this.highlightedEffectIndex < this.menu.getValidEffects().size()
-            && this.highlightedEffectIndex != this.menu.getSelectedEffectIndex()
+            && highlightedEffectIndex >= 0
+            && highlightedEffectIndex < this.menu.getValidEffects().size()
+            && highlightedEffectIndex != this.menu.getSelectedEffectIndex()
             && this.menu.getEffectSetCooldown() <= 0;
          this.selectEffectButton.active = canSelect;
          this.selectEffectButton.visible = true;
@@ -169,36 +197,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       graphics.drawString(this.font,
          Component.translatable("container.witherstormmod.withered_beacon.level", level), 20, 106, 0xFFFFFF, false);
 
-      List<Holder<MobEffect>> effects = this.menu.getValidEffects();
-      this.effectScrollOffset = Math.max(0, Math.min(this.effectScrollOffset, Math.max(0, effects.size() - 5)));
-      if (effects.isEmpty()) {
-         graphics.drawString(this.font,
-            Component.translatable("gui.witherstormmod.super_beacon.no_effects"),
-            EFFECT_LIST_X + 5, EFFECT_LIST_Y + 5, 0xA0A0A0, false);
-         return;
-      }
 
-      int selectedIndex = this.highlightedEffectIndex;
-      int end = Math.min(effects.size(), this.effectScrollOffset + 5);
-      graphics.enableScissor(this.leftPos + EFFECT_LIST_X, this.topPos + EFFECT_LIST_Y,
-         this.leftPos + EFFECT_LIST_X + EFFECT_LIST_WIDTH, this.topPos + EFFECT_LIST_Y + EFFECT_LIST_HEIGHT);
-      try {
-         for (int i = this.effectScrollOffset; i < end; i++) {
-            int rowY = EFFECT_LIST_Y + (i - this.effectScrollOffset) * EFFECT_ROW_HEIGHT;
-            if (i == selectedIndex) {
-               graphics.fill(EFFECT_LIST_X, rowY,
-                  EFFECT_LIST_X + EFFECT_LIST_WIDTH, rowY + EFFECT_ROW_HEIGHT, 0x805A5144);
-            }
-            if (this.minecraft != null) {
-               TextureAtlasSprite icon = this.minecraft.getMobEffectTextures().get(effects.get(i));
-               graphics.blit(EFFECT_LIST_X + 2, rowY + 1, 0, 18, 18, icon);
-            }
-            graphics.drawString(this.font, this.menu.getEffectName(effects.get(i)),
-               EFFECT_LIST_X + 28, rowY + 6, 0xFFFFFF, false);
-         }
-      } finally {
-         graphics.disableScissor();
-      }
    }
 
    private Holder<MobEffect> getAppliedEffect() {
@@ -246,34 +245,84 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       }
    }
 
-   @Override
-   public boolean mouseClicked(double mouseX, double mouseY, int button) {
-      if (button == 0 && !this.showingInfo) {
-         double relativeX = mouseX - this.leftPos;
-         double relativeY = mouseY - this.topPos;
-         if (relativeX >= EFFECT_LIST_X && relativeX < EFFECT_LIST_X + EFFECT_LIST_WIDTH
-               && relativeY >= EFFECT_LIST_Y && relativeY < EFFECT_LIST_Y + EFFECT_LIST_HEIGHT) {
-            int index = this.effectScrollOffset + (int) ((relativeY - EFFECT_LIST_Y) / EFFECT_ROW_HEIGHT);
-            if (index >= 0 && index < this.menu.getValidEffects().size()) {
-               this.highlightedEffectIndex = index;
-               return true;
-            }
-         }
+
+   /**
+    * The original Beacon screen uses ObjectSelectionList for row selection,
+    * wheel scrolling and scrollbar dragging. Keep that widget rather than
+    * approximating it with a clipped, manually-indexed list.
+    */
+   private static final class EffectList extends ObjectSelectionList<EffectEntry> {
+      private final SuperBeaconScreen screen;
+
+      private EffectList(Minecraft minecraft, int width, int height, int top, int rowHeight,
+            SuperBeaconScreen screen) {
+         super(minecraft, width, height, top, rowHeight);
+         this.screen = screen;
+         this.setRenderHeader(false, 0);
       }
-      return super.mouseClicked(mouseX, mouseY, button);
+
+      private void addEffect(Holder<MobEffect> effect) {
+         this.addEntry(new EffectEntry(this.screen, effect));
+      }
+
+      @Override
+      public int getRowWidth() {
+         return this.getWidth();
+      }
+
+      @Override
+      protected int getScrollbarPosition() {
+         return this.getX() + this.getWidth() - 7;
+      }
+
+      @Override
+      protected void renderListBackground(GuiGraphics graphics) {
+         // The Beacon supplies its own panel texture behind the effect rows.
+      }
+
+      @Override
+      protected void renderListSeparators(GuiGraphics graphics) {
+         // The reference list has no top/bottom separator lines.
+      }
    }
 
-   @Override
-   public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-      double relativeX = mouseX - this.leftPos;
-      double relativeY = mouseY - this.topPos;
-      if (relativeX >= EFFECT_LIST_X && relativeX < EFFECT_LIST_X + EFFECT_LIST_WIDTH
-            && relativeY >= EFFECT_LIST_Y && relativeY < EFFECT_LIST_Y + EFFECT_LIST_HEIGHT) {
-         int maxOffset = Math.max(0, this.menu.getValidEffects().size() - 5);
-         this.effectScrollOffset = Math.max(0, Math.min(maxOffset,
-            this.effectScrollOffset - (int) Math.signum(scrollY)));
-         return true;
+   private static final class EffectEntry extends ObjectSelectionList.Entry<EffectEntry> {
+      private final SuperBeaconScreen screen;
+      private final Holder<MobEffect> effect;
+      private final Component name;
+
+      private EffectEntry(SuperBeaconScreen screen, Holder<MobEffect> effect) {
+         this.screen = screen;
+         this.effect = effect;
+         this.name = screen.menu.getEffectName(effect);
       }
-      return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+
+      private Holder<MobEffect> getEffect() {
+         return this.effect;
+      }
+
+      @Override
+      public Component getNarration() {
+         return this.name;
+      }
+
+      @Override
+      public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
+            int mouseX, int mouseY, boolean hovered, float partialTick) {
+         TextureAtlasSprite sprite = this.screen.minecraft.getMobEffectTextures().get(this.effect);
+         graphics.blit(left, top + height / 2 - 9, 0, 18, 18, sprite);
+         graphics.drawString(this.screen.font, this.name, left + 28,
+            top + height / 2 - 9 / 2, 0xFFFFFF, false);
+      }
+
+      @Override
+      public boolean mouseClicked(double mouseX, double mouseY, int button) {
+         if (button == 0) {
+            ((EffectList)this.screen.effectList).setSelected(this);
+            return true;
+         }
+         return false;
+      }
    }
+
 }
