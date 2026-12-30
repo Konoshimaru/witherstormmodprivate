@@ -60,10 +60,6 @@ public final class PhlegmGravestoneEvents {
             drops.add(item.getItem().copy());
          }
       }
-      if (drops.isEmpty()) {
-         return;
-      }
-
       BlockClusterEntity cluster = ClusterBuilderHelper.buildPhlegmClusterWithItems(
          level, victim.getRandom(), drops, victim.getDisplayName(), 0
       );
