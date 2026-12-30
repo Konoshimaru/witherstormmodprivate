@@ -177,6 +177,18 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
       }
    }
 
+   @Override
+   public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+      return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+   }
+
+   @Override
+   public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+      CompoundTag tag = new CompoundTag();
+      ContainerHelper.saveAllItems(tag, this.items, registries);
+      return tag;
+   }
+
    /** The original phlegm suction stops once every inventory slot is occupied. */
    private boolean hasEmptySlot() {
       for (ItemStack stack : this.items) {
