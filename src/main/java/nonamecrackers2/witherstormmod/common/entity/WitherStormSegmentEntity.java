@@ -5,6 +5,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
@@ -13,6 +17,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** A severed segment: its own heads and beams, but it follows and copies its parent Storm. */
 public class WitherStormSegmentEntity extends WitherStormEntity {
+   private static final EntityDataAccessor<Integer> PARENT_ENTITY_ID =
+      SynchedEntityData.defineId(WitherStormSegmentEntity.class, EntityDataSerializers.INT);
    private UUID parentId;
    private int index;
    private int orphanedTicks;
@@ -30,10 +36,28 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
       tillFreeFall = Math.max(220, random.nextInt(260));
    }
 
+   @Override
+   protected void defineSynchedData(SynchedEntityData.Builder builder) {
+      super.defineSynchedData(builder);
+      builder.define(PARENT_ENTITY_ID, -1);
+   }
+
    public void setParent(WitherStormEntity parent, int index) {
       this.parentId = parent.getUUID();
+      this.entityData.set(PARENT_ENTITY_ID, parent.getId());
       this.index = index;
       copyParent(parent);
+   }
+
+   /** Client-visible parent lookup used by the original inherited Jeb shine. */
+   @javax.annotation.Nullable
+   public WitherStormEntity getParent() {
+      int parentEntityId = this.entityData.get(PARENT_ENTITY_ID);
+      if (parentEntityId < 0) {
+         return null;
+      }
+      Entity parent = this.level().getEntity(parentEntityId);
+      return parent instanceof WitherStormEntity storm ? storm : null;
    }
 
    @Override
@@ -75,6 +99,9 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
          return;
       }
       orphanedTicks = 0;
+      if (this.entityData.get(PARENT_ENTITY_ID) != parent.getId()) {
+         this.entityData.set(PARENT_ENTITY_ID, parent.getId());
+      }
       // Segments do not outlive their parent.
       if (parent.isDeadOrDying()) {
          hurt(damageSources().genericKill(), Float.MAX_VALUE);

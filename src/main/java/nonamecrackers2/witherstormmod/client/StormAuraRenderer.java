@@ -11,9 +11,12 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.Vec3;
 import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.entity.WitherStormSegmentEntity;
 
 /** Configurable debris rings and phase-colored night shine, matching the original aura renderer. */
 public final class StormAuraRenderer {
@@ -82,7 +85,18 @@ public final class StormAuraRenderer {
          distanceLerp = Mth.clamp((float) (distance - 200.0F * renderDistance) * 0.005F, 0.0F, 1.0F);
       }
       Color shineColor = BowelsFogColorManager.getNightShineColor(storm.getPhase());
-      int alpha = Mth.floor(shineColor.getAlpha() * night * distanceLerp * fade);
+      int red = shineColor.getRed();
+      int green = shineColor.getGreen();
+      int blue = shineColor.getBlue();
+      int baseAlpha = shineColor.getAlpha();
+      if (hasRainbowShineName(storm)) {
+         float[] rainbow = getRainbowColor(storm, 0, pt);
+         red = (int) (rainbow[0] * 255.0F);
+         green = (int) (rainbow[1] * 255.0F);
+         blue = (int) (rainbow[2] * 255.0F);
+         baseAlpha = 75;
+      }
+      int alpha = Mth.floor(baseAlpha * night * distanceLerp * fade);
       if (alpha <= 0 || storm.getPhase() <= 3) return;
       Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
       Vec3 dir = camera.subtract(storm.getEyePosition(pt)).normalize();
@@ -102,8 +116,39 @@ public final class StormAuraRenderer {
       VertexConsumer builder = buffer.getBuffer(RenderType.entityTranslucent(SHINE));
       float[][] quad = {{0, 0, 0, 0, 0}, {0, 1, 0, 0, 1},
          {1, 1, 0, 1, 1}, {1, 0, 0, 1, 0}};
-      for (float[] v : quad) vertex(builder, stack.last(), v, shineColor.getRed(), shineColor.getGreen(), shineColor.getBlue(), alpha, LightTexture.FULL_BRIGHT, 0.0F, 1.0F, 1.0F);
+      for (float[] v : quad) vertex(builder, stack.last(), v, red, green, blue, alpha, LightTexture.FULL_BRIGHT, 0.0F, 1.0F, 1.0F);
       stack.popPose();
+   }
+
+   private static boolean hasRainbowShineName(WitherStormEntity storm) {
+      if (isJebNamed(storm)) {
+         return true;
+      }
+      if (storm instanceof WitherStormSegmentEntity segment) {
+         return isJebNamed(segment.getParent());
+      }
+      return false;
+   }
+
+   private static boolean isJebNamed(WitherStormEntity storm) {
+      return storm != null && storm.hasCustomName()
+         && "jeb_".equals(storm.getCustomName().getString());
+   }
+
+   /** Original 25-tick interpolation between successive sheep dye colors. */
+   private static float[] getRainbowColor(WitherStormEntity entity, int offset, float partialTick) {
+      int tickCount = entity.tickCount / 25 + entity.getId() + offset;
+      int colorCount = DyeColor.values().length;
+      int firstIndex = tickCount % colorCount;
+      int secondIndex = (tickCount + 1) % colorCount;
+      float progress = ((float) (entity.tickCount % 25) + partialTick) / 25.0F;
+      float[] first = Sheep.getColorArray(DyeColor.byId(firstIndex));
+      float[] second = Sheep.getColorArray(DyeColor.byId(secondIndex));
+      return new float[]{
+         Mth.lerp(progress, first[0], second[0]),
+         Mth.lerp(progress, first[1], second[1]),
+         Mth.lerp(progress, first[2], second[2])
+      };
    }
 
    private static void vertex(VertexConsumer builder, PoseStack.Pose pose, float[] v, int r, int g, int b, int a, int light) {
