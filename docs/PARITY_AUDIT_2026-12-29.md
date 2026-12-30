@@ -49,7 +49,7 @@ The port does more than simple parent-following. `WitherStormSegmentEntity` curr
 
 The remaining differences include:
 
-- The original segment continues its custom movement during the parent's FALLING state until the parent's play-dead timer passes 200 ticks. In the port, `followParent()` calls `fly()` only while `!isDeadOrPlayingDead()`; the play-dead state disables that movement immediately during FALLING. The original 200-tick cutoff is therefore not reproduced. The `tillFreeFall` random timer is now initialized in the constructor, matching the original choice timing.
+- **Corrected in the current port:** `followParent()` now explicitly allows segment steering during the parent's `FALLING` state through tick 200, then stops that parent-follow steering. Its `tillFreeFall` timer is initialized with the same `Math.max(220, random.nextInt(260))` selection as the reference. The remaining movement detail to compare is the original `shouldDoCustomMovement()` gate: it also checks the segment's own death-time/free-fall timer and active drop interval, whereas the port currently combines `dropTime`, `isDeadOrDying()` and the parent FALLING window in `followParent()`.
 - The segment creation/recovery system is more consolidated than the original `SegmentsManager`. The original separates creation, adding, re-adding and resolving saved segment UUIDs. The port's `maintainSegments()` should be tested for partial loss, chunk unload/reload and multiplayer recovery.
 - Exact segment spawn timing, positions, custom movement and debris cadence still need a side-by-side in-game check.
 
@@ -170,7 +170,7 @@ The Storm's override target is the carrier/player, not the entity bound to the s
 
 1. Verify the restored Pulse implementation in-game, especially high block counts and player motion synchronization.
 2. Restore the severed-head distraction/target goals, then verify Bowels stage timing, beam particles and per-slot tentacle recovery in-game.
-3. Correct the segment FALLING movement cutoff and free-fall timer initialization, then test segment unload/reload and parent recovery.
+3. Compare the remaining segment death-time/drop-time movement gate against the original `shouldDoCustomMovement()`, then test segment unload/reload and parent recovery.
 4. Restore the Storm's delayed hole timer, Command Block-health distraction veto, missing target event and original per-head attack cadence; continue flight-controller parity.
 5. Correct the Wither Skulls offsets and Fireball orbit physics/synchronization; restore spell-loop suppliers and intense-theme behavior.
 6. In-game verify generic block-entity cluster capture/render/restore, then correct exact phase 4–7 cluster size/filters and continue the phase 0–3 source comparison.
