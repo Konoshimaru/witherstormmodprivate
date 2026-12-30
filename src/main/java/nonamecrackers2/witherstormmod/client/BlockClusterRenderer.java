@@ -89,9 +89,8 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       if (!FormidibombClientConfig.BLOCK_CLUSTER_RENDERING.get() && !entity.forceRender()) {
          return false;
       }
-      // Beam clusters can be much larger than the normal ground clusters and rotate around
-      // their centre. Keep the complete rotated payload inside the frustum test.
-      return frustum.isVisible(entity.getBoundingBox().inflate(16.0));
+      // Use the reference entity-frustum test after applying the two visibility gates above.
+      return super.shouldRender(entity, frustum, x, y, z);
    }
 
    @Override

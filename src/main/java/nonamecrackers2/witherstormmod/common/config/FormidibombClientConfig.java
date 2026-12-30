@@ -19,10 +19,19 @@ public final class FormidibombClientConfig {
    public static final ModConfigSpec.BooleanValue DISTANT_STORM_RENDERER =
       BUILDER.comment("Enables rendering the Wither Storm from much greater distances than vanilla allows; disable if compatibility issues occur.").
       define("distantRenderer", true);
-   public static final ModConfigSpec.BooleanValue BLOCK_CLUSTER_RENDERING =
-      BUILDER.comment("Toggles the rendering of Block Clusters.")
-         .define("blockClusterRendering", true);
+   public static final ModConfigSpec.BooleanValue BLOCK_CLUSTER_RENDERING = defineBlockClusterRendering();
    public static final ModConfigSpec SPEC = BUILDER.build();
+
+   private static ModConfigSpec.BooleanValue defineBlockClusterRendering() {
+      BUILDER.push("client");
+      BUILDER.push("performance");
+      ModConfigSpec.BooleanValue value = BUILDER
+         .comment("Toggles the rendering of Block Clusters.")
+         .define("blockClusterRendering", true);
+      BUILDER.pop();
+      BUILDER.pop();
+      return value;
+   }
 
    private FormidibombClientConfig() {
    }

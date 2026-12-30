@@ -33,6 +33,7 @@ import net.minecraft.world.item.BlockItem;
 import nonamecrackers2.witherstormmod.common.blockentity.WitheredPhlegmBlockEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
+import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlocks;
 
 /**
@@ -257,7 +258,7 @@ public class BlockClusterEntity extends Entity {
 
    /** Mirrors the original client fade interpolation, driven by start-to-destination distance. */
    private void calculateFade() {
-      if (!level().isClientSide || shakeTime > 0) return;
+      if (!level().isClientSide || !FormidibombClientConfig.BLOCK_CLUSTER_RENDERING.get() || shakeTime > 0) return;
       fadeAmountO = fadeAmount;
       BlockPos point = getFadePos();
       if (point != null) {
