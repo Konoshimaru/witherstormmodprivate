@@ -62,6 +62,8 @@ import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.PlayDeadManag
 import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.WitherStormBodyController;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.util.TractorBeamHelper;
+import net.neoforged.neoforge.network.PacketDistributor;
+import nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload;
 
 /** Phase progression, multipart heads, per-head targeting, absorption and Storm-specific flight behaviour. */
 public class WitherStormEntity extends WitherBoss implements WitherStormBase {
@@ -1669,12 +1671,29 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    @Override
    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
-      // The original Storm takes no fall damage, but a sufficiently large fall
-      // still produces its phase-4+ impact sound.
-      if (calculateFallDamage(distance, multiplier) > 15 && getPhase() > 3) {
-         playSound(WitherStormModSoundEvents.WITHER_STORM_THUMP.get(), getSoundVolume() + 3.0F, 1.0F);
-      }
+      if (calculateFallDamage(distance, multiplier) > 15) onBigFall();
       return false;
+   }
+
+   /** Original impact response; segments extend it with the ground-impact explosions. */
+   public void onBigFall() {
+      if (getPhase() > 3) {
+         playSound(WitherStormModSoundEvents.WITHER_STORM_THUMP.get(), getSoundVolume() + 3.0F, 1.0F);
+         shake(30.0F, 12.0F);
+      }
+   }
+
+   /** Used when the Storm lands on its back during the play-dead sequence. */
+   public void onFallOnBack() {
+      playSound(WitherStormModSoundEvents.WITHER_STORM_THUMP.get(), getSoundVolume() + 3.0F, 1.0F);
+      shake(30.0F, 12.0F);
+   }
+
+   /** Sends the same camera-shake payload used by the Formidibomb to tracking clients. */
+   public void shake(float duration, float power) {
+      if (!level().isClientSide) {
+         PacketDistributor.sendToPlayersTrackingEntity(this, new ShakeScreenPayload(duration, power));
+      }
    }
 
    @Override

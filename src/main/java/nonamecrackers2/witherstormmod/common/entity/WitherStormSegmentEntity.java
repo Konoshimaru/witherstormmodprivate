@@ -225,6 +225,16 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
 
    /** Original: hovers briefly, then falls, and is removed after 360 ticks. */
    @Override
+   public void onBigFall() {
+      super.onBigFall();
+      if (!level().isClientSide) {
+         for (int i = 0; i < 6; i++) {
+            level().explode(this, getX(), getEyeY() - i, getZ(), 16.0F, false, Level.ExplosionInteraction.MOB);
+         }
+      }
+   }
+
+   @Override
    protected void tickDeath() {
       deathTime++;
       if (level().isClientSide) {
