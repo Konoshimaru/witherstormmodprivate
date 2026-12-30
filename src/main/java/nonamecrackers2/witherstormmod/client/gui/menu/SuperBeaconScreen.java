@@ -3,6 +3,7 @@ package nonamecrackers2.witherstormmod.client.gui.menu;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Holder;
@@ -65,6 +66,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
 
       this.workingAreaButton = this.addRenderableWidget(
          Button.builder(this.getWorkingAreaLabel(), button -> this.sendMenuButton(31))
+            .tooltip(Tooltip.create(Component.translatable("gui.witherstormmod.button.showArea.description")))
             .bounds(this.leftPos + 198, this.topPos + 130, 22, 22).build());
 
       this.closeInfoButton = this.addRenderableWidget(
@@ -79,9 +81,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
    }
 
    private Component getWorkingAreaLabel() {
-      return Component.translatable(this.menu.isShowingWorkingArea()
-         ? "gui.witherstormmod.super_beacon.area_on"
-         : "gui.witherstormmod.super_beacon.area_off");
+      return Component.literal(this.menu.isShowingWorkingArea() ? "●" : "○");
    }
 
    private void applyHighlightedEffect() {

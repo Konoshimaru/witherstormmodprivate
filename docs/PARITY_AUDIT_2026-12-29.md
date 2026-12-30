@@ -150,7 +150,7 @@ Storm resummoning, the resummoned phase config, cluster pull-up, arrival cleanup
 
 Corrected: resummon clusters no longer receive the port-only `setShakeTime(20)` delay; the original does not add this extra delay.
 
-Beacon menu selection and support menu registration exist. The effect list now scrolls and uses the original 20-pixel row spacing and 18-pixel icons, and now restores the separate local row selection followed by Select/Unselect controls. The controls are currently text glyphs rather than the original `BeaconButton` sprite implementation. The shared activation-sound `doPowerUp(ServerPlayer)` callback is invoked for Select/Unselect; the main beacon's additional player-capability lambda is not reproduced because its body is absent from the bundled decompile. Cooldown feedback and visual timing still need in-game verification.
+Beacon menu selection and support menu registration exist. The effect list now scrolls and uses the original 20-pixel row spacing and 18-pixel icons, and now restores the separate local row selection followed by Select/Unselect controls. The controls are currently simple glyphs with the original area-toggle tooltip rather than the original `BeaconButton` sprite implementation. The shared activation-sound `doPowerUp(ServerPlayer)` callback is invoked for Select/Unselect; the main beacon's additional player-capability lambda is not reproduced because its body is absent from the bundled decompile. Cooldown feedback and visual timing still need in-game verification.
 
 ### Amulet
 
