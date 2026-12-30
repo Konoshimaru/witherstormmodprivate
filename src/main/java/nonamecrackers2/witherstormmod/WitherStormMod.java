@@ -19,6 +19,9 @@ import nonamecrackers2.witherstormmod.common.entity.SickenedSpider;
 import nonamecrackers2.witherstormmod.common.entity.SickenedSkeleton;
 import nonamecrackers2.witherstormmod.common.entity.SickenedZombie;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import nonamecrackers2.witherstormmod.api.common.ai.witherstorm.RegisterWorldInteractionsEvent;
+import nonamecrackers2.witherstormmod.api.common.ai.witherstorm.WitherStormWorldInteractions;
+import nonamecrackers2.witherstormmod.common.event.WitherStormModClusterInteractionEvents;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import nonamecrackers2.witherstormmod.common.init.*;
@@ -33,8 +36,12 @@ public class WitherStormMod {
          event.addListener(BeaconItemCraftingReloadListener.INSTANCE));
       modContainer.registerConfig(ModConfig.Type.SERVER, WitherStormModConfig.SPEC);
       modContainer.registerConfig(ModConfig.Type.CLIENT, nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig.SPEC);
-      modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
-         ((FlowerPotBlock) Blocks.FLOWER_POT).addPlant(WitherStormModBlocks.TAINTED_MUSHROOM.getId(), WitherStormModBlocks.POTTED_TAINTED_MUSHROOM)));
+      modBus.addListener((RegisterWorldInteractionsEvent event) ->
+         WitherStormModClusterInteractionEvents.registerClusterInteractions(event));
+      modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+         ((FlowerPotBlock) Blocks.FLOWER_POT).addPlant(WitherStormModBlocks.TAINTED_MUSHROOM.getId(), WitherStormModBlocks.POTTED_TAINTED_MUSHROOM);
+         WitherStormWorldInteractions.initialize();
+      }));
       WitherStormModAttachments.ATTACHMENTS.register(modBus);
       WitherStormModEffects.EFFECTS.register(modBus);
       WitherStormModParticleTypes.PARTICLE_TYPES.register(modBus);

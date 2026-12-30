@@ -2425,41 +2425,42 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       target.hurtMarked = true;
    }
 
-   private void doEntityPulling(Entity entity, Vec3 absorptionPoint, AABB absorptionBox) {
-      Vec3 delta = absorptionPoint.subtract(entity.position());
-      double distance = delta.length();
-      if (distance >= 320.0D || !isEntityTicking(entity.blockPosition())) {
-         entity.setPos(absorptionPoint.x, absorptionPoint.y, absorptionPoint.z);
-      }
+   private <T extends Entity> WitherStormPullBehavior<T> getPullBehavior(EntityType<?> type) {
+      WitherStormWorldInteractions interactions = WitherStormWorldInteractions.getInstance();
+      return interactions.hasPullBehavior(type) ? interactions.getPullBehavior(type) : null;
+   }
 
-      double speed = 0.5D;
-      if (entity instanceof ItemEntity || entity instanceof Slime) {
-         double modifier = WitherStormModConfig.BLOCK_CLUSTER_PULL_SPEED_MODIFIER.get();
-         speed = 0.375D * modifier * Mth.clamp(distance / modifier, 0.1D, 1.0D);
-      }
-
-      Vec3 direction = distance > 1.0E-7D ? delta.scale(1.0D / distance) : Vec3.ZERO;
-      Vec3 velocity = direction.scale(speed);
-      boolean shouldSpiral = distance > getUnmodifiedWidth() * 1.5D
-         && (entity instanceof Slime || entity instanceof ItemEntity && distance > 4.0D);
-      if (shouldSpiral && distance > 1.0E-7D) {
-         Vec3 rotation = direction.cross(new Vec3(0.0D, -1.0D, 0.0D)).normalize().scale(0.25D);
-         velocity = direction.scale(speed).add(rotation);
-         if (velocity.length() > 5.0D) {
-            velocity = velocity.normalize().scale(5.0D);
-         }
-      }
-
-      entity.setDeltaMovement(velocity);
-      entity.hurtMarked = true;
-
-      // The reference sends an explicit motion packet for ItemPullBehavior so remote
-      // clients see its custom spiral velocity immediately. Slimes use normal tracking.
-      if (entity instanceof ItemEntity && level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+   private void sendEntityMotionToClients(Entity entity) {
+      if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
          ClientboundSetEntityMotionPacket packet = new ClientboundSetEntityMotionPacket(entity);
          for (ServerPlayer player : serverLevel.players()) {
             player.connection.send(packet);
          }
+      }
+   }
+
+   private void doEntityPulling(Entity entity, Vec3 absorptionPoint, AABB absorptionBox) {
+      WitherStormPullBehavior<Entity> behavior = getPullBehavior(entity.getType());
+      if (behavior != null && !behavior.canPullIn(entity, this)) return;
+
+      Vec3 delta = absorptionPoint.subtract(entity.position());
+      double distance = delta.length();
+      double speed = behavior != null ? behavior.getSpeed(entity, this, absorptionPoint) : 0.5D;
+      Vec3 defaultVelocity = distance > 1.0E-7D ? delta.scale(speed / distance) : Vec3.ZERO;
+      if (distance >= 320.0D || !isEntityTicking(entity.blockPosition())) {
+         entity.setPos(absorptionPoint.x, absorptionPoint.y, absorptionPoint.z);
+      }
+
+      Vec3 velocity = behavior != null
+         ? behavior.pullEntity(entity, this, absorptionPoint, defaultVelocity, speed)
+         : defaultVelocity;
+      entity.setDeltaMovement(velocity);
+      entity.hurtMarked = true;
+
+      // Item entities always receive an explicit velocity update in the reference;
+      // registered behaviors can request the same for other entity types.
+      if (entity instanceof ItemEntity || behavior != null && behavior.doClientsideVelocityUpdates(entity, this)) {
+         sendEntityMotionToClients(entity);
       }
 
       if (absorptionBox.contains(entity.position())) consumeTrackedEntity(entity);
@@ -2546,19 +2547,26 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             continue;
          }
          if (entity instanceof BlockClusterEntity cluster) {
-            if (cluster.isShaking()) continue;
+            WitherStormPullBehavior<BlockClusterEntity> behavior = getPullBehavior(cluster.getType());
+            if (behavior != null && !behavior.canPullIn(cluster, this)) continue;
             cluster.setNoGravity(true);
             cluster.setPhysics(false);
 
             Vec3 delta = center.subtract(cluster.position());
             double distance = delta.length();
-            double speed = cluster.getStormPullSpeed(this, distance);
+            double speed = behavior != null ? behavior.getSpeed(cluster, this, center) : 0.5D;
             Vec3 defaultVelocity = distance > 1.0E-7D ? delta.scale(speed / distance) : Vec3.ZERO;
             if (distance >= 320.0D || !isEntityTicking(cluster.blockPosition())) {
                cluster.setPos(center.x, center.y, center.z);
             }
-            cluster.setDeltaMovement(cluster.applyStormPullBehavior(this, center, defaultVelocity));
+            Vec3 velocity = behavior != null
+               ? behavior.pullEntity(cluster, this, center, defaultVelocity, speed)
+               : defaultVelocity;
+            cluster.setDeltaMovement(velocity);
             cluster.hurtMarked = true;
+            if (behavior != null && behavior.doClientsideVelocityUpdates(cluster, this)) {
+               sendEntityMotionToClients(cluster);
+            }
 
             if (absorptionBox.contains(cluster.position())) {
                trackedEntities.stopTrackingEntity(cluster);
