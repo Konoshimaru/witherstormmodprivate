@@ -31,7 +31,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
    private static final int EFFECT_LIST_X = 116;
    private static final int EFFECT_LIST_Y = 33;
    private static final int EFFECT_ROW_HEIGHT = 20;
-   private static final int EFFECT_LIST_WIDTH = 104;
+   private static final int EFFECT_LIST_WIDTH = 105;
    private static final int EFFECT_LIST_HEIGHT = 88;
    private int effectScrollOffset;
 
@@ -74,7 +74,8 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
             this.menu.isShowingWorkingArea() ? 22 * 6 : 22 * 7));
 
       this.closeInfoButton = this.addRenderableWidget(
-         Button.builder(Component.literal("X"), button -> this.showingInfo = false)
+         Button.builder(Component.literal("X").withStyle(net.minecraft.ChatFormatting.RED),
+            button -> this.showingInfo = false)
             .bounds(this.leftPos - 20, this.topPos - 30, 20, 20).build());
    }
 
@@ -102,24 +103,26 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
             && this.highlightedEffectIndex != this.menu.getSelectedEffectIndex()
             && this.menu.getEffectSetCooldown() <= 0;
          this.selectEffectButton.active = canSelect;
-         this.selectEffectButton.visible = !this.showingInfo;
+         this.selectEffectButton.visible = true;
          this.selectEffectButton.setTooltip(this.menu.getEffectSetCooldown() > 0
             ? Tooltip.create(Component.translatable("gui.witherstormmod.button.select.cooldown.description"))
             : null);
       }
       if (this.clearEffectButton != null) {
          this.clearEffectButton.active = !this.showingInfo && this.menu.getSelectedEffectIndex() >= 0;
-         this.clearEffectButton.visible = !this.showingInfo;
+         this.clearEffectButton.visible = true;
       }
       if (this.infoButton != null) {
-         this.infoButton.visible = !this.showingInfo;
+         this.infoButton.active = !this.showingInfo;
+         this.infoButton.visible = true;
       }
       if (this.closeInfoButton != null) {
          this.closeInfoButton.visible = this.showingInfo;
       }
       if (this.workingAreaButton != null) {
+         this.workingAreaButton.active = !this.showingInfo;
          this.workingAreaButton.setOverlayTexY(this.menu.isShowingWorkingArea() ? 22 * 6 : 22 * 7);
-         this.workingAreaButton.visible = !this.showingInfo;
+         this.workingAreaButton.visible = true;
       }
 
       this.renderBackground(graphics, mouseX, mouseY, partialTick);
@@ -147,32 +150,19 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       graphics.drawCenteredString(this.font,
          Component.translatable("container.witherstormmod.withered_beacon.available_effects"), 167, 18, 0xFFFFFF);
 
-      Component status = Component.translatable(this.menu.isActive()
-         ? "gui.witherstormmod.super_beacon.status_active"
-         : "gui.witherstormmod.super_beacon.status_inactive");
-      graphics.drawCenteredString(this.font, status, 62, 31, 0xE0E0E0);
-
       Holder<MobEffect> selected = this.getAppliedEffect();
       if (selected != null && this.minecraft != null) {
          TextureAtlasSprite sprite = this.minecraft.getMobEffectTextures().get(selected);
-         graphics.blit(35, 42, 0, 54, 54, sprite);
-         graphics.drawCenteredString(this.font, this.menu.getSelectedEffectName(), 62, 99, 0xFFFFFF);
-      } else {
-         graphics.drawCenteredString(this.font,
-            Component.translatable("gui.witherstormmod.super_beacon.effect_none"), 62, 67, 0xA0A0A0);
+         // The reference scales the 18x18 effect sprite to 54x54 and centres it at (62, 59).
+         graphics.blit(35, 32, 0, 54, 54, sprite);
+         graphics.drawCenteredString(this.font, this.menu.getSelectedEffectName(), 62, 86, 0xFFFFFF);
       }
 
       Component level = this.menu.getBeaconLevel() > 0
          ? Component.translatable("enchantment.level." + this.menu.getBeaconLevel())
          : Component.empty();
-      graphics.drawCenteredString(this.font,
-         Component.translatable("container.witherstormmod.withered_beacon.level", level), 62, 113, 0xFFFFFF);
-
-      if (this.menu.isSupportBeacon()) {
-         graphics.drawCenteredString(this.font,
-            Component.translatable("gui.witherstormmod.super_beacon.support_color", this.menu.getSupportColorName()),
-            62, 123, 0xD0D0D0);
-      }
+      graphics.drawString(this.font,
+         Component.translatable("container.witherstormmod.withered_beacon.level", level), 20, 106, 0xFFFFFF, false);
 
       List<Holder<MobEffect>> effects = this.menu.getValidEffects();
       this.effectScrollOffset = Math.max(0, Math.min(this.effectScrollOffset, Math.max(0, effects.size() - 5)));
@@ -241,19 +231,14 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
    }
 
    private void renderInfoOverlay(GuiGraphics graphics) {
-      int overlayWidth = 280;
-      int x = this.leftPos + (this.imageWidth - overlayWidth) / 2;
-      int y = this.topPos + 8;
-      graphics.fill(x, y, x + overlayWidth, y + this.imageHeight - 16, 0xF0101010);
+      int textX = this.leftPos - 20;
+      int textWidth = this.imageWidth + 40;
       List<FormattedCharSequence> lines = this.font.split(
-         Component.translatable("withered_beacon.info"), overlayWidth - 18);
-      int textY = y + Math.max(8, (this.imageHeight - 16 - lines.size() * 9) / 2);
+         Component.translatable("withered_beacon.info"), textWidth);
+      int textY = this.topPos + this.imageHeight / 2 - lines.size() * 9 / 2;
       for (int i = 0; i < lines.size(); i++) {
-         graphics.drawString(this.font, lines.get(i), x + 9, textY + i * 9, 0xFFFFFF, false);
+         graphics.drawString(this.font, lines.get(i), textX, textY + i * 9, 0xFFFFFF, false);
       }
-      graphics.drawCenteredString(this.font,
-         Component.translatable("gui.witherstormmod.super_beacon.info_close"),
-         x + overlayWidth - 28, y + 4, 0xFFFF8080);
    }
 
    @Override
