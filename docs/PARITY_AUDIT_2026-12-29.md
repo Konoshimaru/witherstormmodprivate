@@ -1,4 +1,4 @@
-# Wither Storm port parity audit — 2026-12-29
+# Wither Storm port parity audit — 2026-12-30
 
 ## Audit baseline and confidence
 
@@ -17,7 +17,7 @@ This document supersedes conflicting older parity summaries in `docs/STATUS.md`.
 The port is not yet 1:1. The most significant remaining differences are:
 
 1. The Symbiont Pulse spell's source implementation has now been brought substantially closer to the reference: it uses the original 1,024-position scan, per-block physics-enabled clusters, exclusion rules and player-motion payload. In-game verification is still outstanding.
-2. The severed heads used in the Bowels encounter still have important original functions stubbed, including tractor-beam behavior and some animation interfaces.
+2. The severed-head encounter AI is still incomplete: distraction state/goals, original target selectors and client-side tractor-beam particle emission are not reproduced. The head-position, beam-active, broken-jaw and tentacle-animation interface methods that previously looked suspicious do match the reference.
 3. The Storm's custom movement and ranged-attack scheduling remain approximations of the original AI.
 4. The Formidibomb crater/damage implementation is custom code rather than the original Minecraft explosion pipeline and does not reproduce all of its event, resistance and protection behavior.
 5. The cluster source and renderer systems still differ in selection, exact phase-specific sizing and filters. Generic block-entity capture, persistence, synchronization and animated rendering have now been implemented in the port source. The renderer also uses a virtual block view for carried-state neighbour lookups and tint, obtains animated-block lighting from that view, and caches ordinary block render-layer groups against the current cluster block payload. The virtual-view and lighting changes passed CI, and the render-layer cache and chunk-layer enumeration changes also passed CI (runs `52643295906` and `52643321478`). In-game behavior remains to be verified.
@@ -57,25 +57,21 @@ The remaining differences include:
 
 ### Severed heads
 
-The current `WitherStormHeadEntity` exists and can awaken, target, bite, be damaged and become silenced. However, several interface methods remain stubs:
+The current `WitherStormHeadEntity` can awaken, target, bite, be damaged and become silenced, but it does not reproduce the original head AI and distraction flow:
 
-- `tractorBeamActive()` returns false.
-- `getBrokenJawAnimation()` returns zero.
-- `getTentacleAnimation()` returns zero.
-- `getHeadPos()` returns the entity bounding-box center rather than reproducing the original individual head geometry.
+- The original registers `LookAtDistractionGoal`, `LookAtTargetGoal`, `NearestDistractionGoal` and its filtered attack goal. The port instead uses a generic player-look goal and a simplified nearest-attackable-target selector.
+- The original stores and times out a per-head `distractedPos`; the port has no equivalent distraction state.
+- The original emits five randomized tractor-beam particles per client tick while the configurable particle option is enabled and the beam is active. The port has no corresponding severed-head client particle path.
 
-The original heads have additional beam, distraction and animation behavior. Their current implementation is therefore a partial encounter component, not a 1:1 head port.
+**Correction to earlier audit wording:** `getHeadPos()` returning the bounding-box center is identical to the reference. The original also returns zero from `getBrokenJawAnimation()` and `getTentacleAnimation()`, and its beam-active method is the base injured-head gate combined with not playing dead. The current implementations of those methods are not missing functionality and should not be listed as parity gaps.
 
 ### Tentacles
 
-The current tentacles do start dormant and have multipart hitboxes, swing/strangle goals and animation state. The original Command Block `TentacleManager` additionally:
+The current `BowelsBossFight.maintainTentacles()` now handles each of the six saved slots independently: it retains a live tentacle at that slot and recreates only a missing/dead one. It also reapplies the configured offset, random animation offset and initial `canStrangle(false)` state. The earlier audit statement that it returned whenever any UUID existed, and that it omitted those three setup details, is stale.
 
-- applies a knockback-resistance attribute modifier of +5;
-- chooses a randomized animation offset at creation;
-- explicitly sets `canStrangle(false)` during initial setup;
-- supports re-adding existing tentacles and resolving saved UUIDs individually.
+One confirmed initialization difference remained: the original manager calls `setInvulnerable(true)` on newly created tentacles, while the port did not. The port now applies that flag. The +5 modifier is on `Attributes.ATTACK_KNOCKBACK` in the reference (not knockback resistance), and the port already applies it to the matching attribute.
 
-The current `BowelsBossFight.maintainTentacles()` returns whenever its UUID list is non-empty. If only some tentacles are missing, it does not fill the missing positions. Its creation path also does not apply the original knockback modifier or randomized animation offset, and it leaves the initial `canStrangle` flag at its class default.
+The original manager exposes separate create/add/re-add/find/kill operations and keeps saved UUIDs in manager slots. The port uses its own per-slot UUID lookup/recreation path rather than those same manager methods. Chunk unload/reload, partial entity loss and multiplayer recovery still require in-game validation.
 
 The staged Bowels fight is now present, including waves, vulnerability windows, protection, head activation and a separate death sequence. It still needs exact stage timing/effect comparison and full entry, exit, restart and multiplayer testing against the original instance manager and teleporter.
 
@@ -173,7 +169,7 @@ The Storm's override target is the carrier/player, not the entity bound to the s
 ## 9. Recommended implementation order
 
 1. Verify the restored Pulse implementation in-game, especially high block counts and player motion synchronization.
-2. Complete severed-head behavior and compare the Bowels fight stages, tentacles and manager recovery.
+2. Restore the severed-head distraction/target goals and client tractor-beam particles, then verify Bowels stage timing and per-slot tentacle recovery in-game.
 3. Correct the segment FALLING movement cutoff and free-fall timer initialization, then test segment unload/reload and parent recovery.
 4. Restore the Storm's delayed hole timer, Command Block-health distraction veto, missing target event and original per-head attack cadence; continue flight-controller parity.
 5. Correct the Wither Skulls offsets and Fireball orbit physics/synchronization; restore spell-loop suppliers and intense-theme behavior.

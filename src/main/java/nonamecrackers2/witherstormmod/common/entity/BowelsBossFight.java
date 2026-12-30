@@ -483,6 +483,8 @@ class BowelsBossFight {
 
          applyTentacleOffset(tentacle, i);
          tentacle.setDormant(true);
+         // The original manager protects arena tentacles from ordinary damage.
+         tentacle.setInvulnerable(true);
          tentacle.setCanStrangle(false);
          tentacle.setAnimationOffset(block.getRandom().nextInt(35) * 10000);
 
