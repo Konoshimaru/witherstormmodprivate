@@ -1870,8 +1870,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private void updateTractorBeamCutoffDistance(int head) {
       Vec3 headPos = getHeadPos(head);
       Vec3 end = headPos.add(getHeadViewVector(head).scale(250.0D));
-      HitResult hit = level().clip(new ClipContext(
-         headPos, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
+      HitResult hit = level().clip(new net.minecraft.world.level.ClipContext(
+         headPos, end, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, null
       ));
       headTractorBeamCutoffDistance[head] = hit.getType() == HitResult.Type.BLOCK
          ? headPos.distanceTo(hit.getLocation()) : -1.0D;
@@ -2317,11 +2317,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
          for (java.util.UUID segmentId : segmentIds) {
             if (segmentId != null && serverLevel.getEntity(segmentId) instanceof WitherStormSegmentEntity segment
-                  && segment != this && segment.trackedEntities.contains(entity)) return false;
+                  && segment != this && ((WitherStormEntity)segment).trackedEntities.contains(entity)) return false;
          }
       }
       if (this instanceof WitherStormSegmentEntity segment && segment.getParent() != null
-            && segment.getParent().trackedEntities.contains(entity)) return false;
+            && ((WitherStormEntity)segment.getParent()).trackedEntities.contains(entity)) return false;
       return true;
    }
 
@@ -2347,7 +2347,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          && !(living instanceof WitheredSymbiontEntity)
          && !(living instanceof WitherStormHeadEntity)
          && !(living instanceof TentacleEntity)
-         && !(living instanceof net.minecraft.world.entity.AmbientCreature)
+         && !(living instanceof net.minecraft.world.entity.ambient.AmbientCreature)
          && !(living instanceof net.minecraft.world.entity.decoration.ArmorStand)
          && !living.getType().is(WitherStormModEntityTags.WITHER_STORM_TARGETING_BLACKLIST);
    }
@@ -2505,7 +2505,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             }
 
             if (isEntityTicking(cluster.blockPosition())
-                  && cluster.getShakeTime() <= 0
+                  && !cluster.isShaking()
                   && cluster.shouldCrumble()
                   && tickCount % 20 == 0
                   && random.nextInt(3) == 0) {
