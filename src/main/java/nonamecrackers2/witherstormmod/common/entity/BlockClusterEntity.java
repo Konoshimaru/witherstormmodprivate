@@ -642,6 +642,15 @@ public class BlockClusterEntity extends Entity {
 
    /** Removes this cluster because the Storm has successfully absorbed its contents. */
    public void consumeByStorm() {
+      discardPayloadFromStorm();
+   }
+
+   /** Destroys a Storm-owned cluster during the owner's removal without restoring its blocks. */
+   public void destroyFromStormRemoval() {
+      discardPayloadFromStorm();
+   }
+
+   private void discardPayloadFromStorm() {
       if (level().isClientSide) return;
       setBlocks(new HashMap<>());
       this.blockEntityData.clear();
