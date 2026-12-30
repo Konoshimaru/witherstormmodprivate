@@ -12,6 +12,12 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue PRESERVE_DROPS_FOR_ALL_MOBS;
    public static final ModConfigSpec.BooleanValue WITHER_STORM_INVULNERABILITY;
    public static final ModConfigSpec.BooleanValue HEAL_FROM_CHOMP;
+   public static final ModConfigSpec.DoubleValue BLOCK_CLUSTER_PULL_SPEED_MODIFIER;
+   public static final ModConfigSpec.IntValue CLUSTER_PICKUP_INTERVAL;
+   public static final ModConfigSpec.IntValue DEVOURER_CLUSTER_PICKUP_INTERVAL;
+   public static final ModConfigSpec.IntValue CLUSTER_SIZE_MODIFIER;
+   public static final ModConfigSpec.BooleanValue CONSTANT_BLACKHOLE;
+   public static final ModConfigSpec.BooleanValue CAN_CLUSTERS_SPIRAL_COUNTER_CLOCKWISE;
    public static final ModConfigSpec.IntValue REQUIRED_CONTACTS;
    public static final ModConfigSpec.IntValue REQUIRED_PROXIMITY_SECONDS;
    public static final ModConfigSpec.IntValue APPLICATION_DELAY;
@@ -144,6 +150,24 @@ public final class WitherStormModConfig {
       HEAL_FROM_CHOMP = BUILDER
          .comment("Whether the Wither Storm heals for half of a consumed mob maximum health when it successfully eats that mob.")
          .define("healFromChomp", false);
+      BLOCK_CLUSTER_PULL_SPEED_MODIFIER = BUILDER
+         .comment("Multiplier applied to the original block-cluster pull speed.")
+         .defineInRange("blockClusterPullSpeedModifier", 1.0, 0.1, 10.0);
+      CLUSTER_PICKUP_INTERVAL = BUILDER
+         .comment("Default cluster pickup interval for phases 4 and 5, in ticks.")
+         .defineInRange("clusterPickupInterval", 40, 10, 80);
+      DEVOURER_CLUSTER_PICKUP_INTERVAL = BUILDER
+         .comment("Default cluster pickup interval for phases 6 and 7, in ticks.")
+         .defineInRange("devourerClusterPickupInterval", 40, 10, 80);
+      CLUSTER_SIZE_MODIFIER = BUILDER
+         .comment("Additional radius applied to default block clusters.")
+         .defineInRange("clusterSizeModifier", 0, 0, 16);
+      CONSTANT_BLACKHOLE = BUILDER
+         .comment("Removes the normal Hunchback, Nature and Small source pickup delays.")
+         .define("constantBlackhole", false);
+      CAN_CLUSTERS_SPIRAL_COUNTER_CLOCKWISE = BUILDER
+         .comment("Allows clusters tagged for reverse rotation to spiral counter-clockwise.")
+         .define("canClustersSpiralCounterClockwise", false);
       BUILDER.pop();
 
       BUILDER.push("auto_spawn");

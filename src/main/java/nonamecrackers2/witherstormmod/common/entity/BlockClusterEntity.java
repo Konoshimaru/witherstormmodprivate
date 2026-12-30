@@ -3,10 +3,12 @@ package nonamecrackers2.witherstormmod.common.entity;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -31,6 +33,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.phys.Vec3;
 import nonamecrackers2.witherstormmod.common.blockentity.WitheredPhlegmBlockEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModBlockEntityTypes;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
@@ -85,6 +88,7 @@ public class BlockClusterEntity extends Entity {
    private static final net.minecraft.network.syncher.EntityDataAccessor<Float> ROTATION_Y =
       net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
    private boolean countsAsConsumption = true;
+   private boolean shouldCrumble;
    /** Original BlockClusterEntity.time counter; Beacon resummon clusters start at 200. */
    private int clusterAge;
    private boolean dropItems;
@@ -419,6 +423,106 @@ public class BlockClusterEntity extends Entity {
       return this.countsAsConsumption;
    }
 
+   public void setShouldCrumble(boolean shouldCrumble) {
+      this.shouldCrumble = shouldCrumble;
+   }
+
+   public boolean shouldCrumble() {
+      return this.shouldCrumble;
+   }
+
+   public double getStormPullSpeed(WitherStormEntity storm, double distance) {
+      double speed;
+      if (storm.getPhase() <= 3) speed = 0.125D;
+      else speed = distance >= 240.0D ? 0.375D : 0.0625D;
+      speed += getTime() * 0.005D;
+      double modifier = WitherStormModConfig.BLOCK_CLUSTER_PULL_SPEED_MODIFIER.get();
+      speed *= modifier;
+      return speed * Mth.clamp(distance / modifier, 0.1D, 1.0D);
+   }
+
+   public Vec3 applyStormPullBehavior(WitherStormEntity storm, Vec3 absorptionPoint, Vec3 defaultVelocity) {
+      setFadePos(storm.blockPosition());
+      if (storm.getPhase() > 3) {
+         setFadeStrength(75.0F);
+         setFadeDistanceOffset(20);
+      }
+      Vec3 delta = absorptionPoint.subtract(position());
+      double distance = delta.length();
+      if (distance <= storm.getUnmodifiedWidth() * 1.5D || distance < 1.0E-7D) return defaultVelocity;
+
+      double rotationBase = 2.0E-4D + getTime() * 15.0D * 4.0D;
+      double clusterSize = Math.pow(Math.max(1, getBlockCount()), -0.25D);
+      double rotationSpeed = storm.getPhase() <= 3
+         ? Math.min(rotationBase * 10000.0D + getTime() * 15.0D * clusterSize, clusterSize)
+         : Math.min(rotationBase + getTime() * 15.0D * clusterSize, clusterSize);
+      if (rotationSpeed > 5.0D && storm.getPhase() >= 4) rotationSpeed = 5.0D;
+      else if (rotationSpeed > 2.0D && storm.getPhase() <= 3) rotationSpeed = 2.0D;
+      if (storm.getPhase() <= 3) rotationSpeed = 0.2D;
+
+      boolean counterClockwise = WitherStormModConfig.CAN_CLUSTERS_SPIRAL_COUNTER_CLOCKWISE.get()
+         && getTags().contains("RotateClockwise");
+      Vec3 axis = new Vec3(0.0D, counterClockwise ? 1.0D : -1.0D, 0.0D);
+      Vec3 rotation = delta.normalize().cross(axis);
+      if (rotation.lengthSqr() > 1.0E-8D) {
+         return defaultVelocity.add(rotation.normalize().scale(rotationSpeed));
+      }
+      return defaultVelocity;
+   }
+
+   /** Split the negative half-space into a second cluster without losing block-entity data. */
+   public BlockClusterEntity splitAt(Direction.Axis axis) {
+      Map<BlockPos, BlockState> remaining = new HashMap<>(this.blocks);
+      Map<BlockPos, BlockState> separated = new HashMap<>();
+      for (Map.Entry<BlockPos, BlockState> entry : this.blocks.entrySet()) {
+         BlockPos relative = entry.getKey();
+         int coordinate = switch (axis) {
+            case X -> relative.getX();
+            case Y -> relative.getY();
+            case Z -> relative.getZ();
+         };
+         if (coordinate < 0) separated.put(relative, entry.getValue());
+      }
+      if (separated.isEmpty() || separated.size() == remaining.size()) return null;
+
+      separated.keySet().forEach(remaining::remove);
+      Map<BlockPos, CompoundTag> remainingTiles = new HashMap<>();
+      Map<BlockPos, CompoundTag> separatedTiles = new HashMap<>();
+      for (Map.Entry<BlockPos, CompoundTag> entry : this.blockEntityData.entrySet()) {
+         if (separated.containsKey(entry.getKey())) separatedTiles.put(entry.getKey(), entry.getValue().copy());
+         else if (remaining.containsKey(entry.getKey())) remainingTiles.put(entry.getKey(), entry.getValue().copy());
+      }
+
+      BlockClusterEntity child = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level());
+      if (child == null) return null;
+      if (getBlockCount() < 10) setShouldCrumble(false);
+
+      setBlocks(remaining);
+      this.blockEntityData = remainingTiles;
+      syncBlockEntityData();
+
+      child.setClusterSize(entityData.get(X_SIZE), entityData.get(Y_SIZE), entityData.get(Z_SIZE));
+      child.setStartPos(getStartPos());
+      child.setBlocks(separated);
+      child.blockEntityData = separatedTiles;
+      child.syncBlockEntityData();
+      child.setPos(position());
+      child.setNoGravity(isNoGravity());
+      child.setPhysics(physicsEnabled());
+      child.setRotationDelta(entityData.get(ROTATION_X), entityData.get(ROTATION_Y));
+      child.setDeltaMovement(getDeltaMovement().scale(0.8D));
+      child.setShouldCrumble(shouldCrumble());
+      child.setFadePos(getFadePos());
+      child.setFadeDistanceOffset(getFadeDistanceOffset());
+      child.setFadeStrength(getFadeStrength());
+      child.setStormOwner(stormOwner);
+      child.hasOrigin = hasOrigin;
+      child.origin = origin;
+      child.setCountsAsConsumption(countsAsConsumption);
+      child.setDropItems(dropItems);
+      return child;
+   }
+
    public void setDropItems(boolean dropItems) {
       this.dropItems = dropItems;
    }
@@ -459,10 +563,15 @@ public class BlockClusterEntity extends Entity {
 
    /** Takes every breakable block within the radius out of the world and stores it in the cluster. */
    public void populateWithRadius(BlockPos center, float radius) {
-      populateWithRadius(center, radius, radius <= 1.0F);
+      populateWithRadius(center, radius, false, state -> true);
    }
 
    public void populateWithRadius(BlockPos center, float radius, boolean smallBlacklist) {
+      populateWithRadius(center, radius, smallBlacklist, state -> true);
+   }
+
+   /** Applies the source's original per-block predicate while extracting the cluster. */
+   public void populateWithRadius(BlockPos center, float radius, boolean smallBlacklist, Predicate<BlockState> blockFilter) {
       origin = center.immutable();
       hasOrigin = true;
       setStartPos(origin);
@@ -486,7 +595,8 @@ public class BlockClusterEntity extends Entity {
                if (state.isAir() || state.is(WITHER_STORM_BLOCK_BLACKLIST)
                      || (smallBlacklist && state.is(WITHER_STORM_SMALL_CLUSTER_BLACKLIST))
                      || state.getBlock() instanceof LiquidBlock
-                     || state.getDestroySpeed(level(), pos) < 0.0F) continue;
+                     || state.getDestroySpeed(level(), pos) < 0.0F
+                     || !blockFilter.test(state)) continue;
                taken.put(new BlockPos(x, y, z), state);
             }
          }
@@ -719,9 +829,8 @@ public class BlockClusterEntity extends Entity {
       // Match the reference order: shake and gravity, move, advance the entity's
       // base tick, then rotate/fade and handle server-side landing.
       tickShake();
-      // PHYSICS controls collision only; gravity applies independently unless the
-      // cluster is in water or a bubble column.
-      if (!isInWaterOrBubble()) {
+      // Gravity is independent of PHYSICS and follows Entity.noGravity in the reference.
+      if (!isNoGravity()) {
          setDeltaMovement(getDeltaMovement().add(0.0D, -0.04D, 0.0D));
       }
 
@@ -923,6 +1032,7 @@ public class BlockClusterEntity extends Entity {
       this.dropItems = tag.contains("DropItems")
          ? tag.getBoolean("DropItems") : WitherStormModConfig.BLOCK_CLUSTERS_DROP_ITEMS.get();
       setShakeTime(tag.getInt("ShakeTime"));
+      setShouldCrumble(tag.getBoolean("ShouldCrumble"));
       setRotationDelta(tag.getFloat("RotationX"), tag.getFloat("RotationY"));
       this.countsAsConsumption = !tag.contains("CountsAsConsumption") || tag.getBoolean("CountsAsConsumption");
       this.blockEntityData = new HashMap<>();
@@ -967,6 +1077,7 @@ public class BlockClusterEntity extends Entity {
       tag.putBoolean("ForceRender", forceRender());
       tag.putInt("Time", this.clusterAge);
       tag.putInt("ShakeTime", this.shakeTime);
+      tag.putBoolean("ShouldCrumble", this.shouldCrumble);
       tag.putFloat("FadeStrength", getFadeStrength());
       tag.putInt("FadeDistanceOffset", getFadeDistanceOffset());
       tag.putInt("GroundSink", getSink());
