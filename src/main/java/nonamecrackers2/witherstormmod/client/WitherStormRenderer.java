@@ -1,6 +1,7 @@
 package nonamecrackers2.witherstormmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.awt.Color;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import org.joml.Matrix4f;
@@ -14,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.item.DyeColor;
+import nonamecrackers2.witherstormmod.client.BowelsFogColorManager;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormCommandBlockModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchbackModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchback1_1Model;
@@ -163,17 +165,11 @@ public class WitherStormRenderer extends WitherBossRenderer {
       float daylight = Mth.sin(timeOfDay) * 2.0F + 0.5F;
       float nightLerp = 1.0F - Mth.clamp(daylight + 0.5F, 0.0F, 1.0F);
       float distantFogAlpha = distanceFade * (1.0F - nightLerp);
-      // ColorSet.DEFAULT is the reference default for every phase. Resource-pack
-      // per-phase overrides are handled in a later parity pass.
-      float beamR = 128.0F / 255.0F;
-      float beamG = 77.0F / 255.0F;
-      float beamB = 204.0F / 255.0F;
-      float nightR = beamR;
-      float nightG = beamG;
-      float nightB = beamB;
-      beamR = Mth.lerp(nightLerp, beamR, nightR);
-      beamG = Mth.lerp(nightLerp, beamG, nightG);
-      beamB = Mth.lerp(nightLerp, beamB, nightB);
+      Color dayBeamColor = BowelsFogColorManager.getTractorBeamColor();
+      Color nightBeamColor = BowelsFogColorManager.getTractorBeamNightColor();
+      float beamR = Mth.lerp(nightLerp, dayBeamColor.getRed(), nightBeamColor.getRed()) / 255.0F;
+      float beamG = Mth.lerp(nightLerp, dayBeamColor.getGreen(), nightBeamColor.getGreen()) / 255.0F;
+      float beamB = Mth.lerp(nightLerp, dayBeamColor.getBlue(), nightBeamColor.getBlue()) / 255.0F;
       boolean rainbow = entity.hasCustomName() && entity.getCustomName().getString().equals("jeb_");
       if (!rainbow && entity instanceof WitherStormSegmentEntity segment) {
          WitherStormEntity parent = segment.getParent();
