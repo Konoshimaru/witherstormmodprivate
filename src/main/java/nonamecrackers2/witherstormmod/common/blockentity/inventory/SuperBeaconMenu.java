@@ -1,6 +1,7 @@
 package nonamecrackers2.witherstormmod.common.blockentity.inventory;
 
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -31,26 +32,37 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
 
    private final AbstractSuperBeaconBlockEntity beacon;
    private final ContainerData data;
+   private final Consumer<ServerPlayer> powerUp;
 
    public SuperBeaconMenu(int id, Inventory inventory) {
-      this(id, inventory, null, new SimpleContainerData(DATA_COUNT), WitherStormModMenuTypes.SUPER_BEACON.get());
+      this(id, inventory, null, null, new SimpleContainerData(DATA_COUNT),
+         WitherStormModMenuTypes.SUPER_BEACON.get());
    }
 
    public SuperBeaconMenu(int id, Inventory inventory, AbstractSuperBeaconBlockEntity beacon) {
-      this(id, inventory, beacon, createData(beacon), WitherStormModMenuTypes.SUPER_BEACON.get());
+      this(id, inventory, beacon, beacon == null ? null : beacon::doPowerUp,
+         createData(beacon), WitherStormModMenuTypes.SUPER_BEACON.get());
    }
 
    protected SuperBeaconMenu(int id, Inventory inventory, AbstractSuperBeaconBlockEntity beacon,
          net.minecraft.world.inventory.MenuType<?> menuType) {
-      this(id, inventory, beacon, createData(beacon), menuType);
+      this(id, inventory, beacon, beacon == null ? null : beacon::doPowerUp, createData(beacon), menuType);
    }
 
    private SuperBeaconMenu(int id, Inventory inventory, AbstractSuperBeaconBlockEntity beacon,
-         ContainerData data, net.minecraft.world.inventory.MenuType<?> menuType) {
+         Consumer<ServerPlayer> powerUp, ContainerData data, net.minecraft.world.inventory.MenuType<?> menuType) {
       super(menuType, id);
       this.beacon = beacon;
+      this.powerUp = powerUp;
       this.data = data;
       this.addDataSlots(data);
+   }
+
+   /** The original menu receives the block entity callback and owns its invocation. */
+   public void doPowerUp(ServerPlayer player) {
+      if (this.powerUp != null) {
+         this.powerUp.accept(player);
+      }
    }
 
    private static ContainerData createData(AbstractSuperBeaconBlockEntity beacon) {
@@ -109,7 +121,7 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
       if (buttonId == CLEAR_EFFECT_BUTTON) {
          this.beacon.setEffect(null);
          if (player instanceof ServerPlayer serverPlayer) {
-            this.beacon.doPowerUp(serverPlayer);
+            this.doPowerUp(serverPlayer);
          }
          return true;
       }
@@ -125,7 +137,7 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
          this.beacon.setEffect(effects.get(effectIndex));
          this.beacon.setEffectSetCooldown(200);
          if (player instanceof ServerPlayer serverPlayer) {
-            this.beacon.doPowerUp(serverPlayer);
+            this.doPowerUp(serverPlayer);
          }
          return true;
       }
