@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 
 /** Debris rings and the night shine. Both fade out when the Storm plays dead. */
@@ -32,14 +33,18 @@ public final class StormAuraRenderer {
    public static void render(WitherStormEntity storm, float pt, PoseStack stack, MultiBufferSource buffer, int light) {
       if (storm.isSegmentEntity()) return;
       float fade = storm.getAuraAlpha(pt);
-      if (fade <= 0.0F) return;
-      renderRings(storm, pt, fade, stack, buffer, light);
-      renderShine(storm, pt, fade, stack, buffer);
+      if (FormidibombClientConfig.RENDER_DEBRIS_RINGS.get()
+            && (!FormidibombClientConfig.HIDE_DEBRIS_RINGS_UNTIL_SPLIT.get() || storm.getPhase() >= 6)) {
+         renderRings(storm, pt, stack, buffer, light);
+      }
+      if (FormidibombClientConfig.RENDER_SHINE.get()) {
+         renderShine(storm, pt, fade, stack, buffer);
+      }
    }
 
-   private static void renderRings(WitherStormEntity storm, float pt, float fade, PoseStack stack, MultiBufferSource buffer, int light) {
+   private static void renderRings(WitherStormEntity storm, float pt, PoseStack stack, MultiBufferSource buffer, int light) {
       double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(storm.position());
-      int alpha = (int) (fade * Mth.clamp((float) (400.0 - distance) * 0.005F, 0.2F, 0.5F) * 255.0F);
+      int alpha = Mth.floor(Mth.clamp((float) (400.0 - distance) * 0.005F, 0.2F, 0.5F) * 255.0F);
       VertexConsumer builder = buffer.getBuffer(RenderType.entityTranslucentCull(DEBRIS));
       PoseStack.Pose pose = stack.last();
       for (float[] ring : RINGS) {
@@ -53,36 +58,59 @@ public final class StormAuraRenderer {
             float[][] quad = {{x * ring[1], ring[3], z * ring[1], 0, 0}, {x * ring[2], top, z * ring[2], 0, 1},
                {x2 * ring[2], top, z2 * ring[2], 1, 1}, {x2 * ring[1], ring[3], z2 * ring[1], 1, 0}};
             for (float[] v : quad) vertex(builder, pose, v, 255, 255, 255, alpha, light);
-            for (int k = 3; k >= 0; k--) vertex(builder, pose, quad[k], 255, 255, 255, alpha, light);
+            // The reverse face uses the reference back-face UV assignment.
+            float[][] backFace = {
+               {quad[3][0], quad[3][1], quad[3][2], 1, 1},
+               {quad[2][0], quad[2][1], quad[2][2], 1, 0},
+               {quad[1][0], quad[1][1], quad[1][2], 0, 0},
+               {quad[0][0], quad[0][1], quad[0][2], 0, 1}
+            };
+            for (float[] v : backFace) vertex(builder, pose, v, 255, 255, 255, alpha, light);
          }
       }
    }
 
    private static void renderShine(WitherStormEntity storm, float pt, float fade, PoseStack stack, MultiBufferSource buffer) {
-      float cos = Mth.cos(storm.level().getTimeOfDay(pt) * Mth.TWO_PI) * 2.0F + 0.5F;
-      float night = 1.0F - Mth.clamp(cos + 0.5F, 0.0F, 1.0F);
-      int alpha = Mth.floor(75.0F * night * fade);
-      if (alpha <= 0 || storm.getPhase() < 1) return;
+      float nightCurve = Mth.sin(storm.level().getTimeOfDay(pt) * Mth.TWO_PI) * 2.0F + 0.5F;
+      float night = 1.0F - Mth.clamp(nightCurve + 0.5F, 0.0F, 1.0F);
+      float distanceLerp = 1.0F;
+      if (storm.getPhase() > 5
+            || storm.getConsumedEntities() >= WitherStormEntity.getConsumptionAmountForPhase(5)) {
+         float renderDistance = Minecraft.getInstance().options.renderDistance().get() / 8.0F;
+         double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(storm.position());
+         distanceLerp = Mth.clamp((float) (distance - 200.0F * renderDistance) * 0.005F, 0.0F, 1.0F);
+      }
+      int alpha = Mth.floor(75.0F * night * distanceLerp * fade);
+      if (alpha <= 0 || storm.getPhase() <= 3) return;
       Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
       Vec3 dir = camera.subtract(storm.getEyePosition(pt)).normalize();
-      float height = storm.getBbHeight();
+      float height = storm.getUnmodifiedHeight();
       float factor = storm.getPhase() - storm.getPhaseProgressPercent() / 100.0F;
-      float scale = height * (10.0F / Math.max(0.1F, factor));
+      float scale = height * (10.0F / factor);
       float wide = scale * (storm.getPhase() > 5 ? 1.5F : 1.0F);
+      float pitch = (float) Math.asin(dir.y);
+      float yaw = (float) Math.atan2(dir.x, dir.z);
       stack.pushPose();
-      stack.translate(0.0F, height / 2.0F, 0.0F);
-      stack.mulPose(Axis.YP.rotation((float) Math.atan2(dir.x, dir.z)));
-      stack.mulPose(Axis.XN.rotation((float) Math.asin(dir.y)));
-      stack.translate(0.0F, 0.0F, -scale / 2.0F);
+      // Match the reference billboard orientation, translation and scaling.
+      stack.mulPose(Axis.ZP.rotation((float) Math.PI));
+      stack.mulPose(Axis.YP.rotation(yaw));
+      stack.mulPose(Axis.XP.rotation(pitch));
+      stack.translate(-wide / 2.0F, height / 2.0F - scale / 2.0F, scale / 2.0F);
+      stack.scale(wide, scale, 1.0F);
       VertexConsumer builder = buffer.getBuffer(RenderType.entityTranslucent(SHINE));
-      float[][] quad = {{-wide / 2, -scale / 2, 0, 0, 0}, {wide / 2, -scale / 2, 0, 1, 0},
-         {wide / 2, scale / 2, 0, 1, 1}, {-wide / 2, scale / 2, 0, 0, 1}};
-      for (float[] v : quad) vertex(builder, stack.last(), v, 150, 59, 255, alpha, LightTexture.FULL_BRIGHT);
+      float[][] quad = {{0, 0, 0, 0, 0}, {0, 1, 0, 0, 1},
+         {1, 1, 0, 1, 1}, {1, 0, 0, 1, 0}};
+      for (float[] v : quad) vertex(builder, stack.last(), v, 150, 59, 255, alpha, LightTexture.FULL_BRIGHT, 0.0F, 1.0F, 1.0F);
       stack.popPose();
    }
 
    private static void vertex(VertexConsumer builder, PoseStack.Pose pose, float[] v, int r, int g, int b, int a, int light) {
+      vertex(builder, pose, v, r, g, b, a, light, 0.0F, 1.0F, 0.0F);
+   }
+
+   private static void vertex(VertexConsumer builder, PoseStack.Pose pose, float[] v,
+         int r, int g, int b, int a, int light, float nx, float ny, float nz) {
       builder.addVertex(pose, v[0], v[1], v[2]).setColor(r, g, b, a).setUv(v[3], v[4])
-         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0.0F, 1.0F, 0.0F);
+         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
    }
 }

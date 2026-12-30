@@ -528,6 +528,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    /** Progress through the current phase, using the configured evolution speed. */
+   /** The original renderer's unmodified phase height, excluding pose scaling. */
+   public float getUnmodifiedHeight() {
+      return SIZES[Mth.clamp(getPhase(), 0, MAX_PHASE)].height();
+   }
    public int getPhaseProgressPercent() {
       int phase = getPhase();
       if (phase == 5 || phase >= MAX_PHASE) return 100;

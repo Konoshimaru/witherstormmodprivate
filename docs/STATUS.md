@@ -97,3 +97,6 @@ Version in `gradle.properties` is the source of truth. 0.0.173 (not built or tes
 8. Correct the remaining Beacon/Amulet timing differences, then continue sickness, Sickened, recipes, items, public API and distant-renderer parity.
 
 See [`PARITY_AUDIT_2026-12-29.md`](PARITY_AUDIT_2026-12-29.md) for the full findings. All remaining movement, timing, visual, sound, explosion and multiplayer differences require targeted in-game verification before being marked complete.
+
+## Rendering parity follow-up (2026-12-30)
+The Storm aura renderer was already present; its debris rings and night shine are therefore tracked as partially ported rather than missing. The six source ring definitions are retained. The renderer now has the original client preference ring/shine/hide-until-split controls, corrected reverse-face UVs, the reference night-time sine curve, phase gate, billboard transform, unmodified phase height and distance fade. Per-phase resource-config shine colors, jeb rainbow-name support and the reference death-alpha lifecycle remain unported. In-game visual comparison is still required.
