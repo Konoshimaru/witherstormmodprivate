@@ -607,7 +607,9 @@ public class BlockClusterEntity extends Entity {
 
       tickShakeAndSpin();
       if (level().isClientSide) calculateFade();
-      if (physicsEnabled()) {
+      // PHYSICS controls collision only; the reference applies gravity to all
+      // clusters unless they are in water or a bubble column.
+      if (!isInWaterOrBubble()) {
          setDeltaMovement(getDeltaMovement().add(0.0D, -0.04D, 0.0D));
       }
       if (debris && !level().isClientSide) {
