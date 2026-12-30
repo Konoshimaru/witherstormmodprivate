@@ -36,33 +36,22 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
    private int storedExperience;
    private String clusterName = "";
 
-   // Container data values are sent as 16-bit integers. Split the XP total so
-   // the complete non-negative 32-bit amount survives menu synchronization.
    private final ContainerData dataAccess = new ContainerData() {
       @Override
       public void set(int slot, int value) {
-         int low = WitheredPhlegmBlockEntity.this.storedExperience & 0xFFFF;
-         int high = (WitheredPhlegmBlockEntity.this.storedExperience >>> 16) & 0xFFFF;
          if (slot == 0) {
-            low = value & 0xFFFF;
-         } else if (slot == 1) {
-            high = value & 0xFFFF;
+            WitheredPhlegmBlockEntity.this.storedExperience = value;
          }
-         WitheredPhlegmBlockEntity.this.storedExperience = (high << 16) | low;
       }
 
       @Override
       public int getCount() {
-         return 2;
+         return 1;
       }
 
       @Override
       public int get(int slot) {
-         return switch (slot) {
-            case 0 -> WitheredPhlegmBlockEntity.this.storedExperience & 0xFFFF;
-            case 1 -> (WitheredPhlegmBlockEntity.this.storedExperience >>> 16) & 0xFFFF;
-            default -> 0;
-         };
+         return slot == 0 ? WitheredPhlegmBlockEntity.this.storedExperience : 0;
       }
    };
 
