@@ -1312,8 +1312,20 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          spawnConsumedPets(server, Vec3.atBottomCenterOf(server.getHeightmapPos(
             net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, blockPosition())));
          // The original releases tracked entities during phase 4+ death; at earlier
-         // phases, removal destroys the tracked clusters instead.
+         // phases, onRemovedFromWorld destroys carried clusters before releasing others.
          if (getPhase() > 3) trackedEntities.clearAndMakeAllFall();
+
+         // The original death pass cures tracker progress and restores nearby Sickened mobs.
+         for (LivingEntity living : server.getEntitiesOfClass(LivingEntity.class, getSearchBox())) {
+            WitherSicknessTracker.cureFromStormDeath(living);
+            if (living instanceof net.minecraft.world.entity.Mob mob && living instanceof WitherSickened) {
+               SickenedEvents.cureFromStormDeath(mob);
+            }
+         }
+
+         // The original SegmentsManager::killSegments runs at death start, not after
+         // the root entity's delayed death animation finishes.
+         discardSegments();
       }
    }
 
@@ -2746,6 +2758,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       // saved tracker; an actual removal destroys tracked clusters, then releases the
       // remaining tracked entities so they regain gravity.
       if (!level().isClientSide && reason != Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+         playDeadManager.removePodium();
          trackedEntities.destroyAllClusters();
          trackedEntities.clearAndMakeAllFall();
       }

@@ -397,6 +397,15 @@ public final class WitherSicknessTracker {
       return immune(entity);
    }
 
+   /** Mirrors the original capability cure() call made for nearby entities when the Storm dies. */
+   public static void cureFromStormDeath(LivingEntity entity) {
+      if (entity.level().isClientSide || immune(entity)) return;
+      CompoundTag tag = data(entity);
+      if (!tag.getBoolean(INFECTED)) return;
+      cure(entity, tag);
+      entity.syncData(WitherStormModAttachments.WITHER_SICKNESS_TRACKER);
+   }
+
    private static void cure(LivingEntity entity, CompoundTag tag) {
       entity.removeEffect(WitherStormModEffects.WITHER_SICKNESS);
       tag.putBoolean(INFECTED, false);

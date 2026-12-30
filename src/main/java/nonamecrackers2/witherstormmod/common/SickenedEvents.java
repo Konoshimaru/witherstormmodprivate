@@ -351,4 +351,42 @@ public class SickenedEvents {
          cured.playSound(WitherStormModSoundEvents.MOB_CURED.get());
       }
    }
+
+   /**
+    * Restores a nearby Sickened mob when its Wither Storm dies, following the original
+    * WitherSickened.cure(ServerLevel) lifecycle through this port's conversion helpers.
+    */
+   public static boolean cureFromStormDeath(Mob mob) {
+      if (mob.level().isClientSide || !(mob instanceof WitherSickened)) return false;
+
+      EntityType<? extends Mob> originalType = originalOf(mob);
+      if (originalType == null) return false;
+
+      UUID cureOwner = mob.getPersistentData().hasUUID(CURE_OWNER)
+         ? mob.getPersistentData().getUUID(CURE_OWNER) : null;
+      Mob cured = mob.convertTo(originalType, true);
+      if (cured == null) return false;
+
+      copyCommonMobState(mob, cured);
+      copyRemainingHealth(mob, cured);
+      copyVillagerState(mob, cured);
+      copySpeciesState(mob, cured);
+      cured.getPersistentData().remove(ORIGINAL_TYPE);
+      cured.getPersistentData().remove(TIMER);
+      cured.getPersistentData().remove(CURE_OWNER);
+      cured.removeEffect(WitherStormModEffects.WITHER_SICKNESS);
+      cured.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
+      cured.playSound(WitherStormModSoundEvents.MOB_CURED.get());
+
+      if (cureOwner != null && cured.level() instanceof ServerLevel serverLevel) {
+         ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(cureOwner);
+         if (player != null) {
+            if (cured instanceof Villager villager) {
+               serverLevel.onReputationEvent(ReputationEventType.ZOMBIE_VILLAGER_CURED, player, villager);
+            }
+            AdvancementHelper.award(player, "main/cured_sickened_mob", "cured_sickened_mob");
+         }
+      }
+      return true;
+   }
 }
