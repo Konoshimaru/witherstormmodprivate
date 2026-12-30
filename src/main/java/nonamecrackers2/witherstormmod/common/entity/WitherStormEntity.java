@@ -1257,6 +1257,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (level() instanceof net.minecraft.server.level.ServerLevel server && isDeadOrDying()) {
          spawnConsumedPets(server, Vec3.atBottomCenterOf(server.getHeightmapPos(
             net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, blockPosition())));
+         // The original releases tracked entities during phase 4+ death; at earlier
+         // phases, removal destroys the tracked clusters instead.
+         if (getPhase() > 3) trackedEntities.clearAndMakeAllFall();
       }
    }
 
@@ -2645,14 +2648,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    /** Testing aid: a creative player with the Command Block Book can push the storm one phase forward. */
    @Override
    public void remove(Entity.RemovalReason reason) {
-      // Do not release clusters when the Storm is merely being saved for a chunk unload.
+      // Match the original onRemovedFromWorld lifecycle. A chunk unload preserves the
+      // saved tracker; an actual removal destroys tracked clusters, then releases the
+      // remaining tracked entities so they regain gravity.
       if (!level().isClientSide && reason != Entity.RemovalReason.UNLOADED_TO_CHUNK) {
-         for (Entity tracked : trackedEntities.getCurrentTrackedEntities()) {
-            if (tracked instanceof BlockClusterEntity cluster && cluster.isOwnedBy(getUUID())) {
-               cluster.releaseFromStorm();
-            }
-         }
-         trackedEntities.clearAll();
+         trackedEntities.destroyAllClusters();
+         trackedEntities.clearAndMakeAllFall();
       }
       if (reason == Entity.RemovalReason.KILLED || reason == Entity.RemovalReason.DISCARDED) discardSegments();
       super.remove(reason);
