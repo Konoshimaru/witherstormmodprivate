@@ -22,6 +22,8 @@ public final class FormidibombClientConfig {
    public static final ModConfigSpec.BooleanValue BLOCK_CLUSTER_RENDERING = defineBlockClusterRendering();
    public static final ModConfigSpec.BooleanValue RENDER_DISTANT_DEBRIS = defineRenderDistantDebris();
    public static final ModConfigSpec.BooleanValue DISTANT_FOG = defineDistantFog();
+   public static final ModConfigSpec.BooleanValue WITHER_STORM_LOD = defineWitherStormLod();
+   public static final ModConfigSpec.BooleanValue LOW_RES_MODELS = defineLowResModels();
    public static final ModConfigSpec SPEC = BUILDER.build();
 
    private static ModConfigSpec.BooleanValue defineRenderDistantDebris() {
@@ -41,6 +43,28 @@ public final class FormidibombClientConfig {
       ModConfigSpec.BooleanValue value = BUILDER
          .comment("Specifies whether fog should be applied to Wither Storms rendered from a distance.")
          .define("distantFog", true);
+      BUILDER.pop();
+      BUILDER.pop();
+      return value;
+   }
+
+   private static ModConfigSpec.BooleanValue defineWitherStormLod() {
+      BUILDER.push("client");
+      BUILDER.push("performance");
+      ModConfigSpec.BooleanValue value = BUILDER
+         .comment("Specifies if low-resolution body models should be used when the Wither Storm is rendered through the distant renderer.")
+         .define("witherStormLOD", false);
+      BUILDER.pop();
+      BUILDER.pop();
+      return value;
+   }
+
+   private static ModConfigSpec.BooleanValue defineLowResModels() {
+      BUILDER.push("client");
+      BUILDER.push("performance");
+      ModConfigSpec.BooleanValue value = BUILDER
+         .comment("Uses the original larger-cube low-resolution body models for Wither Storms.")
+         .define("lowResModels", false);
       BUILDER.pop();
       BUILDER.pop();
       return value;

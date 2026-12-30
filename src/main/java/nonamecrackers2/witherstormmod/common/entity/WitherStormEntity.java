@@ -101,6 +101,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private int nextFlightHeightCheck;
    private final ServerBossEvent stormBossEvent = createStormBossEvent();
    private boolean distantRenderReplica;
+   private boolean onDistantRenderer;
 
    private EntityDataAccessor<Integer> headInjuryAccessor(int head) {
       return switch (head) {
@@ -482,6 +483,15 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    public boolean isDistantRenderReplica() {
       return this.distantRenderReplica;
+   }
+
+   /** Marks this client Storm as rendered through the detached distant-renderer path. */
+   public void setOnDistantRenderer() {
+      this.onDistantRenderer = true;
+   }
+
+   public boolean isOnDistantRenderer() {
+      return this.onDistantRenderer;
    }
 
    /** Original evolutionAttributeModifier: below 1 evolves faster, above 1 slower. */

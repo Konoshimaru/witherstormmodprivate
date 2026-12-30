@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.FastColor;
+import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 
 /** Simplified from the original: no low-res models, buffer caching or distant renderer. */
@@ -107,16 +108,32 @@ public abstract class AbstractWitherStormModel<T extends WitherStormEntity> {
       if (massEmissiveType != null) {
          this.renderExtra(stack, source.getBuffer(massEmissiveType), 15728640, overlayTexture, r, g, b, alpha);
       }
-      if (!this.body.isEmpty()) {
+      ModelPart mass = this.getMassModel(entity);
+      if (mass != null && !mass.isEmpty()) {
          stack.pushPose();
          this.scaleMass(stack);
-         this.body.render(stack, consumer, packedLight, overlayTexture, argb(1.0F, 1.0F, 1.0F, alpha));
+         mass.render(stack, consumer, packedLight, overlayTexture, argb(1.0F, 1.0F, 1.0F, alpha));
          if (massEmissiveType != null) {
-            this.body.render(stack, source.getBuffer(massEmissiveType), 15728640, overlayTexture, argb(1.0F, 1.0F, 1.0F, alpha));
+            mass.render(stack, source.getBuffer(massEmissiveType), 15728640, overlayTexture, argb(1.0F, 1.0F, 1.0F, alpha));
          }
          stack.popPose();
       }
       stack.popPose();
+   }
+
+   /** Selects the original low-resolution body mesh when its client options require it. */
+   public ModelPart getMassModel(T entity) {
+      return this.lowResModelsEnabled(entity) ? this.lowResBody : this.body;
+   }
+
+   public boolean lowResModelsEnabled(T entity) {
+      return this.lowResBody != null && !this.lowResBody.isEmpty()
+         && (FormidibombClientConfig.LOW_RES_MODELS.get()
+            || (FormidibombClientConfig.WITHER_STORM_LOD.get() && entity.isOnDistantRenderer()));
+   }
+
+   public boolean lowResMassPresent() {
+      return this.lowResBody != null && !this.lowResBody.isEmpty();
    }
 
    public void scaleTentacles(PoseStack stack, TentacleModel model) {

@@ -73,6 +73,7 @@ public final class WitherStormDistantRenderer {
             WitherStormModEntityTypes.WITHER_STORM.get(), level);
          replica.setId(payload.entityId());
          replica.markDistantRenderReplica();
+         replica.setOnDistantRenderer();
          replica.applyDistantRenderSnapshot(payload.snapshot());
          remote = new RemoteStorm(replica, payload.snapshot(), gameTime);
          REPLICAS.put(payload.entityId(), remote);
