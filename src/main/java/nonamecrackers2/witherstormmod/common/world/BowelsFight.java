@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -347,7 +349,7 @@ public final class BowelsFight {
       rememberReturnPosition(player, storm);
 
       BlockPos locatePos = getLocatePosition(bowels, start);
-      BlockPos pos = findEntrance(bowels, locatePos, rotation);
+      BlockPos pos = findEntrance(bowels, locatePos, rotation, player);
       player.teleportTo(bowels, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
          player.getYRot(), player.getXRot());
       player.setDeltaMovement(Vec3.ZERO);
@@ -374,7 +376,8 @@ public final class BowelsFight {
     * structure-aligned entrance remains the fallback when random entrances are
     * disabled or no suitable underground position is found.
     */
-   private static BlockPos findEntrance(ServerLevel bowels, BlockPos locatePos, Rotation rotation) {
+   private static BlockPos findEntrance(ServerLevel bowels, BlockPos locatePos, Rotation rotation,
+         ServerPlayer player) {
       if (WitherStormModConfig.RANDOM_BOWELS_ENTRANCE.get()) {
          BlockPos selected = null;
          for (int radius = 96; radius > 35; radius -= 10) {
@@ -390,11 +393,12 @@ public final class BowelsFight {
                   if (!bowels.getBlockState(candidate.below()).isAir()) break;
                   candidate = candidate.below();
                }
-               if (!SpawnPlacements.isSpawnPositionOk(EntityType.PLAYER, bowels, candidate)) continue;
+               if (!SpawnPlacements.isSpawnPositionOk(EntityType.PLAYER, bowels, candidate)
+                     || !isSafeEntrance(bowels, player, candidate)) continue;
                long airBlocks = BlockPos.betweenClosedStream(candidate.offset(-10, -10, -10), candidate.offset(10, 10, 10))
                   .filter(scanPos -> bowels.getBlockState(scanPos).isAir()).count();
                if ((double)airBlocks / 8000.0D > 0.2D) continue;
-               // The original search keeps the last valid candidate in its ring order.
+               // Preserve the reference's last-valid-candidate selection order.
                selected = candidate;
             }
          }
@@ -404,8 +408,51 @@ public final class BowelsFight {
       // Original static entrance: 112 blocks out along the structure, then down to the floor.
       BlockPos pos = locatePos.above(120).offset(new BlockPos(-112, 0, 0).rotate(rotation));
       bowels.getChunk(pos);
-      while (bowels.getBlockState(pos).isAir() && pos.getY() > 0) pos = pos.below();
-      return pos.above();
+      while (pos.getY() > bowels.getMinBuildHeight() + 1
+            && bowels.getBlockState(pos).isAir()) {
+         pos = pos.below();
+      }
+      BlockPos fallback = pos.above();
+      if (isSafeEntrance(bowels, player, fallback)) return fallback;
+
+      // The old fixed coordinate can land under an overhang or against a wall.
+      // Search nearby floor positions and only accept a full player-sized clear volume.
+      for (int radius = 0; radius <= 8; radius++) {
+         for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+               if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+               BlockPos column = fallback.offset(dx, 0, dz);
+               bowels.getChunk(column);
+               for (int dy = 0; dy <= 12; dy++) {
+                  BlockPos up = column.above(dy);
+                  if (isSafeEntrance(bowels, player, up)) return up;
+                  if (dy != 0) {
+                     BlockPos down = column.below(dy);
+                     if (isSafeEntrance(bowels, player, down)) return down;
+                  }
+               }
+            }
+         }
+      }
+
+      // Last resort: retain the structure-aligned position rather than fail entry.
+      return fallback;
+   }
+
+   /** Requires a solid floor and collision-free standing space for the actual player hitbox. */
+   private static boolean isSafeEntrance(ServerLevel level, ServerPlayer player, BlockPos feet) {
+      if (feet.getY() <= level.getMinBuildHeight()
+            || feet.getY() + 2 >= level.getMaxBuildHeight()
+            || !level.getWorldBorder().isWithinBounds(feet)) return false;
+      if (!level.hasChunkAt(feet) || !level.hasChunkAt(feet.below())
+            || !level.hasChunkAt(feet.above(2))) return false;
+      if (!level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)) return false;
+
+      double x = feet.getX() + 0.5D;
+      double y = feet.getY();
+      double z = feet.getZ() + 0.5D;
+      AABB destination = player.getBoundingBox().move(x - player.getX(), y - player.getY(), z - player.getZ());
+      return level.noCollision(player, destination);
    }
 
    private static void prepare(ServerLevel bowels, UUID storm, BlockPos center, Rotation rotation) {
