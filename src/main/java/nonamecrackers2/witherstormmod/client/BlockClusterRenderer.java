@@ -33,6 +33,10 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.RenderShape;
@@ -41,6 +45,7 @@ import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
 import nonamecrackers2.crackerslib.common.compat.CompatHelper;
 import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 
+@EventBusSubscriber(modid = "witherstormmod", value = Dist.CLIENT)
 public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
    // The reference caches GPU vertex buffers per cluster and render layer. Rebuilding
    // every block model through renderBatched every frame was the main cluster FPS cost.
@@ -62,6 +67,24 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          for (VertexBuffer buffer : this.buffers.values()) {
             buffer.close();
          }
+      }
+   }
+
+   private static void clearRenderCache() {
+      for (RenderCache cache : RENDER_CACHE.values()) {
+         cache.close();
+      }
+      RENDER_CACHE.clear();
+      lastCacheCleanupTick = Long.MIN_VALUE;
+   }
+
+   @SubscribeEvent
+   public static void onClientTick(ClientTickEvent.Post event) {
+      Minecraft minecraft = Minecraft.getInstance();
+      if (minecraft.level == null) {
+         clearRenderCache();
+      } else {
+         cleanupRenderCache(minecraft.level);
       }
    }
 
