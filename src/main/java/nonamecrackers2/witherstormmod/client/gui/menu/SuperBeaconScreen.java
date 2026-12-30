@@ -37,6 +37,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
    private static final int EFFECT_LIST_HEIGHT = 92;
 
    private EffectList effectList;
+   private List<Holder<MobEffect>> displayedEffects = List.of();
    private BeaconButton selectEffectButton;
    private BeaconButton clearEffectButton;
    private Button infoButton;
@@ -59,9 +60,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       this.effectList = new EffectList(Minecraft.getInstance(), EFFECT_LIST_WIDTH,
          EFFECT_LIST_HEIGHT, this.topPos + EFFECT_LIST_Y, EFFECT_ROW_HEIGHT, this);
       this.effectList.setPosition(this.leftPos + EFFECT_LIST_X, this.topPos + EFFECT_LIST_Y);
-      for (Holder<MobEffect> effect : this.menu.getValidEffects()) {
-         this.effectList.addEffect(effect);
-      }
+      this.refreshEffectList();
       this.addRenderableWidget(this.effectList);
 
       this.infoButton = this.addRenderableWidget(
@@ -86,6 +85,30 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
          Button.builder(Component.literal("X").withStyle(net.minecraft.ChatFormatting.RED),
             button -> this.showingInfo = false)
             .bounds(this.leftPos - 20, this.topPos - 30, 20, 20).build());
+   }
+
+   /**
+    * The client menu is initially created without its block entity. Its data
+    * slots arrive from the server after the screen has been constructed, so a
+    * support beacon can initially look like a regular beacon. Mirror the
+    * reference screen's ContainerListener by rebuilding the list when the
+    * synchronized beacon kind or support colour changes.
+    */
+   private void refreshEffectList() {
+      if (this.effectList == null) return;
+      List<Holder<MobEffect>> validEffects = this.menu.getValidEffects();
+      if (validEffects.equals(this.displayedEffects)) return;
+
+      Holder<MobEffect> previousSelection = this.effectList.getSelected() == null
+         ? null : this.effectList.getSelected().getEffect();
+      this.effectList.clearEffects();
+      for (Holder<MobEffect> effect : validEffects) {
+         EffectEntry entry = this.effectList.addEffect(effect);
+         if (previousSelection != null && previousSelection.value() == effect.value()) {
+            this.effectList.setSelected(entry);
+         }
+      }
+      this.displayedEffects = List.copyOf(validEffects);
    }
 
    private void sendMenuButton(int buttonId) {
@@ -119,6 +142,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
 
    @Override
    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+      this.refreshEffectList();
       int highlightedEffectIndex = this.getHighlightedEffectIndex();
       if (this.effectList != null) {
          this.effectList.visible = !this.showingInfo;
@@ -269,8 +293,14 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
          this.setRenderHeader(false, 0);
       }
 
-      private void addEffect(Holder<MobEffect> effect) {
-         this.addEntry(new EffectEntry(this.screen, effect));
+      private EffectEntry addEffect(Holder<MobEffect> effect) {
+         EffectEntry entry = new EffectEntry(this.screen, effect);
+         this.addEntry(entry);
+         return entry;
+      }
+
+      private void clearEffects() {
+         this.clearEntries();
       }
 
       @Override
