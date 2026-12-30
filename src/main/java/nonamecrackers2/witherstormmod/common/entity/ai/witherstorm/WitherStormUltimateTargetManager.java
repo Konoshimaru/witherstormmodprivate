@@ -21,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
+import nonamecrackers2.witherstormmod.common.tags.WitherStormModItemTags;
 
 /** Where the Storm travels: the original UltimateTargetManager. */
 public final class WitherStormUltimateTargetManager {
@@ -48,6 +49,7 @@ public final class WitherStormUltimateTargetManager {
    private int ticksSinceDistracted;
    private int distractedFor;
    private int distractionWait;
+   private int tillShowHole;
    private DistractionReason reason;
    private int tiredTicks;
    private int tillStroll;
@@ -93,6 +95,7 @@ public final class WitherStormUltimateTargetManager {
       Vec3 pos = getUltimateTargetPos();
       if (pos != null) tickChase(pos);
       if (tillStroll > 0 && --tillStroll == 0) findStrollPos(level);
+      tickHoleVisibility(players);
       if (found != null) targetO = found.position();
    }
 
@@ -185,6 +188,26 @@ public final class WitherStormUltimateTargetManager {
          accelerate();
          canCountRunawayAttempt = false;
          runawayAttempts = 0;
+      }
+   }
+
+   /**
+    * The original starts a randomized phase-7 countdown when any eligible player
+    * carries a Command Block tool. The timer exposes a synced hole flag even if the
+    * Storm has not quite reached its final consumption threshold yet.
+    */
+   private void tickHoleVisibility(List<ServerPlayer> players) {
+      if (tillShowHole == 0 && storm.getPhase() > 6 && !storm.isBeingTornApart()) {
+         boolean hasCommandBlockTool = players.stream().anyMatch(player ->
+            player.getInventory().items.stream().anyMatch(stack -> stack.is(WitherStormModItemTags.COMMAND_BLOCK_TOOLS)));
+         if (hasCommandBlockTool) {
+            tillShowHole = WitherStormModConfig.TILL_SHOULD_SHOW_HOLE.get() * 1200
+               + storm.getRandom().nextInt(4800);
+         }
+      }
+
+      if (tillShowHole > 0 && --tillShowHole == 0 && storm.getPhase() > 6) {
+         storm.setShouldShowHole(true);
       }
    }
 
@@ -418,6 +441,7 @@ public final class WitherStormUltimateTargetManager {
       data.putInt("TicksSinceDistracted", ticksSinceDistracted);
       data.putInt("DistractedFor", distractedFor);
       data.putInt("DistractionWait", distractionWait);
+      data.putInt("TillShowHole", tillShowHole);
       if (reason != null) data.putInt("Reason", reason.ordinal());
       data.putInt("TiredTicks", tiredTicks);
       data.putInt("TillStroll", tillStroll);
@@ -448,6 +472,7 @@ public final class WitherStormUltimateTargetManager {
       ticksSinceDistracted = data.getInt("TicksSinceDistracted");
       distractedFor = data.getInt("DistractedFor");
       distractionWait = data.getInt("DistractionWait");
+      tillShowHole = Math.max(0, data.getInt("TillShowHole"));
       reason = data.contains("Reason") ? DistractionReason.values()[Math.floorMod(data.getInt("Reason"), 4)] : null;
       tiredTicks = data.getInt("TiredTicks");
       tillStroll = data.getInt("TillStroll");

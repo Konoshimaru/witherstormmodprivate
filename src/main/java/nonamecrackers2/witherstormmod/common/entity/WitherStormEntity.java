@@ -69,6 +69,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Boolean> RESUMMONED =
       SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.BOOLEAN);
+   private static final EntityDataAccessor<Boolean> SHOULD_SHOW_HOLE =
+      SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.BOOLEAN);
    private static final EntityDataAccessor<Integer> CONSUMED = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> HEAD_TARGET_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> HEAD_TARGET_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
@@ -388,6 +390,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       builder.define(PHASE, 0);
       builder.define(CONSUMED, 0);
       builder.define(RESUMMONED, false);
+      builder.define(SHOULD_SHOW_HOLE, false);
       builder.define(HEAD_TARGET_A, -1);
       builder.define(HEAD_TARGET_B, -1);
       builder.define(HEAD_TARGET_C, -1);
@@ -434,6 +437,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       tag.putInt("Phase", getPhase());
       tag.putInt("Consumed", getConsumedEntities());
       tag.putInt("InvulnerableTicks", getInvulnerableTicks());
+      tag.putBoolean("ShouldShowHole", entityData.get(SHOULD_SHOW_HOLE));
       tag.putInt("TickCount", tickCount);
       tag.putInt("PlayDeadState", entityData.get(PLAY_DEAD));
       tag.putInt("PlayDeadTicks", playDeadManager.getTicks());
@@ -555,8 +559,13 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    /** Original: the bowels can be entered once a final-phase Storm is fully fed. */
    public boolean isBeingTornApart() {
-      return nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.SHOULD_SHOW_HOLE.get()
-         && getPhase() >= 7 && getConsumedEntities() >= scaledRequirement(7);
+      if (!WitherStormModConfig.SHOULD_SHOW_HOLE.get() || getPhase() < 7) return false;
+      return getConsumedEntities() >= scaledRequirement(7) || entityData.get(SHOULD_SHOW_HOLE);
+   }
+
+   /** The original synced flag exposes the phase-7 Bowels hole after its tool-triggered timer. */
+   public void setShouldShowHole(boolean visible) {
+      entityData.set(SHOULD_SHOW_HOLE, visible);
    }
 
    /** Progress through the current phase, using the configured evolution speed. */
@@ -2685,6 +2694,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       for (int i = 0; i < 2; i++) if (segmentIds[i] != null) tag.putUUID("Segment" + i, segmentIds[i]);
       tag.putInt("SymbiontCooldown", symbiontSummoning.getSummoningDelay());
       tag.putBoolean("Resummoned", isResummoned());
+      tag.putBoolean("ShouldShowHole", entityData.get(SHOULD_SHOW_HOLE));
       super.addAdditionalSaveData(tag);
       tag.putInt("Phase", getPhase());
       tag.putInt("ConsumedEntities", getConsumedEntities());
@@ -2711,6 +2721,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       for (int i = 0; i < 2; i++) segmentIds[i] = tag.hasUUID("Segment" + i) ? tag.getUUID("Segment" + i) : null;
       symbiontSummoning.setSummoningDelay(tag.getInt("SymbiontCooldown"));
       entityData.set(RESUMMONED, tag.getBoolean("Resummoned"));
+      entityData.set(SHOULD_SHOW_HOLE, tag.getBoolean("ShouldShowHole"));
       // Set the phase-dependent maximum before vanilla reads the saved health value.
       if (tag.contains("Phase")) {
          int savedPhase = Mth.clamp(tag.getInt("Phase"), 0, MAX_PHASE);

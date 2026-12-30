@@ -62,6 +62,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.DoubleValue HEALTH_SCALE_PER_PLAYER;
    public static final ModConfigSpec.BooleanValue LOWER_BLOCK_RESISTANCE;
    public static final ModConfigSpec.BooleanValue SHOULD_SHOW_HOLE;
+   public static final ModConfigSpec.IntValue TILL_SHOULD_SHOW_HOLE;
    public static final ModConfigSpec.BooleanValue RANDOM_BOWELS_ENTRANCE;
    public static final ModConfigSpec.BooleanValue BOWELS_FALL_RESISTANCE;
    public static final ModConfigSpec.BooleanValue REVIVAL_TIMER;
@@ -231,6 +232,9 @@ public final class WitherStormModConfig {
 
       BUILDER.push("bowels");
       SHOULD_SHOW_HOLE = BUILDER.comment("The bowels entrance hole at the end of phase 7.").define("shouldShowHole", true);
+      TILL_SHOULD_SHOW_HOLE = BUILDER
+         .comment("Minutes before the phase-7 Bowels hole appears after a player carries a Command Block tool.")
+         .defineInRange("tillShouldShowHole", 6, 1, 30);
       RANDOM_BOWELS_ENTRANCE = BUILDER
          .comment("Choose a random underground entrance position when entering the Bowels dimension; falls back to the fixed entrance when no suitable position is found.")
          .define("randomBowelsEntrance", true);
