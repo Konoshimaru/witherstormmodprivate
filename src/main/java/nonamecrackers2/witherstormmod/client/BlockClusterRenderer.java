@@ -54,11 +54,13 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
 
    private static final class RenderCache {
       private final long revision;
+      private final BlockPos startPos;
       private final Map<RenderType, VertexBuffer> buffers;
       private long lastRenderedTick;
 
-      private RenderCache(long revision, Map<RenderType, VertexBuffer> buffers, long lastRenderedTick) {
+      private RenderCache(long revision, BlockPos startPos, Map<RenderType, VertexBuffer> buffers, long lastRenderedTick) {
          this.revision = revision;
+         this.startPos = startPos.immutable();
          this.buffers = buffers;
          this.lastRenderedTick = lastRenderedTick;
       }
@@ -107,9 +109,10 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
    private static RenderCache getRenderCache(BlockClusterEntity entity,
          net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher, BlockAndTintGetter blockGetter) {
       long revision = entity.getBlocksRevision();
+      BlockPos startPos = entity.getStartPos();
       long now = entity.level().getGameTime();
       RenderCache cached = RENDER_CACHE.get(entity);
-      if (cached != null && cached.revision == revision) {
+      if (cached != null && cached.revision == revision && cached.startPos.equals(startPos)) {
          cached.lastRenderedTick = now;
          return cached;
       }
@@ -162,7 +165,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          }
       }
 
-      RenderCache rebuilt = new RenderCache(revision, buffers, now);
+      RenderCache rebuilt = new RenderCache(revision, startPos, buffers, now);
       RENDER_CACHE.put(entity, rebuilt);
       return rebuilt;
    }
