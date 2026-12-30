@@ -54,6 +54,7 @@ public class BlockClusterEntity extends Entity {
    private static final EntityDataAccessor<Float> Y_SIZE = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDataAccessor<Float> Z_SIZE = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDataAccessor<Boolean> PHYSICS = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.BOOLEAN);
+   private static final EntityDataAccessor<Boolean> FORCE_RENDER = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.BOOLEAN);
    private static final int MAX_LIFETIME = 2400;
    private Map<BlockPos, BlockState> blocks = new HashMap<>();
    private Map<BlockPos, CompoundTag> blockEntityData = new HashMap<>();
@@ -102,6 +103,7 @@ public class BlockClusterEntity extends Entity {
       builder.define(Y_SIZE, 1.0F);
       builder.define(Z_SIZE, 1.0F);
       builder.define(PHYSICS, true);
+      builder.define(FORCE_RENDER, false);
       builder.define(SHAKE_TIME, 0);
       builder.define(START_POS, BlockPos.ZERO);
       builder.define(FADE_POS, java.util.Optional.empty());
@@ -222,6 +224,15 @@ public class BlockClusterEntity extends Entity {
 
    public boolean physicsEnabled() {
       return entityData.get(PHYSICS);
+   }
+
+   /** Original per-cluster override for the client block-cluster rendering option. */
+   public boolean forceRender() {
+      return entityData.get(FORCE_RENDER);
+   }
+
+   public void setForceRender(boolean force) {
+      entityData.set(FORCE_RENDER, force);
    }
 
    public void setTime(int time) { this.clusterAge = Math.max(0, time); }
@@ -762,6 +773,7 @@ public class BlockClusterEntity extends Entity {
       }
       syncBlockEntityData();
       setPhysics(!tag.contains("HasPhysics") || tag.getBoolean("HasPhysics"));
+      setForceRender(tag.getBoolean("ForceRender"));
       this.setNoGravity(true);
       // Backward compatibility for clusters saved before their bounds were persisted.
       if (!tag.contains("ClusterDiameter") && !blocks.isEmpty()) {
@@ -782,6 +794,7 @@ public class BlockClusterEntity extends Entity {
       tag.putFloat("ZSize", entityData.get(Z_SIZE));
       tag.putBoolean("PhlegmPayload", this.phlegmPayload);
       tag.putBoolean("HasPhysics", physicsEnabled());
+      tag.putBoolean("ForceRender", forceRender());
       tag.putInt("Time", this.clusterAge);
       tag.putInt("ShakeTime", this.shakeTime);
       tag.putFloat("FadeStrength", getFadeStrength());

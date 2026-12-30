@@ -34,6 +34,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
 import nonamecrackers2.crackerslib.common.compat.CompatHelper;
+import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 
 public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
    // The original client entity rebuilds these groups only when its synchronized
@@ -84,6 +85,10 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
 
    @Override
    public boolean shouldRender(BlockClusterEntity entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+      // Match the reference client option, including the per-entity force-render override.
+      if (!FormidibombClientConfig.BLOCK_CLUSTER_RENDERING.get() && !entity.forceRender()) {
+         return false;
+      }
       // Beam clusters can be much larger than the normal ground clusters and rotate around
       // their centre. Keep the complete rotated payload inside the frustum test.
       return frustum.isVisible(entity.getBoundingBox().inflate(16.0));
