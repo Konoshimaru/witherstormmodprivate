@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
+import nonamecrackers2.crackerslib.common.compat.CompatHelper;
 
 public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
    // The original client entity rebuilds these groups only when its synchronized
@@ -244,16 +245,18 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          return this.wrapped.getBlockTint(pos, resolver);
       }
 
-      // The reference uses full brightness for carried terrain unless shader
-      // compatibility is active. The vanilla path is therefore intentionally 15.
+      // Match the reference: carried terrain is full-bright normally, but
+      // shader packs use the BlockAndTintGetter light implementation.
       @Override
       public int getRawBrightness(BlockPos pos, int ambientDarkness) {
-         return 15;
+         return CompatHelper.areShadersRunning()
+            ? BlockAndTintGetter.super.getRawBrightness(pos, ambientDarkness) : 15;
       }
 
       @Override
       public int getBrightness(LightLayer layer, BlockPos pos) {
-         return 15;
+         return CompatHelper.areShadersRunning()
+            ? BlockAndTintGetter.super.getBrightness(layer, pos) : 15;
       }
    }
 
