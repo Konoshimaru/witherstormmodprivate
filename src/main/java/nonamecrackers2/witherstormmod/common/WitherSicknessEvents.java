@@ -1,6 +1,8 @@
 package nonamecrackers2.witherstormmod.common;
 
 import net.minecraft.resources.ResourceLocation;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +43,7 @@ public final class WitherSicknessEvents {
 
    private static final class StormQueryCache {
       private final long gameTime;
-      private final Map<Long, List<WitherStormEntity>> bySection = new HashMap<>();
+      private final Map<Long, List<WeakReference<WitherStormEntity>>> bySection = new HashMap<>();
 
       private StormQueryCache(long gameTime) {
          this.gameTime = gameTime;
@@ -62,18 +64,23 @@ public final class WitherSicknessEvents {
       int sectionY = SectionPos.blockToSectionCoord(pos.getY());
       int sectionZ = SectionPos.blockToSectionCoord(pos.getZ());
       long key = SectionPos.asLong(sectionX, sectionY, sectionZ);
-      List<WitherStormEntity> storms = cache.bySection.computeIfAbsent(key, ignored -> {
+      List<WeakReference<WitherStormEntity>> storms = cache.bySection.computeIfAbsent(key, ignored -> {
          int minX = SectionPos.sectionToBlockCoord(sectionX);
          int minY = SectionPos.sectionToBlockCoord(sectionY);
          int minZ = SectionPos.sectionToBlockCoord(sectionZ);
          AABB sectionBounds = new AABB(minX, minY, minZ, minX + 16.0D, minY + 16.0D, minZ + 16.0D)
             .inflate(EXPOSURE_RADIUS);
-         return List.copyOf(level.getEntitiesOfClass(WitherStormEntity.class, sectionBounds,
-            storm -> storm.getPhase() > 1));
+         List<WeakReference<WitherStormEntity>> references = new ArrayList<>();
+         for (WitherStormEntity storm : level.getEntitiesOfClass(WitherStormEntity.class, sectionBounds,
+               candidate -> candidate.getPhase() > 1)) {
+            references.add(new WeakReference<>(storm));
+         }
+         return references;
       });
 
-      for (WitherStormEntity storm : storms) {
-         if (storm.isAlive() && storm.distanceToSqr(living) <= EXPOSURE_RADIUS_SQR) {
+      for (WeakReference<WitherStormEntity> reference : storms) {
+         WitherStormEntity storm = reference.get();
+         if (storm != null && storm.isAlive() && storm.distanceToSqr(living) <= EXPOSURE_RADIUS_SQR) {
             return true;
          }
       }
