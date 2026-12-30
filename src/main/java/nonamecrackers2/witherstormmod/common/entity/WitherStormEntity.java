@@ -1,5 +1,13 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
+import nonamecrackers2.witherstormmod.api.common.event.WitherStormModifyFlyingSpeedEvent;
+
+import nonamecrackers2.witherstormmod.api.common.event.WitherStormModifyEvolutionSpeedEvent;
+
+import nonamecrackers2.witherstormmod.api.common.event.WitherStormEvolveEvent;
+
+import nonamecrackers2.witherstormmod.api.common.event.WitherStormChangePhaseEvent;
+
 import nonamecrackers2.witherstormmod.common.SickenedEvents;
 
 import java.util.ArrayList;
@@ -606,9 +614,16 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return Math.min(48, radius);
    }
 
-   /** Original evolution-speed scaling used by cluster rotation and shake thresholds. */
+   /** Original evolution-speed scaling used by phase thresholds and cluster timing. */
+   public double getEvolutionSpeedModifier() {
+      double modifier = WitherStormModConfig.EVOLUTION_MODIFIER.get();
+      WitherStormModifyEvolutionSpeedEvent event = new WitherStormModifyEvolutionSpeedEvent(this, modifier);
+      NeoForge.EVENT_BUS.post(event);
+      return event.getOriginalEvolutionSpeedModifier();
+   }
+
    public int adjustAmountForEvolutionSpeed(int amount) {
-      double configured = WitherStormModConfig.EVOLUTION_MODIFIER.get();
+      double configured = getEvolutionSpeedModifier();
       if (isResummoned()) {
          return (int) (amount * (Math.max(0.01D, configured - 0.5D) / configured));
       }
@@ -664,6 +679,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public void setPhase(int phase) {
       if (phase < 0 || phase > MAX_PHASE) return;
 
+      NeoForge.EVENT_BUS.post(new WitherStormChangePhaseEvent(this, phase));
       int previousPhase = getPhase();
       float previousHealth = getHealth();
 
@@ -698,7 +714,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    public boolean evolve() {
       if (getPhase() >= MAX_PHASE) return false;
-      setPhase(getPhase() + 1);
+      int nextPhase = getPhase() + 1;
+      // The reference event is informational (not cancellable) and fires before the phase change.
+      NeoForge.EVENT_BUS.post(new WitherStormEvolveEvent(this, nextPhase));
+      setPhase(nextPhase);
       if (getPhase() == 4) {
          stormSound(WitherStormModSoundEvents.WITHER_STORM_EVOLVES.get(), 4.0F, 10.0F);
       }
@@ -2699,7 +2718,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                Vec3 direction = toTarget.normalize();
                double targetDistance = position().distanceTo(ultimateTarget);
                // Original chasingFlyingSpeed 0.4 while chasing a target that settled down.
-               double speed = ultimateTargetManager.isTargetStationary() ? Math.min(0.4, targetDistance * 0.001) : targetDistance > 205.0 ? 0.05 : 0.02;
+               double speed = ultimateTargetManager.isTargetStationary() ? Math.min(getDefaultChasingSpeed(), targetDistance * 0.001)
+                  : targetDistance > 205.0 ? getDefaultNormalSpeed() + 0.03D : getDefaultNormalSpeed();
+               WitherStormModifyFlyingSpeedEvent speedEvent = new WitherStormModifyFlyingSpeedEvent(this, speed);
+               NeoForge.EVENT_BUS.post(speedEvent);
+               speed = speedEvent.getOriginalSpeed();
                velocity = velocity.add(
                   direction.x * speed - velocity.x * 0.6,
                   0.0,
