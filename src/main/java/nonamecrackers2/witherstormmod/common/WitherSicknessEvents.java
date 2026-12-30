@@ -1,6 +1,12 @@
 package nonamecrackers2.witherstormmod.common;
 
 import net.minecraft.resources.ResourceLocation;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,6 +31,54 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 @EventBusSubscriber(modid = "witherstormmod")
 public final class WitherSicknessEvents {
    private static final double EXPOSURE_RADIUS = 128.0D;
+   private static final double EXPOSURE_RADIUS_SQR = EXPOSURE_RADIUS * EXPOSURE_RADIUS;
+
+   // EntityTickEvent fires once for every living entity. Cache the nearby-Storm
+   // broadphase per occupied 16x16x16 section and server tick instead of querying
+   // the world's entity section storage separately for every mob.
+   private static final Map<net.minecraft.world.level.Level, StormQueryCache> STORM_QUERY_CACHE = new WeakHashMap<>();
+
+   private static final class StormQueryCache {
+      private final long gameTime;
+      private final Map<Long, List<WitherStormEntity>> bySection = new HashMap<>();
+
+      private StormQueryCache(long gameTime) {
+         this.gameTime = gameTime;
+      }
+   }
+
+   private static boolean isNearStorm(LivingEntity living) {
+      net.minecraft.world.level.Level level = living.level();
+      long gameTime = level.getGameTime();
+      StormQueryCache cache = STORM_QUERY_CACHE.get(level);
+      if (cache == null || cache.gameTime != gameTime) {
+         cache = new StormQueryCache(gameTime);
+         STORM_QUERY_CACHE.put(level, cache);
+      }
+
+      BlockPos pos = living.blockPosition();
+      int sectionX = SectionPos.blockToSectionCoord(pos.getX());
+      int sectionY = SectionPos.blockToSectionCoord(pos.getY());
+      int sectionZ = SectionPos.blockToSectionCoord(pos.getZ());
+      long key = SectionPos.asLong(sectionX, sectionY, sectionZ);
+      List<WitherStormEntity> storms = cache.bySection.computeIfAbsent(key, ignored -> {
+         int minX = SectionPos.sectionToBlockCoord(sectionX);
+         int minY = SectionPos.sectionToBlockCoord(sectionY);
+         int minZ = SectionPos.sectionToBlockCoord(sectionZ);
+         AABB sectionBounds = new AABB(minX, minY, minZ, minX + 16.0D, minY + 16.0D, minZ + 16.0D)
+            .inflate(EXPOSURE_RADIUS);
+         return List.copyOf(level.getEntitiesOfClass(WitherStormEntity.class, sectionBounds,
+            storm -> storm.getPhase() > 1));
+      });
+
+      for (WitherStormEntity storm : storms) {
+         if (storm.isAlive() && storm.distanceToSqr(living) <= EXPOSURE_RADIUS_SQR) {
+            return true;
+         }
+      }
+      return false;
+   }
+
    private static final ResourceLocation BOWELS_DIMENSION =
       ResourceLocation.fromNamespaceAndPath("witherstormmod", "bowels");
 
@@ -44,12 +98,7 @@ public final class WitherSicknessEvents {
 
       boolean sicknessEnabled = WitherStormModConfig.WITHER_SICKNESS_ENABLED.get();
       boolean inBowels = living.level().dimension().location().equals(BOWELS_DIMENSION);
-      boolean nearStorm = sicknessEnabled && (inBowels || living.level().getEntitiesOfClass(
-            WitherStormEntity.class,
-            living.getBoundingBox().inflate(EXPOSURE_RADIUS),
-            storm -> storm.getPhase() > 1
-               && storm.distanceToSqr(living) <= EXPOSURE_RADIUS * EXPOSURE_RADIUS)
-         .stream().findAny().isPresent());
+      boolean nearStorm = sicknessEnabled && (inBowels || isNearStorm(living));
 
       WitherSicknessTracker.tick(living, nearStorm);
    }
