@@ -9,6 +9,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
@@ -178,6 +179,18 @@ public final class WitherStormDistantRenderer {
       EntityRenderDispatcher dispatcher = minecraft.getEntityRenderDispatcher();
       MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
 
+      // Match the reference distant renderer's fog setup. The thick-fog flag comes
+      // from dimension effects or the active boss-bar world-fog request.
+      boolean distantFog = !REPLICAS.isEmpty() && FormidibombClientConfig.DISTANT_FOG.get();
+      if (distantFog) {
+         boolean thickFog = level.effects().isFoggyAt(Mth.floor(cameraPosition.x), Mth.floor(cameraPosition.y))
+            || minecraft.gui.getBossOverlay().shouldCreateWorldFog();
+         FogRenderer.setupColor(camera, partialTick, level, minecraft.options.renderDistance().get(), 1.0F);
+         FogRenderer.setupNoFog();
+         FogRenderer.setupFog(camera, FogRenderer.FogMode.FOG_TERRAIN,
+            Math.max(minecraft.gameRenderer.getRenderDistance() - 16.0F, 32.0F), thickFog, partialTick);
+      }
+
       for (Map.Entry<Integer, RemoteStorm> entry : List.copyOf(REPLICAS.entrySet())) {
          if (level.getEntity(entry.getKey()) != null) {
             REPLICAS.remove(entry.getKey());
@@ -236,6 +249,9 @@ public final class WitherStormDistantRenderer {
       }
 
       buffers.endBatch();
+      if (distantFog) {
+         FogRenderer.levelFogColor();
+      }
    }
 
    private static final class RemoteBeacon {

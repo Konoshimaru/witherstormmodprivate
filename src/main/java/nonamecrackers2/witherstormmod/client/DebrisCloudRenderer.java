@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 
 /**
  * The 100 clumps of debris orbiting an evolved Storm. Their motion only depends on the tick count,
@@ -24,6 +25,7 @@ public final class DebrisCloudRenderer {
 
    public static void render(WitherStormEntity storm, float pt, PoseStack stack, MultiBufferSource buffer, int light) {
       if (storm.getPhase() < 4 || storm.isSegmentEntity()) return;
+      if (storm.isDistantRenderReplica() && !FormidibombClientConfig.RENDER_DISTANT_DEBRIS.get()) return;
       // Original: clumps drop out of the cloud over the 360 ticks of its death.
       float remaining = Math.max(0.0F, (360.0F - storm.deathTime) / 360.0F);
       RandomSource random = RandomSource.create(storm.getUUID().getLeastSignificantBits());

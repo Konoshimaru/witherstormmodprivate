@@ -20,7 +20,31 @@ public final class FormidibombClientConfig {
       BUILDER.comment("Enables rendering the Wither Storm from much greater distances than vanilla allows; disable if compatibility issues occur.").
       define("distantRenderer", true);
    public static final ModConfigSpec.BooleanValue BLOCK_CLUSTER_RENDERING = defineBlockClusterRendering();
+   public static final ModConfigSpec.BooleanValue RENDER_DISTANT_DEBRIS = defineRenderDistantDebris();
+   public static final ModConfigSpec.BooleanValue DISTANT_FOG = defineDistantFog();
    public static final ModConfigSpec SPEC = BUILDER.build();
+
+   private static ModConfigSpec.BooleanValue defineRenderDistantDebris() {
+      BUILDER.push("client");
+      BUILDER.push("performance");
+      ModConfigSpec.BooleanValue value = BUILDER
+         .comment("Disables the debris cloud when rendering the Wither Storm from large distances when false.")
+         .define("renderDistantDebris", true);
+      BUILDER.pop();
+      BUILDER.pop();
+      return value;
+   }
+
+   private static ModConfigSpec.BooleanValue defineDistantFog() {
+      BUILDER.push("client");
+      BUILDER.push("preference");
+      ModConfigSpec.BooleanValue value = BUILDER
+         .comment("Specifies whether fog should be applied to Wither Storms rendered from a distance.")
+         .define("distantFog", true);
+      BUILDER.pop();
+      BUILDER.pop();
+      return value;
+   }
 
    private static ModConfigSpec.BooleanValue defineBlockClusterRendering() {
       BUILDER.push("client");
