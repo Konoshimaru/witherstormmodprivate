@@ -91,7 +91,7 @@ public final class WitherSicknessLayerEvents {
       }
 
       try {
-         VertexConsumer consumer = event.getMultiBufferSource().getBuffer(RenderType.entityTranslucent(textureFor(entity)));
+         VertexConsumer consumer = event.getMultiBufferSource().getBuffer(RenderType.entityDecal(textureFor(entity)));
          model.renderToBuffer(event.getPoseStack(), consumer, event.getPackedLight(), OverlayTexture.NO_OVERLAY, argb);
       } finally {
          if (villagerModel != null) {

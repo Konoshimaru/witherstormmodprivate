@@ -29,6 +29,7 @@ import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.i
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormEvolvedDevourerModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormDismantledModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.AbstractWitherStormModel;
+import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 
 /**
@@ -133,7 +134,10 @@ public class WitherStormRenderer extends WitherBossRenderer {
       model.setupAnimations(entity, partialTicks, bob, yHeadRot - yBodyRot, xRot);
       int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
       ResourceLocation texture = invulnerable <= 0 || invulnerable <= 80 && invulnerable / 5 % 2 == 1 ? MAIN : INVULNERABLE;
-      model.render(entity, stack, buffer, RenderType.entityCutoutNoCull(texture), RenderType.entityCutout(EMISSIVE), RenderType.eyes(EMISSIVE),
+      model.render(entity, stack, buffer, RenderType.entityCutoutNoCull(texture),
+         FormidibombClientConfig.RENDER_EMISSIVE_DECAL_FOR_HEADS.get()
+            ? RenderType.entityTranslucentEmissive(EMISSIVE) : RenderType.entityCutout(EMISSIVE),
+         RenderType.eyes(EMISSIVE),
          packedLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
       model.renderInjuredHeads(entity, stack, buffer.getBuffer(RenderType.entityDecal(tex("wither_storm_hurt_overlay.png"))),
          overlay, packedLight, 1.0F, 1.0F, 1.0F, 1.0F);

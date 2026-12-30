@@ -26,6 +26,7 @@ public final class FormidibombClientConfig {
    public static final ModConfigSpec.BooleanValue LOW_RES_MODELS = defineLowResModels();
    public static final ModConfigSpec.BooleanValue RENDER_DEBRIS_CLOUD = defineClientToggle("renderDebrisCloud", "Toggles the rendering of the debris cloud surrounding the Wither Storm.", true);
    public static final ModConfigSpec.BooleanValue WITHER_SICKNESS_LAYER = defineClientToggle("witherSicknessLayer", "Specifies if the Wither Sickness overlay should be rendered on infected entities.", true);
+   public static final ModConfigSpec.BooleanValue RENDER_EMISSIVE_DECAL_FOR_HEADS = defineClientToggle("renderEmissiveDecalForHeads", "Specifies if the emissive decal (eyes and teeth) for the Wither Storm heads should be rendered.", true);
    public static final ModConfigSpec SPEC = BUILDER.build();
 
    private static ModConfigSpec.BooleanValue defineClientToggle(String name, String comment, boolean defaultValue) {
