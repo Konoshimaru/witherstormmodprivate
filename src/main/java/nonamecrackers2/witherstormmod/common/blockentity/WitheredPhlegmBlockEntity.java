@@ -246,10 +246,6 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
 
             Vec3 offset = center.subtract(item.position());
             double distance = offset.length();
-            if (distance > ITEM_PULL_RADIUS) {
-               continue;
-            }
-
             Vec3 pull = offset.normalize().scale(Math.max(1.0D - distance / ITEM_PULL_RADIUS, 0.1D));
             Vec3 movement = item.getDeltaMovement().multiply(0.8D, 1.0D, 0.8D)
                .add(pull.multiply(1.0D, 0.2D, 1.0D));
