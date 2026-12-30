@@ -33,8 +33,13 @@ public final class WitherSicknessEvents {
 
    @SubscribeEvent
    public static void onLivingTick(EntityTickEvent.Post event) {
-      if (!(event.getEntity() instanceof LivingEntity living) || living.level().isClientSide
+      if (!(event.getEntity() instanceof LivingEntity living)
             || !living.isAlive() || WitherSicknessTracker.isImmune(living)) {
+         return;
+      }
+
+      if (living.level().isClientSide) {
+         WitherSicknessTracker.tickClient(living);
          return;
       }
 

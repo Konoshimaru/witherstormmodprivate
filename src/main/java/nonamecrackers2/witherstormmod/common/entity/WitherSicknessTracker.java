@@ -107,6 +107,78 @@ public final class WitherSicknessTracker {
       return Math.max(MIN_DELAY_TICKS, tag.getInt(CURE_DELAY) + tag.getInt(CURE_MODIFIER));
    }
 
+   /**
+    * Mirrors the original capability's client-side progression. The server remains
+    * authoritative for applying/removing the effect; this only advances the synced
+    * presentation counters between the server's periodic tracker snapshots.
+    */
+   public static void tickClient(LivingEntity entity) {
+      if (!entity.level().isClientSide || immune(entity) || !entity.isAlive()) {
+         return;
+      }
+
+      CompoundTag tag = entity.getData(WitherStormModAttachments.WITHER_SICKNESS_TRACKER);
+      if (!tag.getBoolean(INITIALIZED)) {
+         return;
+      }
+
+      int proximity = tag.getInt(PROXIMITY_TICKS);
+      int previousProximity = proximity;
+      if (tag.getBoolean(NEAR_STORM)) {
+         if (proximity < requiredProximity(tag)) {
+            proximity++;
+         }
+      } else {
+         if (proximity > 0) {
+            proximity--;
+         }
+
+         int amplifierDecay = tag.getInt(AMPLIFIER_DECAY) + 1;
+         if (amplifierDecay >= AMPLIFIER_DECAY_TICKS) {
+            amplifierDecay = 0;
+            int amplifier = tag.getInt(AMPLIFIER);
+            if (amplifier > 0 && !tag.getBoolean(INFECTED)) {
+               tag.putInt(AMPLIFIER, amplifier - 1);
+            }
+         }
+         tag.putInt(AMPLIFIER_DECAY, amplifierDecay);
+
+         int contactDecay = tag.getInt(CONTACT_DECAY) + 1;
+         if (contactDecay >= CONTACT_DECAY_TICKS) {
+            contactDecay = 0;
+            int contacts = tag.getInt(CONTACTS);
+            if (contacts > 0) {
+               tag.putInt(CONTACTS, contacts - 1);
+            }
+         }
+         tag.putInt(CONTACT_DECAY, contactDecay);
+      }
+      tag.putInt(PROXIMITY_TICKS, proximity);
+
+      if (previousProximity != proximity && proximity >= requiredProximity(tag) && !tag.getBoolean(INFECTED)) {
+         beginInfection(tag);
+      }
+
+      if (tag.getBoolean(INFECTED)) {
+         int delay = tag.getInt(DELAY_TICKS);
+         if (delay < applicationDelay(tag) && !tag.getBoolean(BEING_CURED)) {
+            tag.putInt(DELAY_TICKS, ++delay);
+         }
+
+         if (tag.getBoolean(BEING_CURED)) {
+            int cureTicks = tag.getInt(CURE_TICKS) + 1;
+            tag.putInt(CURE_TICKS, cureTicks);
+            if (cureTicks >= cureDelay(tag)) {
+               cure(entity, tag);
+            }
+         } else if (tag.getInt(CURE_TICKS) != 0) {
+            tag.putInt(CURE_TICKS, 0);
+         }
+      } else if (tag.getInt(DELAY_TICKS) != 0) {
+         tag.putInt(DELAY_TICKS, 0);
+      }
+   }
+
    public static void tick(LivingEntity entity, boolean nearStorm) {
       if (entity.level().isClientSide || immune(entity) || !entity.isAlive()) {
          return;
