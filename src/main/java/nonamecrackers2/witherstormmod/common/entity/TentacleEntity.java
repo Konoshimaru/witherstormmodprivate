@@ -33,6 +33,9 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
    private static final EntityDataAccessor<Boolean> DORMANT = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.BOOLEAN);
    private static final EntityDataAccessor<Integer> ANIMATION_OFFSET = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Float> BASE_YAW = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> BASE_X_ROT = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> BASE_X_CURL = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.FLOAT);
+   private static final EntityDataAccessor<Float> BASE_Y_CURL = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDataAccessor<Float> CURL = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDataAccessor<Integer> AWAKE = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Boolean> THRASHING = SynchedEntityData.defineId(TentacleEntity.class, EntityDataSerializers.BOOLEAN);
@@ -101,6 +104,12 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
       setYRot(yaw);
       setYBodyRot(yaw);
    }
+   public float getBaseXRot() { return entityData.get(BASE_X_ROT); }
+   public void setBaseXRot(float rotation) { entityData.set(BASE_X_ROT, rotation); }
+   public float getBaseXCurl() { return entityData.get(BASE_X_CURL); }
+   public void setBaseXCurl(float curl) { entityData.set(BASE_X_CURL, curl); }
+   public float getBaseYCurl() { return entityData.get(BASE_Y_CURL); }
+   public void setBaseYCurl(float curl) { entityData.set(BASE_Y_CURL, curl); }
    public float getCurl() { return entityData.get(CURL); }
    public boolean isAwakening() { return entityData.get(AWAKE) > 0; }
    public boolean isThrashing() { return entityData.get(THRASHING); }
@@ -201,33 +210,37 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
    public void aiStep() {
       super.aiStep();
       setDeltaMovement(Vec3.ZERO);
-      if (isDormant()) {
-         updateParts();
-         return;
+      if (!isDormant()) {
+         animationTicks++;
+         int awake = entityData.get(AWAKE);
+         if (awake > 0 && !isThrashing()) {
+            entityData.set(AWAKE, awake - 1);
+            if (awake == 1) stopAwakeAnimation();
+         }
+         if (nextSwing > 0) nextSwing--;
+         if (strangleTicks > 0) {
+            strangleTicks--;
+            if (strangleTicks == 0) animationSpeed = 1.0F;
+         }
+         if (swingTicks > 0) {
+            swingTicks--;
+            LivingEntity target = getTarget();
+            if (swingTicks == 25 && target != null) doSwingAnimation(target.position(), 35.0F, 4);
+            if (swingTicks == 15 && target != null && target.isAlive()) doHurtTarget(target);
+            if (swingTicks == 0) stopSwingAnimation(false);
+         }
       }
 
-      animationTicks++;
-      int awake = entityData.get(AWAKE);
-      if (awake > 0 && !isThrashing()) {
-         entityData.set(AWAKE, awake - 1);
-         if (awake == 1) stopAwakeAnimation();
-      }
-      if (nextSwing > 0) nextSwing--;
-      if (strangleTicks > 0) {
-         strangleTicks--;
-         if (strangleTicks == 0) animationSpeed = 1.0F;
-      }
-      if (swingTicks > 0) {
-         swingTicks--;
-         LivingEntity target = getTarget();
-         if (swingTicks == 25 && target != null) doSwingAnimation(target.position(), 35.0F, 4);
-         if (swingTicks == 15 && target != null && target.isAlive()) doHurtTarget(target);
-         if (swingTicks == 0) stopSwingAnimation(false);
-      }
-
-      float phase = (animationTicks + getAnimationOffset()) * 0.05F * animationSpeed;
-      setXRot(35.0F + Mth.cos(phase) * 5.0F * animationReach - getCurl() * 12.0F);
-      setYRot(getBaseYaw() + Mth.sin(phase * 0.6F) * 4.0F * animationReach);
+      // 4.2.1 server-side rotation: both the tentacle clock and vanilla walk cycle
+      // contribute, while a dormant tentacle keeps its animation clock fixed.
+      float vanillaAnim = walkAnimation.speed() - walkAnimation.position() * 2.0F;
+      float phase = animationTicks + getAnimationOffset();
+      float xWave = Mth.sin(phase * 0.05F * animationSpeed) + Mth.sin(vanillaAnim);
+      float yWave = Mth.cos(phase * 0.06F * animationSpeed) + Mth.cos(vanillaAnim);
+      setXRot((float)Math.toDegrees(xWave) * 0.05F * animationReach - 90.0F + getBaseXRot()
+         - getCurl() * 12.0F);
+      setYRot(getBaseYaw() + (float)Math.toDegrees(yWave) * 0.14F * animationReach);
+      setYBodyRot(getYRot());
       updateParts();
    }
 
@@ -292,6 +305,9 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
       builder.define(DORMANT, true);
       builder.define(ANIMATION_OFFSET, 0);
       builder.define(BASE_YAW, 0.0F);
+      builder.define(BASE_X_ROT, 40.0F);
+      builder.define(BASE_X_CURL, 0.0F);
+      builder.define(BASE_Y_CURL, 0.0F);
       builder.define(CURL, 0.0F);
       builder.define(AWAKE, 0);
       builder.define(THRASHING, false);
@@ -303,6 +319,9 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
       tag.putBoolean("Dormant", isDormant());
       tag.putInt("AnimationOffset", getAnimationOffset());
       tag.putFloat("BaseYaw", getBaseYaw());
+      tag.putFloat("BaseXRot", getBaseXRot());
+      tag.putFloat("BaseXCurl", getBaseXCurl());
+      tag.putFloat("BaseYCurl", getBaseYCurl());
       tag.putFloat("Curl", getCurl());
       tag.putInt("Awake", entityData.get(AWAKE));
       tag.putBoolean("Thrashing", isThrashing());
@@ -317,6 +336,9 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
       setDormant(!tag.contains("Dormant") || tag.getBoolean("Dormant"));
       setAnimationOffset(tag.getInt("AnimationOffset"));
       setBaseYaw(tag.getFloat("BaseYaw"));
+      setBaseXRot(tag.contains("BaseXRot") ? tag.getFloat("BaseXRot") : 40.0F);
+      setBaseXCurl(tag.getFloat("BaseXCurl"));
+      setBaseYCurl(tag.getFloat("BaseYCurl"));
       entityData.set(CURL, tag.getFloat("Curl"));
       entityData.set(AWAKE, tag.getInt("Awake"));
       entityData.set(THRASHING, tag.getBoolean("Thrashing"));

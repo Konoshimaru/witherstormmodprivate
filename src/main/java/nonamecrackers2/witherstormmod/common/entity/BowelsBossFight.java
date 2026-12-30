@@ -40,8 +40,15 @@ class BowelsBossFight {
    private static final int[] ORDER = {IDLE, HIT, MOVE, WAIT, WAVE_1, IDLE, HIT, MOVE, WAIT, WAVE_2, PROTECT,
       IDLE, HIT, MOVE, WAVE_3, PROTECT, IDLE, DEATH, IDLE};
    private static final int DEATH_INDEX = ORDER.length - 2;
-   private static final double[][] TENTACLES = {{2, -2, 3, -70}, {0, -2, 4, -90}, {-2, -2, 3, -110},
-      {2, -2, -3, 70}, {0, -2, -4, 90}, {-2, -2, -3, 110}};
+   // x, y, z, xCurl, yCurl, baseXRot, baseYRot from the reference TentacleOffsets.
+   private static final double[][] TENTACLES = {
+      {2.0, -2.0, 3.0, 1.45, 1.0, 40.0, -70.0},
+      {0.0, -2.0, 4.0, 1.40, 1.0, 35.0, -90.0},
+      {-2.0, -2.0, 3.0, 1.45, 1.0, 40.0, -110.0},
+      {2.0, -2.0, -3.0, 1.45, 1.0, 40.0, 70.0},
+      {0.0, -2.0, -4.0, 1.40, 1.0, 35.0, 90.0},
+      {-2.0, -2.0, -3.0, 1.45, 1.0, 40.0, 110.0}
+   };
    private static final ResourceLocation TENTACLE_KNOCKBACK_MODIFIER =
       ResourceLocation.fromNamespaceAndPath("witherstormmod", "command_block_tentacle_knockback");
 
@@ -467,16 +474,14 @@ class BowelsBossFight {
       for (int i = 0; i < TENTACLES.length; i++) {
          UUID id = tentacles[i];
          if (id != null && level.getEntity(id) instanceof TentacleEntity existing && existing.isAlive()) {
+            applyTentacleOffset(existing, i);
             continue;
          }
 
-         double[] offset = TENTACLES[i];
          TentacleEntity tentacle = WitherStormModEntityTypes.TENTACLE.get().create(level);
          if (tentacle == null) continue;
 
-         Vec3 at = block.position().add(offset[0], offset[1], offset[2]);
-         tentacle.moveTo(at.x, at.y, at.z, (float) offset[3], 0.0F);
-         tentacle.setBaseYaw((float) offset[3]);
+         applyTentacleOffset(tentacle, i);
          tentacle.setDormant(true);
          tentacle.setCanStrangle(false);
          tentacle.setAnimationOffset(block.getRandom().nextInt(35) * 10000);
@@ -492,6 +497,25 @@ class BowelsBossFight {
             tentacles[i] = tentacle.getUUID();
          }
       }
+   }
+
+   /**
+    * Port of TentacleOffsets.apply(): rotate the configured X/Z anchor around the
+    * Command Block's body yaw, then apply its original curl and rotation offsets.
+    */
+   private void applyTentacleOffset(TentacleEntity tentacle, int index) {
+      double[] offset = TENTACLES[index];
+      double horizontalDistance = Math.sqrt(offset[0] * offset[0] + offset[2] * offset[2]);
+      double angle = Math.atan2(offset[0], offset[2]);
+      double rotation = -Math.toRadians(block.yBodyRot);
+      double x = Math.sin(rotation + angle) * horizontalDistance;
+      double z = Math.cos(rotation + angle) * horizontalDistance;
+
+      tentacle.setPos(block.getX() + x, block.getY() + offset[1], block.getZ() + z);
+      tentacle.setBaseYaw((float) offset[6] - block.yBodyRot);
+      tentacle.setBaseXRot((float) offset[5]);
+      tentacle.setBaseXCurl((float) offset[3]);
+      tentacle.setBaseYCurl((float) offset[4]);
    }
 
    void removeTentacles() {

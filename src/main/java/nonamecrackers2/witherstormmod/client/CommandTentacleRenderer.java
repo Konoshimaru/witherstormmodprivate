@@ -36,9 +36,10 @@ public class CommandTentacleRenderer extends EntityRenderer<TentacleEntity> {
       model.animationOffset = entity.getAnimationOffset() / 100.0F;
       model.animationSpeed = entity.isAwakening() ? 6.0F : entity.isDormant() ? 0.3F : 1.0F;
       model.reach = entity.isAwakening() ? 4.0F : 1.0F;
-      model.yRotationalOffset = entity.getBaseYaw() * Mth.DEG_TO_RAD;
-      model.xRotationalOffset = 40.0F * Mth.DEG_TO_RAD;
-      model.xAngularOffset = -entity.getCurl() * 3.0F;
+      model.yRotationalOffset = (entity.getBaseYaw() - 90.0F) * Mth.DEG_TO_RAD;
+      model.xRotationalOffset = entity.getBaseXRot() * Mth.DEG_TO_RAD;
+      model.xAngularOffset = -(entity.getBaseXCurl() + entity.getCurl()) * 3.0F;
+      model.yAngularOffset = entity.getBaseYCurl();
       model.setupAnimations(entity.tickCount + pt, pt);
       model.tentacle.render(stack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light,
          LivingEntityRenderer.getOverlayCoords(entity, 0.0F));
