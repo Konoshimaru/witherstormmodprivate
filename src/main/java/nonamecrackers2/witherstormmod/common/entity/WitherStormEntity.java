@@ -28,6 +28,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
@@ -2085,6 +2086,64 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    @Override public boolean isDeadOrPlayingDead() { return isDeadOrDying() || playDeadDisablesAi(); }
 
    /** Phase 4-7 DefaultClusterSource; Hunchback/Nature/Small are handled separately. */
+   private void convertNearbyFallingBlocks(net.minecraft.server.level.ServerLevel serverLevel) {
+      for (FallingBlockEntity fallingBlock : serverLevel.getEntitiesOfClass(
+            FallingBlockEntity.class, getSearchBox())) {
+         BlockPos pos = fallingBlock.blockPosition();
+         if (!serverLevel.isPositionEntityTicking(pos) || !canSeeOrIsNotInASmallArea(fallingBlock)) {
+            continue;
+         }
+
+         BlockClusterEntity cluster = WitherStormModEntityTypes.BLOCK_CLUSTER.get().create(level());
+         if (cluster == null) {
+            continue;
+         }
+         HashMap<BlockPos, BlockState> states = new HashMap<>();
+         states.put(BlockPos.ZERO, fallingBlock.getBlockState());
+         cluster.populate(states);
+         cluster.setPos(fallingBlock.position());
+         cluster.setRotationDelta(
+            random.nextInt(20) * 0.05F,
+            random.nextInt(20) * 0.05F
+         );
+         cluster.setNoGravity(true);
+         cluster.setPhysics(false);
+         cluster.setCreatedFromFallingBlock(true);
+         fallingBlock.discard();
+         level().addFreshEntity(cluster);
+         trackedEntities.trackEntityToConsume(cluster);
+      }
+   }
+
+   /** Original visibility rule used for falling-block conversion. */
+   private boolean canSeeOrIsNotInASmallArea(Entity target) {
+      int lowestSurface = Integer.MAX_VALUE;
+      for (int x = -5; x < 5; x++) {
+         for (int z = -5; z < 5; z++) {
+            int height = level().getHeight(
+               Heightmap.Types.WORLD_SURFACE,
+               target.getBlockX() + x,
+               target.getBlockZ() + z
+            );
+            lowestSurface = Math.min(lowestSurface, height);
+         }
+      }
+      if (target.getY() >= lowestSurface - 10.0D) {
+         return true;
+      }
+
+      Vec3 start = getEyePosition();
+      Vec3 delta = target.getEyePosition().subtract(start);
+      double distance = delta.length();
+      if (distance > 300.0D) {
+         delta = delta.scale(300.0D / distance);
+      }
+      Vec3 end = start.add(delta);
+      return level().clip(new ClipContext(
+         start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this
+      )).getType() == HitResult.Type.MISS;
+   }
+
    private void spawnClusters() {
       HunchClusterSources.tickDefault(this);
    }
@@ -2191,8 +2250,13 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       } else {
          applyStormFlightMovement();
       }
+      // Match the source registration order: Default, Hunchback, Small, Nature.
+      spawnClusters();
       HunchClusterSources.tick(this);
-      if (getPhase() > 3) spawnClusters();
+      if (WitherStormModConfig.CONVERT_FALLING_BLOCKS.get()
+            && level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+         convertNearbyFallingBlocks(serverLevel);
+      }
 
       double radius = absorptionRadius();
       double radiusSqr = radius * radius;

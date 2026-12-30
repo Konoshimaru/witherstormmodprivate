@@ -61,7 +61,26 @@ final class HunchClusterSources {
       }
 
       if (!storm.isSegment()) {
-         int natureInterval = constantBlackhole ? 1 : switch (phase) {
+         int smallInterval = constantBlackhole ? 6 : switch (phase) {
+            case 0, 1, 2, 3 -> 64;
+            case 4 -> 30;
+            case 5 -> 25;
+            case 6 -> 20;
+            default -> 15;
+         };
+         if (storm.tickCount % smallInterval == 0) {
+            int amount = switch (phase) {
+               case 4 -> 4;
+               case 5 -> 5;
+               case 6 -> 6;
+               case 7 -> 8;
+               default -> 1;
+            };
+            int radius = storm.getEntityConsumptionRadius() * storm.phaseRadiusMultiplier(phase);
+            for (int i = 0; i < amount; i++) {
+               create(storm, Source.SMALL, radius, 1.0F);
+            }
+         }         int natureInterval = constantBlackhole ? 1 : switch (phase) {
             case 0 -> 60;
             case 1 -> 40;
             case 2 -> 20;
@@ -86,26 +105,7 @@ final class HunchClusterSources {
             }
          }
 
-         int smallInterval = constantBlackhole ? 6 : switch (phase) {
-            case 0, 1, 2, 3 -> 64;
-            case 4 -> 30;
-            case 5 -> 25;
-            case 6 -> 20;
-            default -> 15;
-         };
-         if (storm.tickCount % smallInterval == 0) {
-            int amount = switch (phase) {
-               case 4 -> 4;
-               case 5 -> 5;
-               case 6 -> 6;
-               case 7 -> 8;
-               default -> 1;
-            };
-            int radius = storm.getEntityConsumptionRadius() * storm.phaseRadiusMultiplier(phase);
-            for (int i = 0; i < amount; i++) {
-               create(storm, Source.SMALL, radius, 1.0F);
-            }
-         }
+
       }
    }
 
@@ -167,7 +167,8 @@ final class HunchClusterSources {
          }
 
          BlockPos pos = searchCenter.offset(randomX, 0, randomZ);
-         if (!level.isLoaded(pos)) {
+         if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)
+               || !serverLevel.isPositionEntityTicking(pos)) {
             break;
          }
          BlockState state = level.getBlockState(pos);
@@ -200,13 +201,13 @@ final class HunchClusterSources {
          }
 
          if (source == Source.HUNCHBACK && state.is(LESS_FAVORABLE_HUNCH)) {
-            boolean rareStart = random.nextFloat() > 0.995F;
+            boolean rareStart = random.nextDouble() > 0.995D;
             if (storm.getPhase() == 3 && !rareStart) {
                continue;
             }
          }
          if (source == Source.SMALL && state.is(LESS_FAVORABLE)) {
-            if (!(random.nextFloat() > 0.9F)) {
+            if (!(random.nextDouble() > 0.9D)) {
                continue;
             }
          }

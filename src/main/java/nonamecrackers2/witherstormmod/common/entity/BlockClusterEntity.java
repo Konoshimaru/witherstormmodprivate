@@ -91,6 +91,7 @@ public class BlockClusterEntity extends Entity {
    private boolean countsAsConsumption = true;
    private boolean shouldCrumble;
    private boolean createdFromTractorBeam;
+   private boolean createdFromFallingBlock;
    private int headCreatedFrom = -1;
    private double tractorBeamDistanceThreshold;
    /** Original BlockClusterEntity.time counter; Beacon resummon clusters start at 200. */
@@ -159,6 +160,39 @@ public class BlockClusterEntity extends Entity {
 
    public Map<BlockPos, BlockState> getBlocks() {
       return blocks;
+   }
+
+   /** Stores a relative block map, preserving the original cluster extents and centre. */
+   public void populate(Map<BlockPos, BlockState> states) {
+      if (states.isEmpty()) {
+         return;
+      }
+      int minX = 0, minY = 0, minZ = 0;
+      int maxX = 0, maxY = 0, maxZ = 0;
+      for (BlockPos pos : states.keySet()) {
+         minX = Math.min(minX, pos.getX());
+         minY = Math.min(minY, pos.getY());
+         minZ = Math.min(minZ, pos.getZ());
+         maxX = Math.max(maxX, pos.getX());
+         maxY = Math.max(maxY, pos.getY());
+         maxZ = Math.max(maxZ, pos.getZ());
+      }
+      float x = maxX - minX;
+      float y = maxY - minY;
+      float z = maxZ - minZ;
+      setClusterSize(Math.abs(x) + 1.0F, Math.abs(y) + 1.0F, Math.abs(z) + 1.0F);
+      setStartPos(BlockPos.containing(
+         minX + x / 2.0D, minY + y / 2.0D, minZ + z / 2.0D
+      ));
+      setBlocks(new HashMap<>(states));
+   }
+
+   public boolean createdFromFallingBlock() {
+      return this.createdFromFallingBlock;
+   }
+
+   public void setCreatedFromFallingBlock(boolean createdFromFallingBlock) {
+      this.createdFromFallingBlock = createdFromFallingBlock;
    }
 
    /** Block-entity payloads keyed by the same cluster-relative positions as the block states. */
@@ -1099,6 +1133,7 @@ public class BlockClusterEntity extends Entity {
       setShakeTime(tag.getInt("ShakeTime"));
       setShouldCrumble(tag.getBoolean("ShouldCrumble"));
       setCreatedFromTractorBeam(tag.getBoolean("CreatedFromBeam"));
+      setCreatedFromFallingBlock(tag.getBoolean("CreatedFromFallingBlock"));
       setHeadCreatedFrom(tag.contains("HeadCreatedFrom") ? tag.getInt("HeadCreatedFrom") : -1);
       setTractorBeamDistanceThreshold(tag.getDouble("TractorBeamDistanceThreshold"));
       setRotationDelta(tag.getFloat("RotationX"), tag.getFloat("RotationY"));
@@ -1147,6 +1182,7 @@ public class BlockClusterEntity extends Entity {
       tag.putInt("ShakeTime", this.shakeTime);
       tag.putBoolean("ShouldCrumble", this.shouldCrumble);
       tag.putBoolean("CreatedFromBeam", this.createdFromTractorBeam);
+      tag.putBoolean("CreatedFromFallingBlock", this.createdFromFallingBlock);
       tag.putInt("HeadCreatedFrom", this.headCreatedFrom);
       tag.putDouble("TractorBeamDistanceThreshold", this.tractorBeamDistanceThreshold);
       tag.putFloat("FadeStrength", getFadeStrength());

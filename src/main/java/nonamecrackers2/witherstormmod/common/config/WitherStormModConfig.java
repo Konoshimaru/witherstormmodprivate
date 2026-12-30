@@ -18,6 +18,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue DEVOURER_CLUSTER_PICKUP_INTERVAL;
    public static final ModConfigSpec.IntValue CLUSTER_SIZE_MODIFIER;
    public static final ModConfigSpec.BooleanValue CONSTANT_BLACKHOLE;
+   public static final ModConfigSpec.BooleanValue CONVERT_FALLING_BLOCKS;
    public static final ModConfigSpec.BooleanValue CAN_CLUSTERS_SPIRAL_COUNTER_CLOCKWISE;
    public static final ModConfigSpec.IntValue REQUIRED_CONTACTS;
    public static final ModConfigSpec.IntValue REQUIRED_PROXIMITY_SECONDS;
@@ -171,6 +172,9 @@ public final class WitherStormModConfig {
       CONSTANT_BLACKHOLE = BUILDER
          .comment("Removes the normal Hunchback, Nature and Small source pickup delays.")
          .define("constantBlackhole", false);
+      CONVERT_FALLING_BLOCKS = BUILDER
+         .comment("Converts visible, nearby falling blocks into tracked Storm clusters.")
+         .define("convertFallingBlocks", false);
       CAN_CLUSTERS_SPIRAL_COUNTER_CLOCKWISE = BUILDER
          .comment("Allows clusters tagged for reverse rotation to spiral counter-clockwise.")
          .define("canClustersSpiralCounterClockwise", false);
