@@ -178,6 +178,11 @@ public class WitheredPhlegmBlockEntity extends RandomizableContainerBlockEntity 
       return tag;
    }
 
+   @Override
+   public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+      ContainerHelper.loadAllItems(tag, this.items, registries);
+   }
+
    /** The original phlegm suction stops once every inventory slot is occupied. */
    private boolean hasEmptySlot() {
       for (ItemStack stack : this.items) {
