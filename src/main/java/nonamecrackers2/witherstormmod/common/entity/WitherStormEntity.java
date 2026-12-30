@@ -1,5 +1,7 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
+import nonamecrackers2.witherstormmod.common.SickenedEvents;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
