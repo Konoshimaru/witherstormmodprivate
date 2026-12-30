@@ -1998,7 +1998,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
          double distance = target.position().distanceTo(headPos);
          double speed = WitherStormModConfig.TRACTOR_PULL_SPEED.get() * Mth.clamp(distance, 0.1, 1.0);
-         target.setDeltaMovement(headPos.subtract(target.position()).normalize().scale(speed));
+         Entity vehicle = target.getVehicle();
+         boolean pullVehicle = vehicle != null && WitherStormModConfig.SHOULD_PICKUP_VEHICLES.get()
+            && (!(vehicle instanceof LivingEntity vehicleLiving) || canAttack(vehicleLiving));
+         Entity moved = pullVehicle ? vehicle : target;
+         moved.setDeltaMovement(headPos.subtract(target.position()).normalize().scale(speed));
+         moved.hurtMarked = true;
          target.hurtMarked = true;
          target.fallDistance = 0.0F;
 
