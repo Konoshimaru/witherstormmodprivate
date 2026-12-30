@@ -342,14 +342,18 @@ public final class BowelsFight {
       BlockPos middle = start.getPieces().get(0).getBoundingBox().getCenter();
       BlockPos center = new BlockPos(middle.getX(), 0, middle.getZ());
       prepare(bowels, storm, center, rotation);
+      BlockPos locatePos = getLocatePosition(bowels, start);
+      BlockPos pos = findEntrance(bowels, locatePos, rotation, player);
+      if (pos == null) {
+         player.sendSystemMessage(Component.literal("A safe entrance into the bowels could not be found. Please try again."));
+         return;
+      }
+
       player.getPersistentData().putString(OWNER_KEY, storm.toString());
       // The entry location is always available as a fallback; replace it with the
       // Storm's last known location when that entity is currently loaded.
       storeReturnPosition(player, (ServerLevel)player.level(), player.blockPosition());
       rememberReturnPosition(player, storm);
-
-      BlockPos locatePos = getLocatePosition(bowels, start);
-      BlockPos pos = findEntrance(bowels, locatePos, rotation, player);
       player.teleportTo(bowels, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
          player.getYRot(), player.getXRot());
       player.setDeltaMovement(Vec3.ZERO);
@@ -435,8 +439,8 @@ public final class BowelsFight {
          }
       }
 
-      // Last resort: retain the structure-aligned position rather than fail entry.
-      return fallback;
+      // Never teleport into an unverified position when the entrance is obstructed.
+      return null;
    }
 
    /** Requires a solid floor and collision-free standing space for the actual player hitbox. */
