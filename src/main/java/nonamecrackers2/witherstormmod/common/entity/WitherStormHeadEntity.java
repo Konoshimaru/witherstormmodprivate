@@ -249,7 +249,11 @@ public class WitherStormHeadEntity extends Monster implements WitherStormBase {
    @Override
    public Vec3 getHeadPos(int head) { return getBoundingBox().getCenter(); }
    @Override
-   public boolean tractorBeamActive(int head) { return false; }
+   public boolean tractorBeamActive(int head) {
+      // The reference delegates to WitherStormBase's injury/disabled-head check
+      // and then disables the beam only while this severed head is playing dead.
+      return isActive() && !isHurt();
+   }
    @Override
    public float getMouthAnimation(int head, float pt) { return Mth.lerp(pt, mouthOld, mouth); }
    @Override
