@@ -27,13 +27,14 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
    private int tillNextStroll;
    private float strollYawOffset;
    private int dropTime;
-   private int nextDropTime = -1;
+   private int nextDropTime;
    @javax.annotation.Nullable
    private WitherStormEntity.PlayDead lastSyncedParentState;
 
    public WitherStormSegmentEntity(EntityType<? extends WitherStormSegmentEntity> type, Level level) {
       super(type, level);
-      // The original chooses this once when the segment is constructed, not on its first death tick.
+      // Both timers are sampled at construction in the reference implementation.
+      nextDropTime = 120 + random.nextInt(160);
       tillFreeFall = Math.max(220, random.nextInt(260));
    }
 
@@ -150,16 +151,18 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
    }
 
    private void tickDropping(ServerLevel server, WitherStormEntity parent) {
-      if (dropTime > 0) dropTime--;
       var bowels = server.getServer().getLevel(nonamecrackers2.witherstormmod.common.world.BowelsFight.BOWELS);
-      if (bowels == null || parent.getCommandBlockId() == null
-            || !(bowels.getEntity(parent.getCommandBlockId()) instanceof CommandBlockEntity block)
-            || block.getHealth() >= block.getMaxHealth()) return;
-      if (nextDropTime < 0) nextDropTime = 120 + random.nextInt(160);
-      if (--nextDropTime <= 0) {
-         dropTime = 10 + random.nextInt(5);
-         nextDropTime = (int) ((360 + random.nextInt(160)) * Math.max(0.2, block.getHealth() / block.getMaxHealth()));
+      if (bowels != null && parent.getCommandBlockId() != null
+            && bowels.getEntity(parent.getCommandBlockId()) instanceof CommandBlockEntity block
+            && block.getHealth() < block.getMaxHealth()) {
+         if (--nextDropTime == 0) {
+            dropTime = 10 + random.nextInt(5);
+            nextDropTime = (int) ((360 + random.nextInt(160))
+               * Math.max(0.2, block.getHealth() / block.getMaxHealth()));
+         }
       }
+      // The original decrements the active drop interval after scheduling a new one.
+      if (dropTime > 0) dropTime--;
    }
 
    private void fly(WitherStormEntity parent, Vec3 wanted) {
