@@ -1,6 +1,7 @@
 package nonamecrackers2.witherstormmod.common.entity;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -567,7 +568,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    public int getHunchbackConsumptionRadius() {
-      return Math.min(48, getEntityConsumptionRadius());
+      int radius = 12 + (int)Math.round((double)getConsumedEntities() * 0.00445D);
+      return Math.min(48, radius);
    }
 
    /** Original evolution-speed scaling used by cluster rotation and shake thresholds. */
