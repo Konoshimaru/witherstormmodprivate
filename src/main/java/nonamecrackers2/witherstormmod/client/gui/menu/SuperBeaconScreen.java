@@ -84,10 +84,6 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
       }
    }
 
-   private Component getWorkingAreaLabel() {
-      return Component.empty();
-   }
-
    private void applyHighlightedEffect() {
       if (this.highlightedEffectIndex >= 0
             && this.highlightedEffectIndex < this.menu.getValidEffects().size()
@@ -100,16 +96,16 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
    @Override
    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
       if (this.selectEffectButton != null) {
-         this.selectEffectButton.active = !this.showingInfo
+         boolean canSelect = !this.showingInfo
             && this.highlightedEffectIndex >= 0
             && this.highlightedEffectIndex < this.menu.getValidEffects().size()
             && this.highlightedEffectIndex != this.menu.getSelectedEffectIndex()
             && this.menu.getEffectSetCooldown() <= 0;
-         this.selectEffectButton.visible = !this.showingInfo
-            && this.highlightedEffectIndex >= 0
-            && this.highlightedEffectIndex < this.menu.getValidEffects().size()
-            && this.highlightedEffectIndex != this.menu.getSelectedEffectIndex()
-            && this.menu.getEffectSetCooldown() <= 0;
+         this.selectEffectButton.active = canSelect;
+         this.selectEffectButton.visible = canSelect;
+         this.selectEffectButton.setTooltip(this.menu.getEffectSetCooldown() > 0
+            ? Tooltip.create(Component.translatable("gui.witherstormmod.button.select.cooldown.description"))
+            : null);
       }
       if (this.clearEffectButton != null) {
          this.clearEffectButton.active = !this.showingInfo && this.menu.getSelectedEffectIndex() >= 0;
