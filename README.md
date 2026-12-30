@@ -59,7 +59,7 @@ The latest source-level review was performed on **December 29, 2026**, against t
 | Block Clusters | Extraction, pickup, restoration, and distance-based tint/scale are present | Generic block-entity rendering and some phase-specific cluster sizes/filters differ |
 | Formidibomb | Fuse, crater, drops, Storm acquisition, and screen shake exist | Explosion handling is custom and does not reproduce the original explosion event/protection pipeline |
 | Super Beacon and Amulet | Resummoning and tracking features are implemented | A few timing and interaction details still differ |
-| Distant renderer | Remote Storm snapshots and Beacon beam snapshots are present | Distant fog, low-resolution model option, and arbitrary-distance server chunk loading remain outstanding |
+| Distant renderer | Remote Storm and Beacon beam snapshots; original far fog and ten low-resolution body meshes with global/distant LOD settings | Arbitrary-distance server chunk loading and broader configurable tracking range remain outstanding |
 
 ### Highest-priority parity work
 

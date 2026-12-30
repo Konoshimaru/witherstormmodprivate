@@ -15,7 +15,7 @@ import net.minecraft.util.FastColor;
 import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 
-/** Simplified from the original: no low-res models, buffer caching or distant renderer. */
+/** Storm mass/head/tentacle model base with the original optional low-res body selection. Buffer caching and distant-renderer lifecycle remain outside this class. */
 public abstract class AbstractWitherStormModel<T extends WitherStormEntity> {
    public static final String MASS = "mass";
    public static final String LOWRESMASS = "lowResMass";
