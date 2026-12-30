@@ -24,36 +24,6 @@ import nonamecrackers2.witherstormmod.common.entity.WitherSicknessTracker;
 public final class WitherSicknessLayerEvents {
    private static final ResourceLocation TEXTURE_64 = ResourceLocation.fromNamespaceAndPath(
       "witherstormmod", "textures/entity/wither_sickness_layer/wither_sickness_layer.png");
-   private static final ResourceLocation TEXTURE_32 = ResourceLocation.fromNamespaceAndPath(
-      "witherstormmod", "textures/entity/wither_sickness_layer/wither_sickness_layer_32.png");
-   private static final ResourceLocation TEXTURE_64_32 = ResourceLocation.fromNamespaceAndPath(
-      "witherstormmod", "textures/entity/wither_sickness_layer/wither_sickness_layer_64_32.png");
-   private static final ResourceLocation TEXTURE_128 = ResourceLocation.fromNamespaceAndPath(
-      "witherstormmod", "textures/entity/wither_sickness_layer/wither_sickness_layer_128.png");
-
-   /**
-    * The original decal assets are supplied in the UV layouts used by the
-    * vanilla-based Sickened models. Unknown modded entities keep the 64x64
-    * fallback so their renderers are not forced into a guessed texture layout.
-    */
-   private static ResourceLocation textureFor(LivingEntity entity) {
-      if (entity instanceof net.minecraft.world.entity.animal.IronGolem) {
-         return TEXTURE_128;
-      }
-      if (entity instanceof net.minecraft.world.entity.animal.Parrot) {
-         return TEXTURE_32;
-      }
-      if (entity instanceof net.minecraft.world.entity.animal.Cow
-            || entity instanceof net.minecraft.world.entity.animal.Pig
-            || entity instanceof net.minecraft.world.entity.animal.Chicken
-            || entity instanceof net.minecraft.world.entity.animal.Wolf
-            || entity instanceof net.minecraft.world.entity.animal.Cat
-            || entity instanceof net.minecraft.world.entity.monster.Creeper
-            || entity instanceof net.minecraft.world.entity.monster.Spider) {
-         return TEXTURE_64_32;
-      }
-      return TEXTURE_64;
-   }
 
    private WitherSicknessLayerEvents() {
    }
@@ -91,7 +61,7 @@ public final class WitherSicknessLayerEvents {
       }
 
       try {
-         VertexConsumer consumer = event.getMultiBufferSource().getBuffer(RenderType.entityDecal(textureFor(entity)));
+         VertexConsumer consumer = event.getMultiBufferSource().getBuffer(RenderType.entityDecal(TEXTURE_64));
          model.renderToBuffer(event.getPoseStack(), consumer, event.getPackedLight(), OverlayTexture.NO_OVERLAY, argb);
       } finally {
          if (villagerModel != null) {
