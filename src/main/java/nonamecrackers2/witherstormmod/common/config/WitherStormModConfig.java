@@ -42,6 +42,9 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue AUTO_SPAWN_TIME;
    public static final ModConfigSpec.DoubleValue EVOLUTION_MODIFIER;
    public static final ModConfigSpec.DoubleValue ROTATION_SPEED;
+   public static final ModConfigSpec.IntValue FLYING_HEIGHT;
+   public static final ModConfigSpec.BooleanValue DYNAMIC_FLYING_HEIGHT;
+   public static final ModConfigSpec.IntValue DYNAMIC_FLYING_HEIGHT_TIME;
    public static final ModConfigSpec.DoubleValue FLAMING_SKULL_SPEED_MODIFIER;
    public static final ModConfigSpec.IntValue MINIMUM_ROAR_INTERVAL;
    public static final ModConfigSpec.IntValue MAXIMUM_ROAR_INTERVAL;
@@ -211,6 +214,17 @@ public final class WitherStormModConfig {
          .defineInRange("evolutionAttributeModifier", 1.0, 0.0001, 32.0);
       ROTATION_SPEED = BUILDER.comment("Body turn speed from phase 4, in degrees per tick.")
          .defineInRange("rotationSpeed", 0.1, 0.1, 1.0);
+      BUILDER.push("flying_height");
+      FLYING_HEIGHT = BUILDER
+         .comment("Fixed high-phase flight offset above the highest nearby surface.")
+         .defineInRange("flyingHeight", 75, 10, 150);
+      DYNAMIC_FLYING_HEIGHT = BUILDER
+         .comment("Randomly changes the high-phase flight offset between 40 and 80 blocks.")
+         .define("dynamicFlyingHeight", false);
+      DYNAMIC_FLYING_HEIGHT_TIME = BUILDER
+         .comment("Seconds between randomized high-phase flight-height changes.")
+         .defineInRange("dynamicFlyingHeightTime", 60, 15, 1200);
+      BUILDER.pop();
       BUILDER.push("flaming_skulls");
       FLAMING_SKULL_SPEED_MODIFIER = BUILDER
          .comment("Speed modifier for flaming Wither Storm skulls.")

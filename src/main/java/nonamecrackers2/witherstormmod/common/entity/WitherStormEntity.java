@@ -128,6 +128,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final PersistentTrackedEntities trackedEntities = new PersistentTrackedEntities();
    private double cachedFlightHeight = Double.NaN;
    private int nextFlightHeightCheck;
+   private double currentFlyingHeight = 10.0D;
+   private int lastFlyingSwitchTime;
    private final ServerBossEvent stormBossEvent = createStormBossEvent();
    private boolean distantRenderReplica;
    private boolean onDistantRenderer;
@@ -684,7 +686,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       float previousHealth = getHealth();
 
       entityData.set(PHASE, phase);
-      // The collision/render dimensions and flight altitude both change at phase boundaries.
+      // The reference resets its target offset to 10 below phase 4 and the configured
+      // fixed offset at phase 4+, then optionally starts randomized height changes.
+      if (!level().isClientSide) {
+         currentFlyingHeight = phase < 4 ? 10.0D : WitherStormModConfig.FLYING_HEIGHT.get();
+      }
       cachedFlightHeight = Double.NaN;
       nextFlightHeightCheck = 0;
       if (previousPhase < 4 && phase >= 4) {
@@ -2690,11 +2696,24 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
       boolean giant = getPhase() > 3;
       Vec3 velocity = getDeltaMovement().multiply(1.0, 0.6, 1.0);
-      double flightHeight = giant ? 75.0 : 10.0; // original targetFlyingHeight default
-      double ascendSpeed = 0.02;
+      double ascendSpeed = 0.02D;
+
+      if (giant) {
+         if (!WitherStormModConfig.DYNAMIC_FLYING_HEIGHT.get()) {
+            currentFlyingHeight = WitherStormModConfig.FLYING_HEIGHT.get();
+            // The original uses a gentler ascent for a fixed high-phase altitude.
+            ascendSpeed = 0.005D;
+         } else {
+            int timeDiff = tickCount - lastFlyingSwitchTime;
+            if (timeDiff >= WitherStormModConfig.DYNAMIC_FLYING_HEIGHT_TIME.get() * 20) {
+               lastFlyingSwitchTime = tickCount;
+               currentFlyingHeight = 40 + random.nextInt(41);
+            }
+         }
+      }
 
       if (tickCount >= nextFlightHeightCheck || Double.isNaN(cachedFlightHeight)) {
-         double yToStart = Math.min(level().getMaxBuildHeight() - 1.0, getBoundingBox().getCenter().y);
+         double yToStart = Math.min(level().getMaxBuildHeight() - 1.0, getBoundingBox().maxY);
          int radius = Math.max(1, (int) (getBbWidth() * 1.5F));
          Heightmap.Types heightmap = giant
             ? Heightmap.Types.MOTION_BLOCKING_NO_LEAVES
@@ -2725,7 +2744,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          }
 
          if (Double.isInfinite(highest)) highest = getBlockY();
-         cachedFlightHeight = highest + flightHeight;
+         cachedFlightHeight = highest + currentFlyingHeight;
          nextFlightHeightCheck = tickCount + 20;
       }
 
