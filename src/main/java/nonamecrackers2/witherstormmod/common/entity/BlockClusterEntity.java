@@ -67,6 +67,7 @@ public class BlockClusterEntity extends Entity {
    private Map<BlockPos, BlockState> blocks = new HashMap<>();
    private Map<BlockPos, CompoundTag> blockEntityData = new HashMap<>();
    private boolean phlegmPayload;
+   private int phlegmExperienceDivisor = 1;
    private BlockPos origin = BlockPos.ZERO;
    private boolean hasOrigin;
    private UUID stormOwner;
@@ -230,6 +231,12 @@ public class BlockClusterEntity extends Entity {
     * lands, then restored into the newly placed Phlegm blocks.
     */
    public void populatePhlegmPayload(Map<BlockPos, BlockState> states, Map<BlockPos, CompoundTag> tileData) {
+      this.populatePhlegmPayload(states, tileData, tileData.size());
+   }
+
+   public void populatePhlegmPayload(Map<BlockPos, BlockState> states, Map<BlockPos, CompoundTag> tileData,
+         int experienceDivisor) {
+      this.phlegmExperienceDivisor = Math.max(1, experienceDivisor);
       this.phlegmPayload = true;
       this.setPhysics(true);
       this.hasOrigin = false;
@@ -250,16 +257,15 @@ public class BlockClusterEntity extends Entity {
          return;
       }
 
-      int count = this.blockEntityData.size();
-      int perBlock = experience / count;
-      int remainder = experience % count;
-      int index = 0;
+      // Match the reference: divide before filtering empty inventory partitions,
+      // then give every surviving Phlegm block the same quotient without remainder.
+      int perBlock = experience / Math.max(1, this.phlegmExperienceDivisor);
+      if (perBlock <= 0) {
+         return;
+      }
       for (CompoundTag data : this.blockEntityData.values()) {
-         int addition = perBlock + (index++ < remainder ? 1 : 0);
-         if (addition > 0) {
-            long total = (long)data.getInt("StoredXp") + addition;
-            data.putInt("StoredXp", (int)Math.min(Integer.MAX_VALUE, total));
-         }
+         long total = (long)data.getInt("StoredXp") + perBlock;
+         data.putInt("StoredXp", (int)Math.min(Integer.MAX_VALUE, total));
       }
       this.syncBlockEntityData();
    }
@@ -1137,6 +1143,7 @@ public class BlockClusterEntity extends Entity {
          setBlocks(new HashMap<>());
       }
       this.phlegmPayload = tag.getBoolean("PhlegmPayload");
+      this.phlegmExperienceDivisor = Math.max(1, tag.getInt("PhlegmExperienceDivisor"));
       this.dropItems = tag.contains("DropItems")
          ? tag.getBoolean("DropItems") : WitherStormModConfig.BLOCK_CLUSTERS_DROP_ITEMS.get();
       setShakeTime(tag.getInt("ShakeTime"));
@@ -1184,6 +1191,7 @@ public class BlockClusterEntity extends Entity {
       tag.putFloat("YSize", entityData.get(Y_SIZE));
       tag.putFloat("ZSize", entityData.get(Z_SIZE));
       tag.putBoolean("PhlegmPayload", this.phlegmPayload);
+      tag.putInt("PhlegmExperienceDivisor", this.phlegmExperienceDivisor);
       tag.putBoolean("DropItems", this.dropItems);
       tag.putBoolean("HasPhysics", physicsEnabled());
       tag.putBoolean("ForceRender", forceRender());

@@ -46,11 +46,10 @@ public final class ClusterBuilderHelper {
          currentSlot += random.nextInt(3) + 1;
       }
 
-      // The reference appends the final list even when the previous item exactly
-      // filled the last slot. Its XP-per-container division happens before empty
-      // lists are filtered, so preserve that denominator and the discarded remainder.
+      // Preserve the original denominator before filtering empty trailing partitions.
       inventories.add(current);
-      int experiencePerPhlegm = experience / inventories.size();
+      int experienceDivisor = inventories.size();
+      int experiencePerPhlegm = experience / experienceDivisor;
       inventories.removeIf(inventory -> inventory.stream().allMatch(ItemStack::isEmpty));
 
       List<BlockPos> availablePositions = new ArrayList<>(MAX_PAYLOAD_BLOCKS);
@@ -98,7 +97,7 @@ public final class ClusterBuilderHelper {
       if (cluster == null) {
          return null;
       }
-      cluster.populatePhlegmPayload(blocks, blockEntityData);
+      cluster.populatePhlegmPayload(blocks, blockEntityData, experienceDivisor);
       return cluster;
    }
 }
