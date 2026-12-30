@@ -65,6 +65,8 @@ public class BlockClusterEntity extends Entity {
    private static final EntityDataAccessor<Boolean> FORCE_RENDER = SynchedEntityData.defineId(BlockClusterEntity.class, EntityDataSerializers.BOOLEAN);
    private static final int MAX_LIFETIME = 2400;
    private Map<BlockPos, BlockState> blocks = new HashMap<>();
+   /** Incremented whenever the synchronized block payload is replaced; used by client render caches. */
+   private long blocksRevision;
    private Map<BlockPos, CompoundTag> blockEntityData = new HashMap<>();
    private boolean phlegmPayload;
    private int phlegmExperienceDivisor = 1;
@@ -161,6 +163,10 @@ public class BlockClusterEntity extends Entity {
 
    public Map<BlockPos, BlockState> getBlocks() {
       return blocks;
+   }
+
+   public long getBlocksRevision() {
+      return blocksRevision;
    }
 
    /** Stores a relative block map, preserving the original cluster extents and centre. */
@@ -767,6 +773,7 @@ public class BlockClusterEntity extends Entity {
 
    private void setBlocks(Map<BlockPos, BlockState> map) {
       blocks = map;
+      blocksRevision++;
       long[] positions = new long[map.size()];
       int[] states = new int[map.size()];
       int i = 0;
@@ -813,6 +820,7 @@ public class BlockClusterEntity extends Entity {
       }
       if (BLOCKS.equals(accessor)) {
          blocks = decode(entityData.get(BLOCKS));
+         blocksRevision++;
       }
       if (TILE_DATA.equals(accessor)) {
          blockEntityData = decodeBlockEntityData(entityData.get(TILE_DATA));
