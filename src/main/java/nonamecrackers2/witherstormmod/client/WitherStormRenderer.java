@@ -12,6 +12,8 @@ import net.minecraft.client.renderer.entity.WitherBossRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.item.DyeColor;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormCommandBlockModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchbackModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormHunchback1_1Model;
@@ -31,6 +33,7 @@ import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.i
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.AbstractWitherStormModel;
 import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.entity.WitherStormSegmentEntity;
 
 /**
  * Every phase uses the real storm models. The phase 4+ meshes are loaded from recorded data files (see MassModelData).
@@ -156,10 +159,26 @@ public class WitherStormRenderer extends WitherBossRenderer {
       double cameraDistance = camera.getPosition().distanceTo(entity.position());
       float renderDistance = net.minecraft.client.Minecraft.getInstance().options.renderDistance().get() / 16.0F;
       float distanceFade = Mth.clamp((float) (cameraDistance - 200.0F * renderDistance) * 0.005F, 0.0F, 1.0F);
+      float timeOfDay = entity.level().getTimeOfDay(partialTicks) * (float) (Math.PI * 2.0);
+      float daylight = Mth.sin(timeOfDay) * 2.0F + 0.5F;
+      float nightLerp = 1.0F - Mth.clamp(daylight + 0.5F, 0.0F, 1.0F);
+      float distantFogAlpha = distanceFade * (1.0F - nightLerp);
+      // ColorSet.DEFAULT is the reference default for every phase. Resource-pack
+      // per-phase overrides are handled in a later parity pass.
       float beamR = 128.0F / 255.0F;
       float beamG = 77.0F / 255.0F;
       float beamB = 204.0F / 255.0F;
+      float nightR = beamR;
+      float nightG = beamG;
+      float nightB = beamB;
+      beamR = Mth.lerp(nightLerp, beamR, nightR);
+      beamG = Mth.lerp(nightLerp, beamG, nightG);
+      beamB = Mth.lerp(nightLerp, beamB, nightB);
       boolean rainbow = entity.hasCustomName() && entity.getCustomName().getString().equals("jeb_");
+      if (!rainbow && entity instanceof WitherStormSegmentEntity segment) {
+         WitherStormEntity parent = segment.getParent();
+         rainbow = parent != null && parent.hasCustomName() && parent.getCustomName().getString().equals("jeb_");
+      }
 
       for (var entry : model.heads.int2ObjectEntrySet()) {
          int index = entry.getIntKey();
@@ -172,10 +191,21 @@ public class WitherStormRenderer extends WitherBossRenderer {
          float g = beamG;
          float b = beamB;
          if (rainbow) {
-            int rgb = Mth.hsvToRgb(((entity.tickCount / 25.0F) + index / 3.0F) % 1.0F, 1.0F, 1.0F);
-            r = ((rgb >> 16) & 255) / 255.0F;
-            g = ((rgb >> 8) & 255) / 255.0F;
-            b = (rgb & 255) / 255.0F;
+            // Match the source's smooth cycle through the vanilla sheep dye palette.
+            int dyeCount = DyeColor.values().length;
+            int colorTick = entity.tickCount / 25 + entity.getId() + index;
+            DyeColor firstColor = DyeColor.byId(Math.floorMod(colorTick, dyeCount));
+            DyeColor secondColor = DyeColor.byId(Math.floorMod(colorTick + 1, dyeCount));
+            float blend = ((entity.tickCount % 25) + partialTicks) / 25.0F;
+            float[] first = Sheep.getColor(firstColor);
+            float[] second = Sheep.getColor(secondColor);
+            r = first[0] * (1.0F - blend) + second[0] * blend;
+            g = first[1] * (1.0F - blend) + second[1] * blend;
+            b = first[2] * (1.0F - blend) + second[2] * blend;
+         } else if (FormidibombClientConfig.DISTANT_FOG.get()) {
+            r += (0.3F - r) * distantFogAlpha;
+            g += (0.3F - g) * distantFogAlpha;
+            b += (0.3F - b) * distantFogAlpha;
          }
 
          // Match the source renderer's animated-head transform. The body pitch is not
@@ -196,10 +226,11 @@ public class WitherStormRenderer extends WitherBossRenderer {
          stack.mulPose(Axis.ZP.rotation(-part.xRot));
          stack.translate(head.pivotOffsetX / 8.0F * s, head.pivotOffsetY / 8.0F * s, head.pivotOffsetZ / 8.0F * s);
 
-         // The server-side ray trace supplies the first-block cutoff; the reference
-         // converts that world distance back into the model's scaled beam coordinates.
-         double blocked = entity.getTractorBeamLength(index, 160.0);
-         float length = blocked >= 160.0 ? head.tractorBeamDistance : (float) (blocked / model.headScale + 10.0F);
+         // Use the head manager's synchronized per-head cutoff, exactly as the reference
+         // renderer does. A missing cutoff means the full model-defined beam length.
+         double cutoff = entity.getTractorBeamCutoffDistance(index);
+         if (cutoff != -1.0D) cutoff = cutoff / model.headScale + 10.0D;
+         float length = cutoff == -1.0D ? head.tractorBeamDistance : (float) cutoff;
          float start = head.tractorBeamStartSize;
          float end = head.tractorBeamEndSize / head.tractorBeamDistance * length;
          VertexConsumer consumer = buffer.getBuffer(RenderType.lightning());
