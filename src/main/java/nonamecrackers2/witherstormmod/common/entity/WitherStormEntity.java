@@ -51,6 +51,7 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModDamageTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.WitherStormUltimateTargetManager;
+import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.PersistentTrackedEntities;
 import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.PlayDeadManager;
 import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.WitherStormBodyController;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
@@ -98,6 +99,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private int nextClusterPickupTick;
    private final WitherStormHeadPart[] headParts;
    private final WitherStormUltimateTargetManager ultimateTargetManager;
+   private final PersistentTrackedEntities trackedEntities = new PersistentTrackedEntities();
    private double cachedFlightHeight = Double.NaN;
    private int nextFlightHeightCheck;
    private final ServerBossEvent stormBossEvent = createStormBossEvent();
@@ -167,6 +169,27 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          new WitherStormHeadPart(this, 2)
       };
       this.updateHeadParts();
+   }
+
+   /** Registers an extracted cluster with the Storm's persistent absorption tracker. */
+   void trackCluster(BlockClusterEntity cluster) {
+      trackedEntities.trackEntityToConsume(cluster);
+   }
+
+   public PersistentTrackedEntities getTrackedEntities() {
+      return trackedEntities;
+   }
+
+   /** Mirrors the original stationary-target speed-up predicate. */
+   public boolean shouldSpeedUp() {
+      if (getPhase() < 4 || !WitherStormModConfig.SHOULD_CHASE_WHEN_TARGET_STOPPED.get()) {
+         return false;
+      }
+      Vec3 target = ultimateTargetManager.getUltimateTargetPos();
+      return target != null
+         && ultimateTargetManager.isTargetStationary()
+         && position().distanceTo(target) > 122.0D
+         && !ultimateTargetManager.isDistracted();
    }
 
    @Override
@@ -2126,7 +2149,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          // The beam creates the cluster at its far end; begin moving it back along that beam.
          Vec3 pull = origin.subtract(cluster.position());
          if (pull.lengthSqr() > 1.0E-4) cluster.setDeltaMovement(pull.normalize().scale(0.35));
-         if (!level().addFreshEntity(cluster)) cluster.restoreToOrigin();
+         if (level().addFreshEntity(cluster)) trackedEntities.trackEntityToConsume(cluster);
+         else cluster.restoreToOrigin();
          return;
       }
    }
@@ -2145,6 +2169,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    public void aiStep() {
       super.aiStep();
       if (level().isClientSide || !isAlive()) return;
+      if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+         trackedEntities.tick(serverLevel);
+      }
       // The original PlayDeadManager keeps ticking during the invulnerability countdown.
       // Segment creation/maintenance must also continue while play-dead suppresses normal AI.
       if (playDeadManager.tick()) {
@@ -2169,13 +2196,12 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
       double radius = absorptionRadius();
       double radiusSqr = radius * radius;
-      // Items use the normal spherical absorption radius. Owned terrain clusters are
-      // tracked over the wider pickup volume because their source blocks can be below the
-      // flying Storm and therefore outside that sphere; unrelated clusters are never pulled.
+      // Items are discovered spatially; terrain clusters come from the persistent
+      // tracker, including clusters that were saved/reloaded outside this search box.
       AABB pickupArea = getSearchBox().inflate(64.0D, 64.0D, 64.0D);
-      List<Entity> nearby = level().getEntities(this, pickupArea,
-         e -> (e instanceof ItemEntity && isWithinAbsorptionRange(e, radiusSqr))
-            || (e instanceof BlockClusterEntity cluster && cluster.isOwnedBy(getUUID())));
+      List<Entity> nearby = new ArrayList<>(trackedEntities.getCurrentTrackedEntities());
+      nearby.addAll(level().getEntities(this, pickupArea,
+         e -> e instanceof ItemEntity && isWithinAbsorptionRange(e, radiusSqr)));
 
       // Rough chunk loading: the Storm keeps its own area ticking so it does not freeze when players leave.
       if (level() instanceof net.minecraft.server.level.ServerLevel server && tickCount % 20 == 1) {
@@ -2193,6 +2219,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       AABB absorptionBox = getBoundingBox();
       if (getPhase() > 3) absorptionBox = absorptionBox.deflate(getUnmodifiedWidth() / 1.5D);
       for (Entity entity : nearby) {
+         if (entity.isRemoved()) {
+            trackedEntities.stopTrackingEntity(entity);
+            continue;
+         }
          if (entity instanceof ItemEntity item) {
             Vec3 delta = center.subtract(item.position());
             double distance = delta.length();
@@ -2222,6 +2252,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             cluster.hurtMarked = true;
 
             if (absorptionBox.contains(cluster.position())) {
+               trackedEntities.stopTrackingEntity(cluster);
                if (cluster.countsAsConsumption()) addConsumed(cluster.getBlockCount());
                cluster.consumeByStorm();
                continue;
@@ -2232,7 +2263,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                BlockClusterEntity split = cluster.splitAt(Direction.Axis.values()[random.nextInt(3)]);
                if (split != null) {
                   split.setStormOwner(getUUID());
-                  if (!level().addFreshEntity(split)) split.restoreToOrigin();
+                  if (level().addFreshEntity(split)) {
+                     trackedEntities.trackEntityToConsume(split);
+                  } else {
+                     split.restoreToOrigin();
+                  }
                }
             }
          }
@@ -2362,14 +2397,14 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    /** Testing aid: a creative player with the Command Block Book can push the storm one phase forward. */
    @Override
    public void remove(Entity.RemovalReason reason) {
-      // Do not release clusters when their owner is merely being saved for a chunk unload.
+      // Do not release clusters when the Storm is merely being saved for a chunk unload.
       if (!level().isClientSide && reason != Entity.RemovalReason.UNLOADED_TO_CHUNK) {
-         AABB searchBounds = getBoundingBox().inflate(256.0);
-         for (BlockClusterEntity cluster : level().getEntitiesOfClass(BlockClusterEntity.class, searchBounds)) {
-            if (cluster.isOwnedBy(getUUID())) {
+         for (Entity tracked : trackedEntities.getCurrentTrackedEntities()) {
+            if (tracked instanceof BlockClusterEntity cluster && cluster.isOwnedBy(getUUID())) {
                cluster.releaseFromStorm();
             }
          }
+         trackedEntities.clearAll();
       }
       if (reason == Entity.RemovalReason.KILLED || reason == Entity.RemovalReason.DISCARDED) discardSegments();
       super.remove(reason);
@@ -2405,6 +2440,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       tag.putInt("Phase", getPhase());
       tag.putInt("ConsumedEntities", getConsumedEntities());
       ultimateTargetManager.save(tag);
+      tag.put("TrackedEntities", trackedEntities.save());
       for (int head = 0; head < 3; head++) {
          tag.putInt("HeadInjury" + head, entityData.get(headInjuryAccessor(head)));
          tag.putInt("HeadHits" + head, headHits[head]);
@@ -2443,6 +2479,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       entityData.set(DEBRIS_MASK_D, tag.contains("DebrisMaskD") ? tag.getInt("DebrisMaskD") : 15);
       if(tag.contains("BodyPitch")) entityData.set(BODY_PITCH,Mth.clamp(tag.getFloat("BodyPitch"),0.0F,90.0F));
       ultimateTargetManager.read(tag);
+      if (tag.contains("TrackedEntities")) {
+         trackedEntities.read(tag.getCompound("TrackedEntities"));
+      }
       if (tag.contains("ConsumedEntities")) {
          entityData.set(CONSUMED, Math.max(0, tag.getInt("ConsumedEntities")));
       }

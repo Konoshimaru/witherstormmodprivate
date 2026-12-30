@@ -27,7 +27,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -646,13 +645,10 @@ public class BlockClusterEntity extends Entity {
                BlockPos pos = center.offset(x, y, z);
                if (!level().isLoaded(pos)) continue;
                BlockState state = level().getBlockState(pos);
-               // Preserve waterlogged solid blocks as part of the stored BlockState.
-               // Standalone water/lava blocks are excluded because this cluster renderer
-               // does not render free fluid volumes.
+               // Match the reference: source-specific validity is expressed by the
+               // blacklist tags and source predicate, not by destroy speed or fluid type.
                if (state.isAir() || state.is(WITHER_STORM_BLOCK_BLACKLIST)
                      || (smallBlacklist && state.is(WITHER_STORM_SMALL_CLUSTER_BLACKLIST))
-                     || state.getBlock() instanceof LiquidBlock
-                     || state.getDestroySpeed(level(), pos) < 0.0F
                      || !blockFilter.test(state)) continue;
                taken.put(new BlockPos(x, y, z), state);
             }

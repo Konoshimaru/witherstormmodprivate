@@ -86,6 +86,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue BOATING_DISTRACTIONS;
    public static final ModConfigSpec.BooleanValue STROLL_WHEN_HIDDEN;
    public static final ModConfigSpec.BooleanValue RANDOM_SPEED_UP;
+   public static final ModConfigSpec.BooleanValue SHOULD_CHASE_WHEN_TARGET_STOPPED;
    public static final ModConfigSpec.EnumValue<nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.TargetingType> TARGETING_TYPE;
    public static final ModConfigSpec.DoubleValue DISTANCE_MULTIPLIER;
    public static final ModConfigSpec SPEC;
@@ -276,6 +277,8 @@ public final class WitherStormModConfig {
          define("randomStrollingWhenTargetHidden", true);
       RANDOM_SPEED_UP = BUILDER.comment("Allows the Storm to randomly speed up when its target changes.").
          define("randomlySpeedUpWithTargetChange", false);
+      SHOULD_CHASE_WHEN_TARGET_STOPPED = BUILDER.comment("Allows the Storm to accelerate towards a stationary ultimate target once it is sufficiently far away.").
+         define("shouldChaseWhenTargetStopped", true);
       BUILDER.pop();
 
       BUILDER.push("common");
