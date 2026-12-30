@@ -115,7 +115,14 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
       }
       updateStroll(parent, desired);
       tickDropping(server, parent);
-      if (!isDeadOrPlayingDead() && dropTime <= 0) fly(parent, strollPos != null ? strollPos : desired);
+      // The reference keeps segment steering active for the first 200 ticks of
+      // the parent's FALLING state, then lets the segments enter free fall.
+      // Their PlayDeadManager timer is independent and advances while AI is suppressed.
+      boolean fallingMovementWindow = getPlayDeadState() == PlayDead.FALLING
+         && getPlayDeadManager().getTicks() <= 200;
+      if (dropTime <= 0 && !isDeadOrDying() && (!isDeadOrPlayingDead() || fallingMovementWindow)) {
+         fly(parent, strollPos != null ? strollPos : desired);
+      }
       float yaw = parent.yBodyRot + strollYawOffset;
       setYRot(yaw);
       setYBodyRot(yaw);
