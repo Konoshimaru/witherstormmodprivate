@@ -21,11 +21,6 @@ import nonamecrackers2.witherstormmod.common.entity.WitherStormSegmentEntity;
 /** Configurable debris rings and phase-colored night shine, matching the original aura renderer. */
 public final class StormAuraRenderer {
    private static final ResourceLocation SHINE = tex("shine.png");
-   /** segments, bottom radius, top radius, y, height, speed, direction, phase */
-   private static final float[][] RINGS = {
-      {16, 100, 60, 30, 25, 0.02F, 1, 4}, {24, 160, 120, 10, 50, 0.005F, -1, 4}, {24, 180, 100, 30, 60, 0.001F, 1, 4},
-      {24, 130, 50, 80, 10, 0.008F, -1, 4}, {36, 240, 200, 0, 40, 0.002F, 1, 6}, {36, 250, 210, -30, 10, 0.001F, 1, 6}};
-
    private StormAuraRenderer() {
    }
 
@@ -34,47 +29,15 @@ public final class StormAuraRenderer {
    }
 
    public static void render(WitherStormEntity storm, float pt, PoseStack stack, MultiBufferSource buffer, int light) {
-      if (storm.isSegmentEntity()) return;
-      float fade = storm.getAuraAlpha(pt);
-      if (FormidibombClientConfig.RENDER_DEBRIS_RINGS.get()
-            && (!FormidibombClientConfig.HIDE_DEBRIS_RINGS_UNTIL_SPLIT.get() || storm.getPhase() >= 6)) {
-         renderRings(storm, pt, stack, buffer, light);
-      }
+      if (storm.isSegmentEntity() || storm.getPhase() <= 3) return;
       if (FormidibombClientConfig.RENDER_SHINE.get()) {
-         renderShine(storm, pt, fade, stack, buffer);
+         // The reference shine is independent of the play-dead aura fade. Tying it to
+         // getAuraAlpha made the billboard pop in/out during unrelated play-dead states.
+         renderShine(storm, pt, stack, buffer);
       }
    }
 
-   private static void renderRings(WitherStormEntity storm, float pt, PoseStack stack, MultiBufferSource buffer, int light) {
-      double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(storm.position());
-      int alpha = Mth.floor(Mth.clamp((float) (400.0 - distance) * 0.005F, 0.2F, 0.5F) * 255.0F);
-      ResourceLocation ringTexture = BowelsFogColorManager.getDebrisRingTexture(storm.getPhase());
-      VertexConsumer builder = buffer.getBuffer(RenderType.entityTranslucentCull(ringTexture));
-      PoseStack.Pose pose = stack.last();
-      for (float[] ring : RINGS) {
-         if (storm.getPhase() < ring[7]) continue;
-         float spin = (storm.tickCount + pt) * ring[5] * ring[6];
-         float theta = Mth.TWO_PI / ring[0];
-         for (int i = 0; i < ring[0]; i++) {
-            float x = Mth.cos(theta * i + spin), z = Mth.sin(theta * i + spin);
-            float x2 = Mth.cos(theta * (i + 1) + spin), z2 = Mth.sin(theta * (i + 1) + spin);
-            float top = ring[3] + ring[4];
-            float[][] quad = {{x * ring[1], ring[3], z * ring[1], 0, 0}, {x * ring[2], top, z * ring[2], 0, 1},
-               {x2 * ring[2], top, z2 * ring[2], 1, 1}, {x2 * ring[1], ring[3], z2 * ring[1], 1, 0}};
-            for (float[] v : quad) vertex(builder, pose, v, 255, 255, 255, alpha, light, 0.0F, -1.0F, 0.0F);
-            // The reverse face uses the reference back-face UV assignment.
-            float[][] backFace = {
-               {quad[3][0], quad[3][1], quad[3][2], 1, 1},
-               {quad[2][0], quad[2][1], quad[2][2], 1, 0},
-               {quad[1][0], quad[1][1], quad[1][2], 0, 0},
-               {quad[0][0], quad[0][1], quad[0][2], 0, 1}
-            };
-            for (float[] v : backFace) vertex(builder, pose, v, 255, 255, 255, alpha, light, 0.0F, -1.0F, 0.0F);
-         }
-      }
-   }
-
-   private static void renderShine(WitherStormEntity storm, float pt, float fade, PoseStack stack, MultiBufferSource buffer) {
+   private static void renderShine(WitherStormEntity storm, float pt, PoseStack stack, MultiBufferSource buffer) {
       float nightCurve = Mth.sin(storm.level().getTimeOfDay(pt) * Mth.TWO_PI) * 2.0F + 0.5F;
       float night = 1.0F - Mth.clamp(nightCurve + 0.5F, 0.0F, 1.0F);
       float distanceLerp = 1.0F;
@@ -96,7 +59,7 @@ public final class StormAuraRenderer {
          blue = (int) (rainbow[2] * 255.0F);
          baseAlpha = 75;
       }
-      int alpha = Mth.floor(baseAlpha * night * distanceLerp * fade);
+      int alpha = Mth.floor(baseAlpha * night * distanceLerp);
       if (alpha <= 0 || storm.getPhase() <= 3) return;
       Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
       Vec3 dir = camera.subtract(storm.getEyePosition(pt)).normalize();
