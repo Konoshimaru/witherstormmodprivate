@@ -9,6 +9,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.TentacleModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.ThreeHeadedWitherStormModel;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.MassModelData;
+import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.LowResMassModelData;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 
 public class WitherStormTornEvolvedDevourerModel<T extends WitherStormEntity> extends WitherStormEvolvedDevourerModel<T> {
@@ -22,6 +23,7 @@ public class WitherStormTornEvolvedDevourerModel<T extends WitherStormEntity> ex
       );
       PartDefinition root = mesh.getRoot();
       MassModelData.createBodyModel(root, "torn_evolved_devourer");
+      LowResMassModelData.createBodyModel(root, "torn_evolved_devourer");
       PartDefinition tentacles = root.getChild("tentacles");
       TentacleModel.populateDefinition(
          tentacles.addOrReplaceChild("tentacle0", CubeListBuilder.create(), PartPose.ZERO),
