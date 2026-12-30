@@ -70,7 +70,7 @@ public final class PersistentTrackedEntities {
          Entity tracked = iterator.next();
          if (tracked instanceof BlockClusterEntity) {
             iterator.remove();
-            tracked.discard();
+            ((BlockClusterEntity)tracked).destroyFromStormRemoval();
          }
       }
    }
