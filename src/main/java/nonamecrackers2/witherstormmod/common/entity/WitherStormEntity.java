@@ -59,6 +59,7 @@ import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.PersistentTra
 import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.PlayDeadManager;
 import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.WitherStormBodyController;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
+import nonamecrackers2.witherstormmod.common.util.TractorBeamHelper;
 
 /** Phase progression, multipart heads, per-head targeting, absorption and Storm-specific flight behaviour. */
 public class WitherStormEntity extends WitherBoss implements WitherStormBase {
@@ -95,6 +96,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final float[] headXRotO = new float[3];
    private final boolean[] beamLocked = new boolean[3];
    private final int[] headTargetUnseenTicks = new int[3];
+   private final double[] headTractorBeamCutoffDistance = {-1.0D, -1.0D, -1.0D};
    private final int[] headInjuryCooldown = new int[3];
    private final int[] headBiteCooldown = new int[3];
    private final int[] headHits = new int[3];
@@ -767,7 +769,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          headYRotO[i] = getHeadYRot(i);
          headXRotO[i] = getHeadXRot(i);
          mouthO[i] = entityData.get(headMouthAccessor(i));
-         if (level().isClientSide) continue;
+         if (level().isClientSide) {
+            updateTractorBeamCutoffDistance(i);
+            continue;
+         }
 
          float wantYaw = yBodyRot;
          float wantPitch = 0.0F;
@@ -826,6 +831,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          }
          entityData.set(headYawAccessor(i), yaw);
          entityData.set(headPitchAccessor(i), pitch);
+         updateTractorBeamCutoffDistance(i);
          entityData.set(headMouthAccessor(i), mouth);
       }
 
@@ -1849,6 +1855,23 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return calculateHeadPosition(head);
    }
 
+   @Override
+   public double getTractorBeamCutoffDistance(int head) {
+      if (head < 0 || head >= headTractorBeamCutoffDistance.length) return -1.0D;
+      return headTractorBeamCutoffDistance[head];
+   }
+
+   /** Mirrors the original head tick: raycast 250 blocks forward and remember the first obstruction. */
+   private void updateTractorBeamCutoffDistance(int head) {
+      Vec3 headPos = getHeadPos(head);
+      Vec3 end = headPos.add(getHeadViewVector(head).scale(250.0D));
+      HitResult hit = level().clip(new ClipContext(
+         headPos, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
+      ));
+      headTractorBeamCutoffDistance[head] = hit.getType() == HitResult.Type.BLOCK
+         ? headPos.distanceTo(hit.getLocation()) : -1.0D;
+   }
+
    /** Current global target used by the long-range flight controller. */
    public LivingEntity getUltimateTarget() {
       return ultimateTargetManager.getUltimateTarget();
@@ -1919,12 +1942,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    private boolean insideBeam(Entity target, int head) {
-      Vec3 start = getHeadPos(head);
-      Vec3 toTarget = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0).subtract(start);
-      double distance = toTarget.length();
-      Vec3 closest = start.add(getHeadViewVector(head).scale(distance));
-      double off = closest.distanceTo(start.add(toTarget));
-      return off <= 4.0 * (distance + 30.0) * 0.014;
+      return TractorBeamHelper.isInsideTractorBeam(target.position(), this, 4.0D, head);
    }
 
 
@@ -2079,8 +2097,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    Vec3 closestBeamPoint(int head, Vec3 target, double offset) {
-      Vec3 headPos = getHeadPos(head);
-      return headPos.add(getHeadViewVector(head).scale(headPos.distanceTo(target) + offset));
+      return TractorBeamHelper.calculateClosestPoint(target, this, head, offset);
    }
 
    private void pullIn(int head, LivingEntity target, double speed) {
