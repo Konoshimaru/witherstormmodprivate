@@ -148,13 +148,6 @@ public final class WitherStormDistantRenderer {
          }
       }
 
-      // Flush the Storm pass and restore the world fog before drawing distant
-      // Beacon beams; the reference fog only surrounds the remote Storm models.
-      buffers.endBatch();
-      if (distantFog) {
-         FogRenderer.levelFogColor();
-      }
-
       Iterator<Map.Entry<Long, RemoteBeacon>> beaconIterator = REMOTE_BEACONS.entrySet().iterator();
       while (beaconIterator.hasNext()) {
          RemoteBeacon beacon = beaconIterator.next().getValue();
@@ -222,6 +215,14 @@ public final class WitherStormDistantRenderer {
          dispatcher.render(storm, x, y, z, yaw, partialTick,
             event.getPoseStack(), buffers, packedLight);
       }
+
+      // Flush the Storm pass and restore the world fog before drawing distant
+      // Beacon beams; the reference fog only surrounds the remote Storm models.
+      buffers.endBatch();
+      if (distantFog) {
+         FogRenderer.levelFogColor();
+      }
+
       Iterator<Map.Entry<Long, RemoteBeacon>> beaconIterator = REMOTE_BEACONS.entrySet().iterator();
       while (beaconIterator.hasNext()) {
          RemoteBeacon beacon = beaconIterator.next().getValue();
