@@ -46,16 +46,12 @@ public final class ClusterBuilderHelper {
          currentSlot += random.nextInt(3) + 1;
       }
 
-      boolean currentHasItems = current.stream().anyMatch(stack -> !stack.isEmpty());
-      if (currentHasItems || inventories.isEmpty()) {
-         inventories.add(current);
-      }
-      if (experience > 0 && inventories.isEmpty()) {
-         inventories.add(NonNullList.withSize(PHLEGM_SLOTS, ItemStack.EMPTY));
-      }
-      if (inventories.isEmpty() || inventories.size() > MAX_PAYLOAD_BLOCKS) {
-         return null;
-      }
+      // The reference appends the final list even when the previous item exactly
+      // filled the last slot. Its XP-per-container division happens before empty
+      // lists are filtered, so preserve that denominator and the discarded remainder.
+      inventories.add(current);
+      int experiencePerPhlegm = experience / inventories.size();
+      inventories.removeIf(inventory -> inventory.stream().allMatch(ItemStack::isEmpty));
 
       List<BlockPos> availablePositions = new ArrayList<>(MAX_PAYLOAD_BLOCKS);
       for (int x = -1; x <= 1; x++) {
@@ -68,19 +64,18 @@ public final class ClusterBuilderHelper {
 
       Map<BlockPos, BlockState> blocks = new HashMap<>();
       Map<BlockPos, CompoundTag> blockEntityData = new HashMap<>();
-      int baseExperience = experience / inventories.size();
-      int remainder = experience % inventories.size();
+      int containersToPlace = Math.min(inventories.size(), availablePositions.size());
 
-      for (int i = 0; i < inventories.size(); i++) {
+      for (int i = 0; i < containersToPlace; i++) {
          int index = random.nextInt(availablePositions.size());
          BlockPos relativePos = availablePositions.remove(index);
          blocks.put(relativePos, WitherStormModBlocks.WITHERED_PHLEGM_BLOCK.get().defaultBlockState());
 
          CompoundTag data = new CompoundTag();
          ContainerHelper.saveAllItems(data, inventories.get(i), level.registryAccess());
-         data.putInt("StoredXp", baseExperience + (i < remainder ? 1 : 0));
+         data.putInt("StoredXp", experiencePerPhlegm);
          if (customName != null) {
-            data.putString("PhlegmClusterName", customName.getString());
+            data.putString("CustomName", Component.Serializer.toJson(customName, level.registryAccess()));
          }
          blockEntityData.put(relativePos, data);
       }
