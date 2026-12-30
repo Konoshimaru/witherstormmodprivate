@@ -142,8 +142,18 @@ public final class StormAuraRenderer {
       int firstIndex = tickCount % colorCount;
       int secondIndex = (tickCount + 1) % colorCount;
       float progress = ((float) (entity.tickCount % 25) + partialTick) / 25.0F;
-      float[] first = Sheep.getColorArray(DyeColor.byId(firstIndex));
-      float[] second = Sheep.getColorArray(DyeColor.byId(secondIndex));
+      int firstColor = Sheep.getColor(DyeColor.byId(firstIndex));
+      int secondColor = Sheep.getColor(DyeColor.byId(secondIndex));
+      float[] first = {
+         ((firstColor >> 16) & 0xFF) / 255.0F,
+         ((firstColor >> 8) & 0xFF) / 255.0F,
+         (firstColor & 0xFF) / 255.0F
+      };
+      float[] second = {
+         ((secondColor >> 16) & 0xFF) / 255.0F,
+         ((secondColor >> 8) & 0xFF) / 255.0F,
+         (secondColor & 0xFF) / 255.0F
+      };
       return new float[]{
          Mth.lerp(progress, first[0], second[0]),
          Mth.lerp(progress, first[1], second[1]),
