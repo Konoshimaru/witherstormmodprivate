@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
@@ -181,12 +182,13 @@ final class HunchClusterSources {
          cluster.setCountsAsConsumption(source != Source.NATURE);
          if (cluster.getBlockCount() >= 55 && random.nextInt(3) == 0) cluster.setShouldCrumble(true);
 
-         if (source == Source.HUNCHBACK) {
-            float rotationScale = storm.getConsumedEntities() < 10000 ? 0.125F : 0.75F;
+         if (source == Source.DEFAULT) {
+            cluster.setRotationDelta(random.nextInt(20) * 0.05F, random.nextInt(20) * 0.05F);
+         } else {
+            float rotationScale = storm.getConsumedEntities()
+               < storm.adjustAmountForEvolutionSpeed(10000) ? 0.125F : 0.75F;
             cluster.setRotationDelta((random.nextInt(20) - 10) * rotationScale,
                (random.nextInt(20) - 10) * rotationScale);
-         } else {
-            cluster.setRotationDelta(random.nextInt(20) * 0.05F, random.nextInt(20) * 0.05F);
          }
          if (random.nextBoolean()) cluster.addTag("RotateClockwise");
 
@@ -214,16 +216,18 @@ final class HunchClusterSources {
             default -> 0;
          };
       }
-      if (storm.getConsumedEntities() >= 15000) return 0;
-      return random.nextInt(storm.getConsumedEntities() >= 10000 ? 10 : 40);
+      if (storm.getConsumedEntities() >= storm.adjustAmountForEvolutionSpeed(15000)) return 0;
+      return random.nextInt(storm.getConsumedEntities()
+         >= storm.adjustAmountForEvolutionSpeed(10000) ? 10 : 40);
    }
 
-   private static boolean isExposed(Level level, BlockPos pos) {
+   static boolean isExposed(Level level, BlockPos pos) {
       BlockState state = level.getBlockState(pos);
-      if (state.isAir() || !state.getFluidState().isEmpty()) return false;
+      if (state.hasProperty(BlockStateProperties.WATERLOGGED)) return true;
+      if (level.isEmptyBlock(pos) || !level.isLoaded(pos)) return false;
       for (Direction direction : Direction.values()) {
-         BlockState neighbour = level.getBlockState(pos.relative(direction));
-         if (neighbour.isAir() || !neighbour.getFluidState().isEmpty()) return true;
+         BlockPos neighbour = pos.relative(direction);
+         if (level.isEmptyBlock(neighbour) || !level.isLoaded(neighbour)) return true;
       }
       return false;
    }

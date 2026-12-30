@@ -90,6 +90,7 @@ public class BlockClusterEntity extends Entity {
       net.minecraft.network.syncher.SynchedEntityData.defineId(BlockClusterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
    private boolean countsAsConsumption = true;
    private boolean shouldCrumble;
+   private boolean createdFromTractorBeam;
    /** Original BlockClusterEntity.time counter; Beacon resummon clusters start at 200. */
    private int clusterAge;
    private boolean dropItems;
@@ -432,6 +433,14 @@ public class BlockClusterEntity extends Entity {
       return this.shouldCrumble;
    }
 
+   public void setCreatedFromTractorBeam(boolean createdFromTractorBeam) {
+      this.createdFromTractorBeam = createdFromTractorBeam;
+   }
+
+   public boolean createdFromTractorBeam() {
+      return this.createdFromTractorBeam;
+   }
+
    public double getStormPullSpeed(WitherStormEntity storm, double distance) {
       double speed;
       if (storm.getPhase() <= 3) speed = 0.125D;
@@ -513,6 +522,7 @@ public class BlockClusterEntity extends Entity {
       child.setRotationDelta(entityData.get(ROTATION_X), entityData.get(ROTATION_Y));
       child.setDeltaMovement(getDeltaMovement().scale(0.8D));
       child.setShouldCrumble(shouldCrumble());
+      child.setCreatedFromTractorBeam(createdFromTractorBeam());
       child.setFadePos(getFadePos());
       child.setFadeDistanceOffset(getFadeDistanceOffset());
       child.setFadeStrength(getFadeStrength());
@@ -863,6 +873,17 @@ public class BlockClusterEntity extends Entity {
             return;
          }
 
+         // Original performance option: large ordinary clusters clean up loose, unowned
+         // item entities in their bounds. Head tractor-beam clusters are exempt.
+         if (WitherStormModConfig.CLUSTERS_REMOVE_ITEMS.get()
+               && getBlockCount() != 1 && !createdFromTractorBeam) {
+            for (ItemEntity item : level().getEntitiesOfClass(ItemEntity.class, getBoundingBox())) {
+               if (item.isAlive() && item.getOwner() == null) {
+                  item.discard();
+               }
+            }
+         }
+
          if (!onGround()) {
             // The reference keeps airborne clusters for 600 ticks while they remain
             // above the dimension's minimum build height, then drops (optionally) and discards them.
@@ -1034,6 +1055,7 @@ public class BlockClusterEntity extends Entity {
          ? tag.getBoolean("DropItems") : WitherStormModConfig.BLOCK_CLUSTERS_DROP_ITEMS.get();
       setShakeTime(tag.getInt("ShakeTime"));
       setShouldCrumble(tag.getBoolean("ShouldCrumble"));
+      setCreatedFromTractorBeam(tag.getBoolean("CreatedFromBeam"));
       setRotationDelta(tag.getFloat("RotationX"), tag.getFloat("RotationY"));
       this.countsAsConsumption = !tag.contains("CountsAsConsumption") || tag.getBoolean("CountsAsConsumption");
       this.blockEntityData = new HashMap<>();
@@ -1079,6 +1101,7 @@ public class BlockClusterEntity extends Entity {
       tag.putInt("Time", this.clusterAge);
       tag.putInt("ShakeTime", this.shakeTime);
       tag.putBoolean("ShouldCrumble", this.shouldCrumble);
+      tag.putBoolean("CreatedFromBeam", this.createdFromTractorBeam);
       tag.putFloat("FadeStrength", getFadeStrength());
       tag.putInt("FadeDistanceOffset", getFadeDistanceOffset());
       tag.putInt("GroundSink", getSink());

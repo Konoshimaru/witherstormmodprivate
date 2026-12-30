@@ -546,6 +546,15 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return Math.min(48, getEntityConsumptionRadius());
    }
 
+   /** Original evolution-speed scaling used by cluster rotation and shake thresholds. */
+   public int adjustAmountForEvolutionSpeed(int amount) {
+      double configured = WitherStormModConfig.EVOLUTION_MODIFIER.get();
+      if (isResummoned()) {
+         return (int) (amount * (Math.max(0.01D, configured - 0.5D) / configured));
+      }
+      return (int) (amount * configured);
+   }
+
    public float getClusterRadius() {
       return (float) (int) Math.max(1.0F, getPhase() * 0.75F);
    }
@@ -2059,12 +2068,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    /** A source block must have at least one open face, as in the original WorldUtil check. */
    private boolean isExposedClusterBlock(BlockPos pos) {
-      return level().getBlockState(pos.above()).isAir()
-         || level().getBlockState(pos.below()).isAir()
-         || level().getBlockState(pos.north()).isAir()
-         || level().getBlockState(pos.south()).isAir()
-         || level().getBlockState(pos.east()).isAir()
-         || level().getBlockState(pos.west()).isAir();
+      return HunchClusterSources.isExposed(level(), pos);
    }
 
    /**
@@ -2110,6 +2114,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          cluster.populateWithRadius(candidate, radius);
          if (cluster.getBlockCount() == 0) continue;
          cluster.setStormOwner(getUUID());
+         cluster.setCreatedFromTractorBeam(true);
          cluster.setNoGravity(true);
          cluster.setPhysics(false);
          cluster.setTime(50);

@@ -80,6 +80,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue TARGET_RUNAWAY_ATTEMPTS;
    public static final ModConfigSpec.BooleanValue DISTRACTIONS;
    public static final ModConfigSpec.BooleanValue BLOCK_CLUSTERS_DROP_ITEMS;
+   public static final ModConfigSpec.BooleanValue CLUSTERS_REMOVE_ITEMS;
    public static final ModConfigSpec.BooleanValue RANDOM_DISTRACTIONS;
    public static final ModConfigSpec.BooleanValue BOATING_DISTRACTIONS;
    public static final ModConfigSpec.BooleanValue STROLL_WHEN_HIDDEN;
@@ -277,6 +278,9 @@ public final class WitherStormModConfig {
       BLOCK_CLUSTERS_DROP_ITEMS = BUILDER
          .comment("Whether unplaceable blocks from a Block Cluster should drop as items. Disabled by default to avoid extra item entities.")
          .define("blockClustersDropItems", false);
+      CLUSTERS_REMOVE_ITEMS = BUILDER
+         .comment("Whether multi-block clusters remove unowned loose item entities inside their bounds.")
+         .define("clustersRemoveItems", true);
       BUILDER.pop();
 
       RESUMMONED_PHASE = BUILDER.comment("Phase of a Wither Storm resummoned by the Super Beacon")
