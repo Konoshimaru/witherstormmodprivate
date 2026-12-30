@@ -156,8 +156,6 @@ public class WitherStormRenderer extends WitherBossRenderer {
       double cameraDistance = camera.getPosition().distanceTo(entity.position());
       float renderDistance = net.minecraft.client.Minecraft.getInstance().options.renderDistance().get() / 16.0F;
       float distanceFade = Mth.clamp((float) (cameraDistance - 200.0F * renderDistance) * 0.005F, 0.0F, 1.0F);
-      float timeOfDay = entity.level().getTimeOfDay(partialTicks) * (float) (Math.PI * 2.0);
-      float nightLerp = 1.0F - Mth.clamp(Mth.cos(timeOfDay) * 2.0F + 1.0F, 0.0F, 1.0F);
       float beamR = 128.0F / 255.0F;
       float beamG = 77.0F / 255.0F;
       float beamB = 204.0F / 255.0F;
