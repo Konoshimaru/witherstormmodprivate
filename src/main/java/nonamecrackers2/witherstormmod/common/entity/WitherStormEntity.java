@@ -1683,12 +1683,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
    }
 
-   /** Used when the Storm lands on its back during the play-dead sequence. */
-   public void onFallOnBack() {
-      playSound(WitherStormModSoundEvents.WITHER_STORM_THUMP.get(), getSoundVolume() + 3.0F, 1.0F);
-      shake(30.0F, 12.0F);
-   }
-
    /** Sends the same camera-shake payload used by the Formidibomb to tracking clients. */
    public void shake(float duration, float power) {
       if (!level().isClientSide) {
