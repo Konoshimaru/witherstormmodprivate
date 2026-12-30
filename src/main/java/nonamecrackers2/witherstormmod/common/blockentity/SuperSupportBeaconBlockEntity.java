@@ -152,12 +152,12 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
 
    @Override
    public void setShowWorkingArea(boolean showWorkingArea) {
-      super.setShowWorkingArea(showWorkingArea);
       if (this.level != null && this.connectedBeacon != null
             && this.level.getBlockEntity(this.connectedBeacon) instanceof SuperBeaconBlockEntity main
             && main.showWorkingArea() != showWorkingArea) {
          main.setShowWorkingArea(showWorkingArea);
       }
+      super.setShowWorkingArea(showWorkingArea);
    }
 
    public SuperBeaconBlockEntity.Color getColor() {
