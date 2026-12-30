@@ -96,6 +96,8 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue SHOULD_CHASE_WHEN_TARGET_STOPPED;
    public static final ModConfigSpec.EnumValue<nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.TargetingType> TARGETING_TYPE;
    public static final ModConfigSpec.DoubleValue DISTANCE_MULTIPLIER;
+   public static final ModConfigSpec.DoubleValue CHASING_FLYING_SPEED;
+   public static final ModConfigSpec.DoubleValue NORMAL_FLYING_SPEED;
    public static final ModConfigSpec SPEC;
 
    static {
@@ -249,6 +251,15 @@ public final class WitherStormModConfig {
       REVIVAL_TIME_MINUTES = BUILDER.comment("Minutes before it revives.").defineInRange("revivalTimeMinutes", 60, 1, 120);
       REVIVAL_PLAYER_PROTECTION = BUILDER.comment("Minutes after reviving during which players are ignored.")
          .defineInRange("revivalPlayerProtection", 3, 1, 40);
+      BUILDER.pop();
+
+      BUILDER.push("speed");
+      CHASING_FLYING_SPEED = BUILDER
+         .comment("Additional segment speed when the Storm is chasing a stationary target.")
+         .defineInRange("chasingFlyingSpeed", 0.4, 0.01, 1.0);
+      NORMAL_FLYING_SPEED = BUILDER
+         .comment("Additional segment speed when the Storm is not chasing a stationary target.")
+         .defineInRange("normalFlyingSpeed", 0.02, 0.01, 1.0);
       BUILDER.pop();
 
       BUILDER.push("targeting");

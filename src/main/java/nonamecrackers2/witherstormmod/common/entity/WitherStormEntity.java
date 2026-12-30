@@ -202,6 +202,16 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          && !ultimateTargetManager.isDistracted();
    }
 
+   /** Original target-stationary flight-speed modifier (config fallback). */
+   public double getDefaultChasingSpeed() {
+      return WitherStormModConfig.CHASING_FLYING_SPEED.get();
+   }
+
+   /** Original slow-flight-speed modifier (config fallback). */
+   public double getDefaultNormalSpeed() {
+      return WitherStormModConfig.NORMAL_FLYING_SPEED.get();
+   }
+
    @Override
    public boolean isMultipartEntity() {
       return true;

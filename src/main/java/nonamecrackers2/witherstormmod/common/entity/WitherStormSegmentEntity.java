@@ -165,7 +165,17 @@ public class WitherStormSegmentEntity extends WitherStormEntity {
          velocity = new Vec3(velocity.x, (wanted.y - getY()) * ascend, velocity.z);
       }
       Vec3 flat = new Vec3(wanted.x - getX(), 0.0, wanted.z - getZ());
-      double speed = strollPos != null ? 0.01 : parent.isChasingStationaryTarget() ? 0.45 : 0.1;
+      double speed;
+      if (strollPos != null) {
+         speed = 0.01;
+      } else {
+         speed = parent.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+         if (parent.shouldSpeedUp()) {
+            speed += parent.getDefaultChasingSpeed() + 0.05D;
+         } else {
+            speed += parent.getDefaultNormalSpeed() + 0.08D;
+         }
+      }
       speed = Math.min(speed, Math.sqrt(distanceToSqr(wanted)) * 0.01);
       if (flat.horizontalDistance() > 1.0) {
          Vec3 direction = flat.normalize();
