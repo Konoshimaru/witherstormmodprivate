@@ -63,6 +63,8 @@ import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.WitherStormBo
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.util.TractorBeamHelper;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.common.NeoForge;
+import nonamecrackers2.witherstormmod.api.common.event.WitherStormConsumeEvent;
 import nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload;
 
 /** Phase progression, multipart heads, per-head targeting, absorption and Storm-specific flight behaviour. */
@@ -117,6 +119,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private final ServerBossEvent stormBossEvent = createStormBossEvent();
    private boolean distantRenderReplica;
    private boolean onDistantRenderer;
+   private boolean isLocked;
 
    private EntityDataAccessor<Integer> headInjuryAccessor(int head) {
       return switch (head) {
@@ -2029,14 +2032,14 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
          boolean damaged = player.hurt(WitherStormModDamageTypes.witherStormAttack(this), damage);
          if (damaged && !player.isAlive()) {
-            addConsumed(1);
+            consumeEntity(player, 1);
          }
       } else {
          storePet(target);
          boolean damaged = target.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
          if (target.isAlive()) consumedPets.remove(target.getUUID());
          if (damaged && !target.isAlive()) {
-            addConsumed(1);
+            consumeEntity(target, 1);
             if (WitherStormModConfig.HEAL_FROM_CHOMP.get()) {
                heal(target.getMaxHealth() / 2.0F);
             }
@@ -2465,14 +2468,14 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private void consumeTrackedEntity(Entity entity) {
       trackedEntities.stopTrackingEntity(entity);
       if (entity instanceof ItemEntity item) {
-         addConsumed(item.getItem().getCount());
+         consumeEntity(item, item.getItem().getCount());
          item.discard();
       } else if (entity instanceof LivingEntity living) {
          storePet(living);
-         addConsumed(1);
+         consumeEntity(living, 1);
          living.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
       } else {
-         addConsumed(1);
+         consumeEntity(entity, 1);
          entity.discard();
       }
    }
@@ -2559,7 +2562,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
             if (absorptionBox.contains(cluster.position())) {
                trackedEntities.stopTrackingEntity(cluster);
-               if (cluster.countsAsConsumption()) addConsumed(cluster.getBlockCount());
+               if (cluster.countsAsConsumption()) consumeEntity(cluster, cluster.getBlockCount());
                cluster.consumeByStorm();
                continue;
             }
@@ -2701,8 +2704,29 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       setDeltaMovement(velocity);
    }
 
+   /**
+    * Posts the public cancellable consumption event. Cancellation prevents only the
+    * consumed-count update; the absorption or removal operation still completes.
+    */
+   public void consumeEntity(@javax.annotation.Nullable Entity entity, int amount) {
+      WitherStormConsumeEvent event = new WitherStormConsumeEvent(this, entity, amount);
+      if (!NeoForge.EVENT_BUS.post(event).isCanceled()) {
+         addConsumed(event.getConsumedAmount());
+      }
+   }
+
+   public void makeConsumptionLocked(boolean locked) {
+      isLocked = locked;
+   }
+
+   public boolean isConsumptionLocked() {
+      return isLocked;
+   }
+
    private void addConsumed(int amount) {
-      entityData.set(CONSUMED, getConsumedEntities() + amount);
+      if (!isConsumptionLocked()) {
+         entityData.set(CONSUMED, getConsumedEntities() + amount);
+      }
    }
 
    /** Testing aid: a creative player with the Command Block Book can push the storm one phase forward. */
@@ -2749,6 +2773,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       super.addAdditionalSaveData(tag);
       tag.putInt("Phase", getPhase());
       tag.putInt("ConsumedEntities", getConsumedEntities());
+      tag.putBoolean("IsConsumptionLocked", isLocked);
       ultimateTargetManager.save(tag);
       tag.put("TrackedEntities", trackedEntities.save());
       for (int head = 0; head < 3; head++) {
@@ -2773,6 +2798,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       symbiontSummoning.setSummoningDelay(tag.getInt("SymbiontCooldown"));
       entityData.set(RESUMMONED, tag.getBoolean("Resummoned"));
       entityData.set(SHOULD_SHOW_HOLE, tag.getBoolean("ShouldShowHole"));
+      isLocked = tag.getBoolean("IsConsumptionLocked");
       // Set the phase-dependent maximum before vanilla reads the saved health value.
       if (tag.contains("Phase")) {
          int savedPhase = Mth.clamp(tag.getInt("Phase"), 0, MAX_PHASE);
