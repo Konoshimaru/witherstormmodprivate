@@ -7,6 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -169,6 +170,11 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
 
    public boolean isPoweringUp() {
       return this.poweringUpAnimation > 0;
+   }
+
+   /** Reference menu callback invoked after a player selects or clears the primary effect. */
+   public void doPowerUp(ServerPlayer player) {
+      this.playSound(WitherStormModSoundEvents.WITHERED_BEACON_ACTIVATE.get(), 1.0F, 1.0F);
    }
 
    public abstract List<Holder<MobEffect>> getValidEffects();

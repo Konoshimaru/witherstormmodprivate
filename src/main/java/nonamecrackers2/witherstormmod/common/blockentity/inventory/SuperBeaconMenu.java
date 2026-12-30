@@ -9,6 +9,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
@@ -107,6 +108,9 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
       }
       if (buttonId == CLEAR_EFFECT_BUTTON) {
          this.beacon.setEffect(null);
+         if (player instanceof ServerPlayer serverPlayer) {
+            this.beacon.doPowerUp(serverPlayer);
+         }
          return true;
       }
       if (buttonId == TOGGLE_WORKING_AREA_BUTTON) {
@@ -120,6 +124,9 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
             && this.beacon.getEffectSetCooldown() <= 0) {
          this.beacon.setEffect(effects.get(effectIndex));
          this.beacon.setEffectSetCooldown(200);
+         if (player instanceof ServerPlayer serverPlayer) {
+            this.beacon.doPowerUp(serverPlayer);
+         }
          return true;
       }
       return false;
