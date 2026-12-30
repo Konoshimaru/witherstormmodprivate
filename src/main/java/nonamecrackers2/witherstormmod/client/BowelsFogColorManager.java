@@ -55,6 +55,7 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
    private static final Vec3 DEFAULT_FOG =
       new Vec3(133.0D / 255.0D, 69.0D / 255.0D, 62.0D / 255.0D);
    private static final Color DEFAULT_NIGHT_SHINE = new Color(150, 59, 255, 75);
+   private static final Color DEFAULT_TRACTOR_BEAM = new Color(128, 77, 204);
    public record StormTextures(ResourceLocation invulnerable, ResourceLocation main,
          ResourceLocation emissiveDecal, ResourceLocation debrisRing) {
    }
@@ -70,6 +71,8 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
    public static final BowelsFogColorManager INSTANCE = new BowelsFogColorManager();
 
    private volatile Optional<Vec3> bowelsFogColor = Optional.empty();
+   private volatile Color tractorBeamColor = DEFAULT_TRACTOR_BEAM;
+   private volatile Color tractorBeamNightColor = DEFAULT_TRACTOR_BEAM;
    private volatile Map<Integer, StormColors> stormColors = defaultStormColors();
    private volatile Map<Integer, StormTextures> stormTextures = defaultStormTextures();
 
@@ -81,6 +84,8 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
    protected void apply(Map<ResourceLocation, JsonElement> resources,
          ResourceManager resourceManager, ProfilerFiller profiler) {
       Optional<Vec3> loadedBowelsColor = Optional.empty();
+      Color loadedTractorBeamColor = DEFAULT_TRACTOR_BEAM;
+      Color loadedTractorBeamNightColor = DEFAULT_TRACTOR_BEAM;
       Map<Integer, StormColors> loadedStormColors = new java.util.HashMap<>(defaultStormColors());
       Map<Integer, StormTextures> loadedStormTextures = new java.util.HashMap<>(defaultStormTextures());
 
@@ -91,6 +96,14 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
             if ("colors".equals(file)) {
                if (root.has("bowels_fog")) {
                   loadedBowelsColor = Optional.of(readRgb(root.getAsJsonObject("bowels_fog")));
+               }
+               if (root.has("tractor_beams")) {
+                  loadedTractorBeamColor = readColorRgb(root.getAsJsonObject("tractor_beams"));
+                  // The reference uses the day colour for night too unless explicitly overridden.
+                  loadedTractorBeamNightColor = loadedTractorBeamColor;
+               }
+               if (root.has("tractor_beams_night")) {
+                  loadedTractorBeamNightColor = readColorRgb(root.getAsJsonObject("tractor_beams_night"));
                }
 
                StormColors defaultPhaseColors = readStormColors(root, DEFAULT_STORM_COLORS);
@@ -145,6 +158,8 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
       }
 
       this.bowelsFogColor = loadedBowelsColor;
+      this.tractorBeamColor = loadedTractorBeamColor;
+      this.tractorBeamNightColor = loadedTractorBeamNightColor;
       this.stormColors = Map.copyOf(loadedStormColors);
       this.stormTextures = Map.copyOf(loadedStormTextures);
    }
@@ -256,6 +271,10 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
          channel(color, "blue") / 255.0D);
    }
 
+   private static Color readColorRgb(JsonObject color) {
+      return new Color(channel(color, "red"), channel(color, "green"), channel(color, "blue"));
+   }
+
    private static int channel(JsonObject color, String name) {
       int value = color.get(name).getAsInt();
       if (value < 0 || value > 255) {
@@ -266,6 +285,14 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
 
    public static Optional<Vec3> getBowelsFogColor() {
       return INSTANCE.bowelsFogColor;
+   }
+
+   public static Color getTractorBeamColor() {
+      return INSTANCE.tractorBeamColor;
+   }
+
+   public static Color getTractorBeamNightColor() {
+      return INSTANCE.tractorBeamNightColor;
    }
 
    public static StormColors getStormColors(int phase) {
