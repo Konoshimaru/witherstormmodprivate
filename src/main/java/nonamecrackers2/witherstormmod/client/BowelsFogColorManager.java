@@ -108,7 +108,7 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
                      String key = Integer.toString(phase);
                      if (legacy.has(key) && legacy.get(key).isJsonObject()) {
                         loadedStormColors.put(phase,
-                           readStormColors(legacy.getAsJsonObject(key), defaultPhaseColors));
+                           readPhaseSkyColors(legacy.getAsJsonObject(key), defaultPhaseColors));
                      }
                   }
                } else if (root.has("by_phase")) {
@@ -120,7 +120,7 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
                            continue;
                         }
                         loadedStormColors.put(phase,
-                           readStormColors(phaseEntry.getValue().getAsJsonObject(), defaultPhaseColors));
+                           readPhaseSkyColors(phaseEntry.getValue().getAsJsonObject(), defaultPhaseColors));
                      } catch (NumberFormatException exception) {
                         LOGGER.warn("Ignoring invalid Storm color phase key '{}' in {}",
                            phaseEntry.getKey(), entry.getKey());
@@ -213,6 +213,29 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
          readColorOr(object, "night_shine", fallback.nightShine()));
    }
 
+   /** The original by_phase/legacy phase objects replace sky colors only. */
+   private static StormColors readPhaseSkyColors(JsonObject object, StormColors fallback) {
+      if (object.has("day") || object.has("night")) {
+         if (!object.has("day") || !object.has("night")) {
+            throw new IllegalArgumentException("A day/night color set must contain both entries");
+         }
+         JsonObject day = object.getAsJsonObject("day");
+         JsonObject night = object.getAsJsonObject("night");
+         return new StormColors(
+            readRgbOr(day, "sky_darken", fallback.daySky()),
+            readRgbOr(day, "sky_darken_clouds", fallback.dayClouds()),
+            readRgbOr(day, "sky_darken_fog", fallback.dayFog()),
+            readRgbOr(night, "sky_darken", fallback.nightSky()),
+            readRgbOr(night, "sky_darken_clouds", fallback.nightClouds()),
+            readRgbOr(night, "sky_darken_fog", fallback.nightFog()),
+            fallback.nightShine());
+      }
+      return new StormColors(
+         readRgbOr(object, "sky_darken", fallback.daySky()),
+         readRgbOr(object, "sky_darken_clouds", fallback.dayClouds()),
+         readRgbOr(object, "sky_darken_fog", fallback.dayFog()),
+         fallback.nightSky(), fallback.nightClouds(), fallback.nightFog(), fallback.nightShine());
+   }
    private static Color readColorOr(JsonObject object, String name, Color fallback) {
       if (!object.has(name)) {
          return fallback;
