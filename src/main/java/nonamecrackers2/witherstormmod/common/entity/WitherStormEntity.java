@@ -992,13 +992,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             || !(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
       for (int i = 0; i < 2; i++) {
          Entity tracked = segmentIds[i] == null ? null : server.getEntity(segmentIds[i]);
-         if (tracked instanceof WitherStormSegmentEntity segment && segment.isAlive()) {
-            segmentMissingTicks[i] = 0;
-            continue;
-         }
 
-         // Match the reference SegmentsManager.findSegments(): when the parent's saved
-         // UUID no longer points at a loaded entity, recover any loaded segment with the
+         // Match the reference SegmentsManager.findSegments(): scan for every loaded
+         // member of this parent/slot, even when the saved UUID still resolves. If
+         // duplicates exist, keep the one with the longest parent relationship.
          // same parent and slot. If duplicates exist, keep the one with the longest
          // uninterrupted parent relationship (TimeWithParent).
          final int slot = i;
@@ -1018,6 +1015,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             }
             recovered.setParent(this, i);
             segmentIds[i] = recovered.getUUID();
+            segmentMissingTicks[i] = 0;
+            continue;
+         }
+
+         if (tracked instanceof WitherStormSegmentEntity segment && segment.isAlive()) {
             segmentMissingTicks[i] = 0;
             continue;
          }
