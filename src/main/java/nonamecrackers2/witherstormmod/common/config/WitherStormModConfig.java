@@ -10,6 +10,7 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue INCREASE_AMPLIFIER;
    public static final ModConfigSpec.BooleanValue KEEP_SICKNESS_AFTER_RESPAWN;
    public static final ModConfigSpec.BooleanValue PRESERVE_DROPS_FOR_ALL_MOBS;
+   public static final ModConfigSpec.EnumValue<nonamecrackers2.witherstormmod.common.util.ItemPreservationCondition> ITEM_PRESERVATION;
    public static final ModConfigSpec.BooleanValue WITHER_STORM_INVULNERABILITY;
    public static final ModConfigSpec.BooleanValue HEAL_FROM_CHOMP;
    public static final ModConfigSpec.BooleanValue CAN_PICKUP_MOB_CLUSTERS;
@@ -149,6 +150,9 @@ public final class WitherStormModConfig {
       BUILDER.pop();
 
       BUILDER.push("wither_storm");
+      ITEM_PRESERVATION = BUILDER
+         .comment("Determines when player drops are preserved in a Phlegm gravestone and where the cluster is placed.")
+         .defineEnum("itemPreservation", nonamecrackers2.witherstormmod.common.util.ItemPreservationCondition.CHOMPED_OR_KILLED_NEAR_HEAD);
       PRESERVE_DROPS_FOR_ALL_MOBS = BUILDER
          .comment("Whether item drops from any mob killed by the Wither Storm are preserved in Phlegm clusters. Players are always eligible.")
          .define("preserveDropsForAllMobs", false);

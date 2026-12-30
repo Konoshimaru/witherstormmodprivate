@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +20,7 @@ import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.util.ClusterBuilderHelper;
+import nonamecrackers2.witherstormmod.common.util.ItemPreservationCondition;
 
 @EventBusSubscriber(modid = "witherstormmod")
 public final class PhlegmGravestoneEvents {
@@ -31,11 +33,19 @@ public final class PhlegmGravestoneEvents {
    public static void onLivingDrops(LivingDropsEvent event) {
       LivingEntity victim = event.getEntity();
       Level level = victim.level();
-      if (level.isClientSide || !(event.getSource().getEntity() instanceof WitherStormEntity storm)
-            || !storm.isAlive()) {
+      if (level.isClientSide
+            || (!(victim instanceof Player) && !WitherStormModConfig.PRESERVE_DROPS_FOR_ALL_MOBS.get())) {
          return;
       }
-      if (!(victim instanceof Player) && !WitherStormModConfig.PRESERVE_DROPS_FOR_ALL_MOBS.get()) {
+
+      ItemPreservationCondition condition = WitherStormModConfig.ITEM_PRESERVATION.get();
+      Entity damageEntity = condition.useDirectEntity()
+         ? event.getSource().getDirectEntity() : event.getSource().getEntity();
+      if (!(damageEntity instanceof WitherStormEntity storm) || !storm.isAlive()) {
+         return;
+      }
+      Vec3 spawnPosition = condition.getPos(storm, victim);
+      if (spawnPosition == null) {
          return;
       }
 
@@ -54,7 +64,6 @@ public final class PhlegmGravestoneEvents {
          return;
       }
 
-      Vec3 spawnPosition = findClosestHeadOrVictim(storm, victim);
       BlockClusterEntity cluster = ClusterBuilderHelper.buildPhlegmClusterWithItems(
          level, victim.getRandom(), drops, victim.getDisplayName(), 0
       );
@@ -90,21 +99,6 @@ public final class PhlegmGravestoneEvents {
 
       pending.cluster().addStoredExperience(event.getDroppedExperience());
       event.setDroppedExperience(0);
-   }
-
-   private static Vec3 findClosestHeadOrVictim(WitherStormEntity storm, LivingEntity victim) {
-      Vec3 victimPosition = victim.getEyePosition();
-      Vec3 closest = null;
-      double closestDistance = 30.0D * 30.0D;
-      for (int head = 0; head < 3; head++) {
-         Vec3 position = storm.getHeadPos(head);
-         double distance = position.distanceToSqr(victimPosition);
-         if (distance < closestDistance) {
-            closestDistance = distance;
-            closest = position;
-         }
-      }
-      return closest != null ? closest : victimPosition;
    }
 
    private record PendingCluster(BlockClusterEntity cluster, Level level, long createdAt) {
