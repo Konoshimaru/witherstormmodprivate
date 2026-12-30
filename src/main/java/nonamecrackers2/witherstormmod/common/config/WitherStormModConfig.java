@@ -12,6 +12,10 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.BooleanValue PRESERVE_DROPS_FOR_ALL_MOBS;
    public static final ModConfigSpec.BooleanValue WITHER_STORM_INVULNERABILITY;
    public static final ModConfigSpec.BooleanValue HEAL_FROM_CHOMP;
+   public static final ModConfigSpec.BooleanValue CAN_PICKUP_MOB_CLUSTERS;
+   public static final ModConfigSpec.BooleanValue REMOVE_NEARBY_JUNK;
+   public static final ModConfigSpec.DoubleValue TRACTOR_PULL_SPEED;
+   public static final ModConfigSpec.BooleanValue SHOULD_PICKUP_VEHICLES;
    public static final ModConfigSpec.DoubleValue BLOCK_CLUSTER_PULL_SPEED_MODIFIER;
    public static final ModConfigSpec.DoubleValue TRACTOR_BEAM_CLUSTER_SPEED_MODIFIER;
    public static final ModConfigSpec.IntValue CLUSTER_PICKUP_INTERVAL;
@@ -154,6 +158,12 @@ public final class WitherStormModConfig {
       HEAL_FROM_CHOMP = BUILDER
          .comment("Whether the Wither Storm heals for half of a consumed mob maximum health when it successfully eats that mob.")
          .define("healFromChomp", false);
+      CAN_PICKUP_MOB_CLUSTERS = BUILDER
+         .comment("Whether active tractor beams can pull and track multiple eligible entities intersecting the beam.")
+         .define("canPickupMobClusters", true);
+      REMOVE_NEARBY_JUNK = BUILDER
+         .comment("Whether junk item entities near the Wither Storm are immediately removed when no player is touching them.")
+         .define("removeNearbyJunk", true);
       BLOCK_CLUSTER_PULL_SPEED_MODIFIER = BUILDER
          .comment("Multiplier applied to the original block-cluster pull speed.")
          .defineInRange("blockClusterPullSpeedModifier", 1.0, 0.1, 10.0);
@@ -191,6 +201,9 @@ public final class WitherStormModConfig {
          .defineInRange("evolutionAttributeModifier", 1.0, 0.0001, 32.0);
       ROTATION_SPEED = BUILDER.comment("Body turn speed from phase 4, in degrees per tick.")
          .defineInRange("rotationSpeed", 0.1, 0.1, 1.0);
+      SHOULD_PICKUP_VEHICLES = BUILDER
+         .comment("Whether a tractor beam pulls a living target's vehicle together with the target.")
+         .define("shouldPickUpVehicles", true);
       AMULET_OVERRIDE = BUILDER.comment("Allow bound Amulets to override the Wither Storm's target.")
          .define("amuletOverride", true);
       BUILDER.pop();
@@ -235,6 +248,9 @@ public final class WitherStormModConfig {
          defineEnum("ultimateTargetingType", nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.TargetingType.NEAREST);
       DISTANCE_MULTIPLIER = BUILDER.comment("Multiplier applied to the distance used by the Wither Storm's targeting behaviour.").
          defineInRange("distanceMultiplier", 1.0, 0.1, 24.0);
+      TRACTOR_PULL_SPEED = BUILDER
+         .comment("Default speed modifier used when tractor beams pull entities.")
+         .defineInRange("tractorPullSpeedModifier", 0.2, 0.1, 1.0);
       TARGET_FARTHEST_MINUTES = BUILDER.comment("Time, in minutes, between farthest-target selection updates.").
          defineInRange("farthestTargetingTime", 15, 1, 60);
       TARGET_RANDOMIZED_MINUTES = BUILDER.comment("Time, in minutes, between randomized target selection updates.").

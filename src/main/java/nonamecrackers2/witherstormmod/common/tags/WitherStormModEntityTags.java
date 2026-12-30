@@ -12,6 +12,8 @@ public final class WitherStormModEntityTags {
       TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_sickness_immune"));
    public static final TagKey<EntityType<?>> SICKENED_MOBS =
       TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("witherstormmod", "sickened_mobs"));
+   public static final TagKey<EntityType<?>> WITHER_STORM_TARGETING_BLACKLIST =
+      TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm_targeting_blacklist"));
 
    private WitherStormModEntityTags() {
    }

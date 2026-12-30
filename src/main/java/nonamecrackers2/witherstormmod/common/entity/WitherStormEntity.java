@@ -52,6 +52,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModDamageTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
+import nonamecrackers2.witherstormmod.common.tags.WitherStormModItemTags;
+import nonamecrackers2.witherstormmod.common.tags.WitherStormModEntityTags;
 import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.WitherStormUltimateTargetManager;
 import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.PersistentTrackedEntities;
 import nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.PlayDeadManager;
@@ -703,8 +705,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    private double absorptionRadius() {
-      // Keep the radius continuous when the Storm crosses from phase 3 into phase 4.
-      return Math.min(80.0, 12.0 + getConsumedEntities() * 0.00445);
+      return getPhase() <= 3 ? getHunchbackConsumptionRadius() : getEntityConsumptionRadius();
    }
 
    private Vec3 absorptionCenter() {
@@ -1996,7 +1997,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          }
 
          double distance = target.position().distanceTo(headPos);
-         double speed = 0.2 * Mth.clamp(distance, 0.1, 1.0); // original tractorPullSpeedModifier
+         double speed = WitherStormModConfig.TRACTOR_PULL_SPEED.get() * Mth.clamp(distance, 0.1, 1.0);
          target.setDeltaMovement(headPos.subtract(target.position()).normalize().scale(speed));
          target.hurtMarked = true;
          target.fallDistance = 0.0F;
@@ -2009,19 +2010,34 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       pullAllInGiantBeams(handledTargets);
    }
 
-   /** Original phase 4+ rule: everything inside an active beam is pulled toward that head. */
    private void pullAllInGiantBeams(Set<Integer> handled) {
-      for (int head = 0; head < 3; head++) {
-         if (!tractorBeamActive(head) || tickCount < distractedUntil[head]) continue;
-         Vec3 headPos = getHeadPos(head);
-         for (LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(200.0))) {
-            if (living == this || living instanceof WitherBoss || living instanceof WitherSickened || !living.isAlive()
-                  || !canAttack(living) || isInIgnoredRegion(living) || handled.contains(living.getId()) || !insideBeam(living, head)
-                  || hasEscaped(living) || living instanceof Player holder && holder.isBlocking()) continue;
-            if (level().clip(new ClipContext(headPos, living.getEyePosition(), ClipContext.Block.COLLIDER,
-                  ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) continue;
-            handled.add(living.getId());
-            pullIn(head, living, 0.2);
+      if (!WitherStormModConfig.CAN_PICKUP_MOB_CLUSTERS.get()) return;
+
+      for (Entity entity : level().getEntities(this, getSearchBox(), candidate -> !candidate.isSpectator())) {
+         if (isInIgnoredRegion(entity) || trackedEntities.contains(entity)) continue;
+         for (int head = 0; head < 3; head++) {
+            if (!tractorBeamActive(head) || tickCount < distractedUntil[head]
+                  || handled.contains(entity.getId()) || !insideBeam(entity, head)) continue;
+
+            if (entity instanceof LivingEntity living) {
+               if (!isEligibleForBeamPickup(living) || getHeadTarget(head) == living
+                     || isAlreadyTargetedByAnotherHead(head, living)) continue;
+            } else if (!isTractorBeamPullable(entity)) {
+               continue;
+            }
+
+            if (!canHeadSeeEntity(head, entity)) continue;
+            double defaultSpeed = WitherStormModConfig.TRACTOR_PULL_SPEED.get();
+            double speed = isTractorBeamPullable(entity) ? 0.4D
+               : entity instanceof Player ? defaultSpeed
+               : defaultSpeed - 0.05D + new java.util.Random(entity.getId()).nextDouble() * 0.1D;
+            if (entity instanceof LivingEntity living) pullIn(head, living, speed);
+            else pullBeamEntity(head, entity, speed);
+            handled.add(entity.getId());
+            if (isAbsorbableByStorm(entity) && entity.position().distanceTo(getHeadPos(head)) < 20.0D) {
+               trackedEntities.trackEntityToConsume(entity);
+            }
+            break;
          }
       }
    }
@@ -2033,7 +2049,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          LivingEntity target = getHeadTarget(head);
          if (tractorBeamActive(head) && target != null && target.isAlive() && pulled.add(target.getId())) {
             // Original config default tractorPullSpeedModifier = 0.2.
-            pullIn(head, target, 0.2);
+            pullIn(head, target, WitherStormModConfig.TRACTOR_PULL_SPEED.get());
          }
       }
       for (int head = 0; head < 3; head++) {
@@ -2049,7 +2065,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             if (level().clip(new ClipContext(headPos, living.getEyePosition(), ClipContext.Block.COLLIDER,
                   ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) continue;
             pulled.add(living.getId());
-            double speed = living instanceof Player ? 0.2 : 0.2 - 0.05 + new java.util.Random(living.getId()).nextDouble() * 0.1;
+            double defaultSpeed = WitherStormModConfig.TRACTOR_PULL_SPEED.get();
+            double speed = living instanceof Player ? defaultSpeed
+               : defaultSpeed - 0.05 + new java.util.Random(living.getId()).nextDouble() * 0.1;
             pullIn(head, living, speed);
          }
       }
@@ -2065,7 +2083,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       Vec3 goal = target instanceof Player || target.position().distanceTo(headPos) < 25.0
          ? headPos : closestBeamPoint(head, target.position(), -5.0);
       double scaled = speed * Mth.clamp(target.position().distanceTo(goal), 0.1, 1.0);
-      Entity moved = target.getVehicle() != null ? target.getVehicle() : target;
+      Entity vehicle = target.getVehicle();
+      boolean pullVehicle = vehicle != null && WitherStormModConfig.SHOULD_PICKUP_VEHICLES.get()
+         && (!(vehicle instanceof LivingEntity vehicleLiving) || canAttack(vehicleLiving));
+      Entity moved = pullVehicle ? vehicle : target;
       moved.setDeltaMovement(goal.subtract(target.position()).normalize().scale(scaled));
       moved.hurtMarked = true;
       target.fallDistance = 0.0F;
@@ -2221,6 +2242,126 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       }
    }
 
+   private void acquireNearbyAbsorbables() {
+      if (!(level() instanceof net.minecraft.server.level.ServerLevel serverLevel)
+            || !serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
+
+      double radius = absorptionRadius();
+      double extraSearchRadius = getPhase() >= 6 ? 150.0D : 50.0D;
+      AABB pickupArea = getBoundingBox().inflate(radius + extraSearchRadius);
+      List<AABB> playerBounds = serverLevel.getEntitiesOfClass(ServerPlayer.class, pickupArea)
+         .stream().map(Entity::getBoundingBox).toList();
+
+      for (Entity entity : serverLevel.getEntities(this, pickupArea,
+            candidate -> candidate instanceof ItemEntity || candidate instanceof net.minecraft.world.entity.monster.Slime)) {
+         if (trackedEntities.contains(entity) || random.nextFloat() < 0.9F) continue;
+
+         if (entity instanceof ItemEntity item) {
+            ItemStack stack = item.getItem();
+            if (getPhase() > 3 && stack.is(WitherStormModItemTags.JUNK)
+                  && WitherStormModConfig.REMOVE_NEARBY_JUNK.get()) {
+               boolean playerTouching = playerBounds.stream()
+                  .anyMatch(bounds -> bounds.intersects(item.getBoundingBox()));
+               if (!playerTouching) item.discard();
+               continue;
+            }
+
+            double distance = entity.distanceTo(this);
+            if (distance > radius) continue;
+            if (stack.is(WitherStormModItemTags.UNAPPETIZING)
+                  && distance >= (getPhase() <= 3 ? 2.0D : 35.0D)) continue;
+            if (stack.is(WitherStormModItems.COMMAND_BLOCK_BOOK.get())
+                  || stack.is(WitherStormModItemTags.COMMAND_BLOCK_TOOLS)
+                  || stack.is(WitherStormModItems.WITHERED_NETHER_STAR.get())) continue;
+            if (!canTrackEntity(entity)) continue;
+            trackedEntities.trackEntityToConsume(entity);
+            entity.setNoGravity(true);
+         } else if (entity instanceof net.minecraft.world.entity.monster.Slime) {
+            if (entity.distanceTo(this) > radius || !canTrackEntity(entity)) continue;
+            trackedEntities.trackEntityToConsume(entity);
+            entity.setNoGravity(true);
+         }
+      }
+   }
+
+   /** Mirrors the original visibility and cross-segment duplicate-tracking gate. */
+   private boolean canTrackEntity(Entity entity) {
+      if (entity.isRemoved() || !canSeeOrIsNotInASmallArea(entity)) return false;
+      if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+         for (java.util.UUID segmentId : segmentIds) {
+            if (segmentId != null && serverLevel.getEntity(segmentId) instanceof WitherStormSegmentEntity segment
+                  && segment != this && segment.trackedEntities.contains(entity)) return false;
+         }
+      }
+      if (this instanceof WitherStormSegmentEntity segment && segment.getParent() != null
+            && segment.getParent().trackedEntities.contains(entity)) return false;
+      return true;
+   }
+
+   private boolean isAbsorbableByStorm(Entity entity) {
+      return !(entity instanceof Player) && !(entity instanceof net.minecraft.world.entity.item.PrimedTnt);
+   }
+
+   private boolean isTractorBeamPullable(Entity entity) {
+      return entity instanceof net.minecraft.world.entity.vehicle.Boat
+         || entity instanceof net.minecraft.world.entity.vehicle.AbstractMinecart;
+   }
+
+   /** Original DESTROYER_LIVING_ENTITY_SELECTOR exclusions for multi-target beam pickup. */
+   private boolean isEligibleForBeamPickup(LivingEntity living) {
+      return living.isAlive()
+         && isPullTarget(living)
+         && canAttack(living)
+         && !(living instanceof WitherBoss)
+         && !(living instanceof net.minecraft.world.entity.FlyingMob)
+         && !(living instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)
+         && !(living instanceof WitherSickened)
+         && !(living instanceof CommandBlockEntity)
+         && !(living instanceof WitheredSymbiontEntity)
+         && !(living instanceof WitherStormHeadEntity)
+         && !(living instanceof TentacleEntity)
+         && !(living instanceof net.minecraft.world.entity.AmbientCreature)
+         && !(living instanceof net.minecraft.world.entity.decoration.ArmorStand)
+         && !living.getType().is(WitherStormModEntityTags.WITHER_STORM_TARGETING_BLACKLIST);
+   }
+
+   private void pullBeamEntity(int head, Entity target, double speed) {
+      Vec3 headPos = getHeadPos(head);
+      Vec3 goal = target.position().distanceTo(headPos) < 25.0D
+         ? headPos : closestBeamPoint(head, target.position(), -5.0D);
+      double scaledSpeed = speed * Mth.clamp(target.position().distanceTo(goal), 0.1D, 1.0D);
+      Vec3 velocity = goal.subtract(target.position()).normalize().scale(scaledSpeed);
+      target.setDeltaMovement(velocity);
+      target.hurtMarked = true;
+   }
+
+   private void doEntityPulling(Entity entity, Vec3 absorptionPoint, AABB absorptionBox) {
+      Vec3 delta = absorptionPoint.subtract(entity.position());
+      double distance = delta.length();
+      if (distance >= 320.0D || !isEntityTicking(entity.blockPosition())) {
+         entity.setPos(absorptionPoint.x, absorptionPoint.y, absorptionPoint.z);
+      }
+      Vec3 velocity = distance > 1.0E-7D ? delta.scale(0.5D / distance) : Vec3.ZERO;
+      entity.setDeltaMovement(velocity);
+      entity.hurtMarked = true;
+      if (absorptionBox.contains(entity.position())) consumeTrackedEntity(entity);
+   }
+
+   private void consumeTrackedEntity(Entity entity) {
+      trackedEntities.stopTrackingEntity(entity);
+      if (entity instanceof ItemEntity item) {
+         addConsumed(item.getItem().getCount());
+         item.discard();
+      } else if (entity instanceof LivingEntity living) {
+         storePet(living);
+         addConsumed(1);
+         living.hurt(WitherStormModDamageTypes.witherStormAttackMob(this), Float.MAX_VALUE);
+      } else {
+         addConsumed(1);
+         entity.discard();
+      }
+   }
+
    private int getBeamClusterPickupInterval() {
       return switch (getPhase()) {
          case 0, 1, 2 -> 24;
@@ -2264,15 +2405,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             && level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
          convertNearbyFallingBlocks(serverLevel);
       }
-
-      double radius = absorptionRadius();
-      double radiusSqr = radius * radius;
-      // Items are discovered spatially; terrain clusters come from the persistent
-      // tracker, including clusters that were saved/reloaded outside this search box.
-      AABB pickupArea = getSearchBox().inflate(64.0D, 64.0D, 64.0D);
-      List<Entity> nearby = new ArrayList<>(trackedEntities.getCurrentTrackedEntities());
-      nearby.addAll(level().getEntities(this, pickupArea,
-         e -> e instanceof ItemEntity && isWithinAbsorptionRange(e, radiusSqr)));
+      acquireNearbyAbsorbables();
 
       // Rough chunk loading: the Storm keeps its own area ticking so it does not freeze when players leave.
       if (level() instanceof net.minecraft.server.level.ServerLevel server && tickCount % 20 == 1) {
@@ -2284,8 +2417,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       tractorBeams();
       headAttacks();
 
-
-
+      // Include targets acquired by the tractor-beam scan in this tick's pull pass.
+      List<Entity> nearby = new ArrayList<>(trackedEntities.getCurrentTrackedEntities());
       Vec3 center = absorptionCenter();
       AABB absorptionBox = getBoundingBox();
       if (getPhase() > 3) absorptionBox = absorptionBox.deflate(getUnmodifiedWidth() / 1.5D);
@@ -2294,19 +2427,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
             trackedEntities.stopTrackingEntity(entity);
             continue;
          }
-         if (entity instanceof ItemEntity item) {
-            Vec3 delta = center.subtract(item.position());
-            double distance = delta.length();
-            if (absorptionBox.contains(item.position())) {
-               addConsumed(item.getItem().getCount());
-               item.discard();
-            } else if (distance > 1.0E-4D) {
-               item.setDeltaMovement(delta.scale(0.5D / distance));
-               item.hurtMarked = true;
-            }
-            continue;
-         }
-
          if (entity instanceof BlockClusterEntity cluster) {
             if (cluster.isShaking()) continue;
             cluster.setNoGravity(true);
@@ -2344,6 +2464,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
                   }
                }
             }
+         } else {
+            doEntityPulling(entity, center, absorptionBox);
          }
       }
 
