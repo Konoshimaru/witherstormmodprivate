@@ -151,16 +151,46 @@ public class WitherStormRenderer extends WitherBossRenderer {
    private void renderBeams(AbstractWitherStormModel<WitherStormEntity> model, WitherStormEntity entity, PoseStack stack,
                             MultiBufferSource buffer, float partialTicks) {
       if (entity.isDistantRenderReplica() || entity.isDeadOrDying()) return;
+
+      var camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
+      double cameraDistance = camera.getPosition().distanceTo(entity.position());
+      float renderDistance = net.minecraft.client.Minecraft.getInstance().options.renderDistance().get() / 16.0F;
+      float distanceFade = Mth.clamp((float) (cameraDistance - 200.0F * renderDistance) * 0.005F, 0.0F, 1.0F);
+      float timeOfDay = entity.level().getTimeOfDay(partialTicks) * (float) (Math.PI * 2.0);
+      float nightLerp = 1.0F - Mth.clamp(Mth.cos(timeOfDay) * 2.0F + 1.0F, 0.0F, 1.0F);
+      float beamR = 128.0F / 255.0F;
+      float beamG = 77.0F / 255.0F;
+      float beamB = 204.0F / 255.0F;
+      boolean rainbow = entity.hasCustomName() && entity.getCustomName().getString().equals("jeb_");
+
       for (var entry : model.heads.int2ObjectEntrySet()) {
          int index = entry.getIntKey();
-         if (!entity.tractorBeamActive(index)) continue;
          var head = entry.getValue();
+         // The reference checks both whether the beam is active and whether this model head
+         // is eligible to render (disabled secondary heads and injured heads are hidden).
+         if (!entity.tractorBeamActive(index) || !head.shouldRenderTractorBeam(entity, index)) continue;
+
+         float r = beamR;
+         float g = beamG;
+         float b = beamB;
+         if (rainbow) {
+            int rgb = Mth.hsvToRgb(((entity.tickCount / 25.0F) + index / 3.0F) % 1.0F, 1.0F, 1.0F);
+            r = ((rgb >> 16) & 255) / 255.0F;
+            g = ((rgb >> 8) & 255) / 255.0F;
+            b = (rgb & 255) / 255.0F;
+         }
+
+         // Match the source renderer's animated-head transform. The body pitch is not
+         // applied while sleeping, as in the original implementation.
          var part = head.root();
          float s = head.scale;
          stack.pushPose();
          stack.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot)));
-         stack.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partialTicks, entity.getXBodyRotO(), entity.getXBodyRot())));
-         stack.translate((part.x + head.tractorBeamXOffset) / 8.0F * s, -((part.y - head.tractorBeamYOffset) / 8.0F) * s,
+         if (entity.getPose() != net.minecraft.world.entity.Pose.SLEEPING) {
+            stack.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partialTicks, entity.getXBodyRotO(), entity.getXBodyRot())));
+         }
+         stack.translate((part.x + head.tractorBeamXOffset) / 8.0F * s,
+            -((part.y - head.tractorBeamYOffset) / 8.0F) * s,
             -((part.z - head.tractorBeamZOffset) / 8.0F) * s);
          stack.scale(s, s, s);
          stack.mulPose(Axis.ZP.rotation(-part.zRot));
@@ -168,19 +198,24 @@ public class WitherStormRenderer extends WitherBossRenderer {
          stack.mulPose(Axis.ZP.rotation(-part.xRot));
          stack.translate(head.pivotOffsetX / 8.0F * s, head.pivotOffsetY / 8.0F * s, head.pivotOffsetZ / 8.0F * s);
 
+         // The server-side ray trace supplies the first-block cutoff; the reference
+         // converts that world distance back into the model's scaled beam coordinates.
          double blocked = entity.getTractorBeamLength(index, 160.0);
-         float length = blocked >= 160.0 ? head.tractorBeamDistance : (float) (blocked / model.headScale + 10.0);
+         float length = blocked >= 160.0 ? head.tractorBeamDistance : (float) (blocked / model.headScale + 10.0F);
          float start = head.tractorBeamStartSize;
          float end = head.tractorBeamEndSize / head.tractorBeamDistance * length;
          VertexConsumer consumer = buffer.getBuffer(RenderType.lightning());
          Matrix4f matrix = stack.last().pose();
          float[][] near = {{0, start, start}, {0, -start, start}, {0, -start, -start}, {0, start, -start}};
          float[][] far = {{-length, end, end}, {-length, -end, end}, {-length, -end, -end}, {-length, end, -end}};
+         float startAlpha = 0.5F;
+         float endAlpha = 0.5F * (1.0F - distanceFade);
          for (int i = 0; i < 4; i++) {
             int j = (i + 1) % 4;
             float[][] face = {near[i], near[j], far[j], far[i], far[i], far[j], near[j], near[i]};
-            for (float[] v : face) {
-               consumer.addVertex(matrix, v[0], v[1], v[2]).setColor(0.55F, 0.3F, 0.75F, v[0] == 0.0F ? 0.5F : 0.0F);
+            for (float[] vertex : face) {
+               float alpha = vertex[0] == 0.0F ? startAlpha : endAlpha;
+               consumer.addVertex(matrix, vertex[0], vertex[1], vertex[2]).setColor(r, g, b, alpha);
             }
          }
          stack.popPose();
