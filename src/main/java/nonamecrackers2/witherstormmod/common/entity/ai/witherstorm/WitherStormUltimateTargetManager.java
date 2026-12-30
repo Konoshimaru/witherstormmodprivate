@@ -153,15 +153,22 @@ public final class WitherStormUltimateTargetManager {
       } else if (stationaryTicks <= Math.max(2400, runawayTime - distance)) {
          // The target left after being chased: the Storm may lose interest.
          if (stationary && storm.getPhase() > 3) {
-            boolean chance = WitherStormModConfig.RANDOM_DISTRACTIONS.get();
-            boolean never = chance && storm.getRandom().nextInt(30) == 1;
-            boolean always = chance && storm.getRandom().nextInt(10) == 1;
-            if ((mayBeDistracted() || always) && !never) {
-               int minimum = WitherStormModConfig.DISTRACTION_MIN_DISTANCE.get();
-               if (minimum != 0 && storm.position().distanceTo(pos) < followRange + minimum) {
-                  distractionWait = WitherStormModConfig.DISTRACTION_WAIT_MINUTES.get() * 1200 + storm.getRandom().nextInt(1200);
+            // The original suppresses all distraction RNG while the Bowels Command Block
+            // has lost health. Keep the health check before the random draws to preserve
+            // the reference's random sequence as well as its eligibility rule.
+            nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity commandBlock = storm.getBowelsCommandBlock();
+            boolean commandBlockHealthy = commandBlock == null || commandBlock.getHealth() >= commandBlock.getMaxHealth();
+            if (commandBlockHealthy) {
+               boolean chance = WitherStormModConfig.RANDOM_DISTRACTIONS.get();
+               boolean never = chance && storm.getRandom().nextInt(30) == 1;
+               boolean always = chance && storm.getRandom().nextInt(10) == 1;
+               if ((mayBeDistracted() || always) && !never) {
+                  int minimum = WitherStormModConfig.DISTRACTION_MIN_DISTANCE.get();
+                  if (minimum != 0 && storm.position().distanceTo(pos) < followRange + minimum) {
+                     distractionWait = WitherStormModConfig.DISTRACTION_WAIT_MINUTES.get() * 1200 + storm.getRandom().nextInt(1200);
+                  }
+                  makeDistracted(DistractionReason.FINISHED_CHASING);
                }
-               makeDistracted(DistractionReason.FINISHED_CHASING);
             }
          }
          stationary = false;

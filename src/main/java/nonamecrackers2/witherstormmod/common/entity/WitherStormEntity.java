@@ -1107,6 +1107,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    public boolean hasRecentlyBeenRevived() { return playDeadManager.hasRecentlyBeenRevived(); }
    @javax.annotation.Nullable public java.util.UUID getCommandBlockId() { return playDeadManager.getCommandBlockId(); }
+   @javax.annotation.Nullable public CommandBlockEntity getBowelsCommandBlock() { return playDeadManager.getCommandBlock(); }
    public boolean isSegmentEntity() { return isSegment(); }
 
    /** The entrance hole: a 16 block box at the original offset (-3, 34, -24) from the body. */

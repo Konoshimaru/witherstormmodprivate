@@ -37,8 +37,8 @@ The current Storm also has independent head targets, target filtering, beam-spec
 
 - **Flight parity:** the port's `applyStormFlightMovement()` is a reimplementation with local height sampling and phase-dependent acceleration. It is not the original movement/controller implementation. Exact altitude selection, movement state gates and transitions still need comparison and game verification.
 - **Ranged attacks:** the original per-head attack cadence and full attack-goal state gates are not reproduced exactly by the current `headAttacks()` scheduler.
-- **Delayed hole presentation:** the original target manager includes a `tillShowHole` timer. The current port uses the tear-apart condition directly, so the timing of the Bowels opening is not equivalent.
-- **Distraction eligibility:** the original suppresses some distraction decisions while the Bowels Command Block is damaged. The current `mayBeDistracted()` path does not include that Command Block health veto.
+- **Delayed hole presentation:** the original `tillShowHole` countdown is already present in the port. It begins at phase 7 when a player carries a Command Block tool, uses the configured minute delay plus the original randomized 0–4,799 tick offset, persists with target-manager state and sets the synced hole flag when it reaches zero. The exact visual/entry timing still needs an in-game check.
+- **Distraction eligibility:** corrected in the current branch. The port now suppresses the finished-chasing distraction decision while the Bowels Command Block is below maximum health, and performs that check before the random chance draws to preserve the reference's random sequence.
 - **Public target event:** `WitherStormFindUltimateTargetEvent` is implemented and dispatched by `WitherStormUltimateTargetManager` after candidate selection, matching the original event's location in the selection flow. The `WitherStormConsumeEvent` is also implemented and posted by `consumeEntity()` for item, mob, generic entity and cluster consumption. These are not missing APIs; remaining parity work is in the other phase/evolve/speed/extension events and the broader public cluster-source abstraction.
 
 The target manager should therefore be described as substantially ported, not missing, but still incomplete.
@@ -171,7 +171,7 @@ The Storm's override target is the carrier/player, not the entity bound to the s
 1. Verify the restored Pulse implementation in-game, especially high block counts and player motion synchronization.
 2. Verify the restored severed-head distraction/target goals and their exact firework reacquisition timing, then compare Bowels stage timing, beam particles and per-slot tentacle recovery in-game.
 3. Compare the remaining segment death-time/drop-time movement gate against the original `shouldDoCustomMovement()`, then test segment unload/reload and parent recovery.
-4. Restore the Storm's delayed hole timer and Command Block-health distraction veto; verify the restored phase/evolve/speed event hooks with listeners, then match the original per-head attack cadence and flight-controller timing.
+4. Verify the existing delayed hole countdown and restored Command Block-health distraction veto in-game; test phase/evolve/speed event hooks with listeners, then match the original per-head attack cadence and flight-controller timing.
 5. Correct the Wither Skulls offsets and Fireball orbit physics/synchronization; restore spell-loop suppliers and intense-theme behavior.
 6. In-game verify generic block-entity cluster capture/render/restore; finish the phase 0–3 source comparison and test the already-restored phase 4–7 Small Cluster selection in live terrain.
 7. Complete the remaining Formidibomb entity-protection and explosion-event behavior; the original block-explosion calculator, drop eligibility and block callbacks have now been restored.
