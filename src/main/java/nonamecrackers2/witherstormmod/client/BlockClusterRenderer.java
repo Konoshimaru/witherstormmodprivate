@@ -65,9 +65,12 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          }
          var model = dispatcher.getBlockModel(state);
          var random = RandomSource.create(state.getSeed(entity.getStartPos()));
-         for (RenderType renderType : model.getRenderTypes(state, random, ModelData.EMPTY)) {
-            grouped.computeIfAbsent(renderType, ignored -> new LinkedHashMap<>())
-               .put(entry.getKey(), state);
+         var renderTypes = model.getRenderTypes(state, random, ModelData.EMPTY);
+         for (RenderType renderType : RenderType.chunkBufferLayers()) {
+            if (renderTypes.contains(renderType)) {
+               grouped.computeIfAbsent(renderType, ignored -> new LinkedHashMap<>())
+                  .put(entry.getKey(), state);
+            }
          }
       }
 
