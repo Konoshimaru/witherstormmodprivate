@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.entity.WitherBossRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
-import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.item.DyeColor;
 import nonamecrackers2.witherstormmod.client.BowelsFogColorManager;
 import nonamecrackers2.witherstormmod.client.renderer.entity.model.witherstorm.impl.WitherStormCommandBlockModel;
@@ -193,8 +192,8 @@ public class WitherStormRenderer extends WitherBossRenderer {
             DyeColor firstColor = DyeColor.byId(Math.floorMod(colorTick, dyeCount));
             DyeColor secondColor = DyeColor.byId(Math.floorMod(colorTick + 1, dyeCount));
             float blend = ((entity.tickCount % 25) + partialTicks) / 25.0F;
-            float[] first = Sheep.getColor(firstColor);
-            float[] second = Sheep.getColor(secondColor);
+            float[] first = firstColor.getTextureDiffuseColors();
+            float[] second = secondColor.getTextureDiffuseColors();
             r = first[0] * (1.0F - blend) + second[0] * blend;
             g = first[1] * (1.0F - blend) + second[1] * blend;
             b = first[2] * (1.0F - blend) + second[2] * blend;
