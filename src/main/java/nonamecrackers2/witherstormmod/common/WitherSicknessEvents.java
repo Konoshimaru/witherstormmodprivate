@@ -18,6 +18,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherSicknessTracker;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
+import nonamecrackers2.witherstormmod.common.accessor.LivingEntityDeathProtectionAccessor;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEffects;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
 
@@ -83,6 +84,16 @@ public final class WitherSicknessEvents {
       LivingEntity entity = event.getEntity();
       if (WitherSicknessTracker.isInfected(entity) || WitherSicknessTracker.isBeingCured(entity)) {
          event.setResult(MobDespawnEvent.Result.DENY);
+      }
+   }
+
+   /** Keeps the sickness effect through the original temporary death-protection window. */
+   @SubscribeEvent
+   public static void onEffectRemove(MobEffectEvent.Remove event) {
+      if (event.getEffect().is(WitherStormModEffects.WITHER_SICKNESS)
+            && event.getEntity() instanceof LivingEntityDeathProtectionAccessor accessor
+            && accessor.witherstormmod$hasDeathProtection()) {
+         event.setCanceled(true);
       }
    }
 
