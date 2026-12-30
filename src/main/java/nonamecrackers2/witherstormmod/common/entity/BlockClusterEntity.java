@@ -547,8 +547,6 @@ public class BlockClusterEntity extends Entity {
             }
          }
       }
-      this.setPhysics(false);
-      this.setNoGravity(true);
       setBlocks(removed);
       this.blockEntityData = capturedTileData;
       syncBlockEntityData();
