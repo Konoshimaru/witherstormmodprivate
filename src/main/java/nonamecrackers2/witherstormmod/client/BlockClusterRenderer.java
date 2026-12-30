@@ -42,22 +42,25 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
    private static final Map<BlockClusterEntity, RenderCache> RENDER_CACHE = new WeakHashMap<>();
 
    private static final class RenderCache {
-      private final Map<BlockPos, BlockState> states;
+      private final long revision;
       private final Map<RenderType, Map<BlockPos, BlockState>> grouped;
 
-      private RenderCache(Map<BlockPos, BlockState> states, Map<RenderType, Map<BlockPos, BlockState>> grouped) {
-         this.states = new LinkedHashMap<>(states);
+      private RenderCache(long revision, Map<RenderType, Map<BlockPos, BlockState>> grouped) {
+         this.revision = revision;
          this.grouped = grouped;
       }
    }
 
    private static Map<RenderType, Map<BlockPos, BlockState>> getRenderGroups(
          BlockClusterEntity entity, net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher) {
-      Map<BlockPos, BlockState> blocks = entity.getBlocks();
+      long revision = entity.getBlocksRevision();
       RenderCache cached = RENDER_CACHE.get(entity);
-      if (cached != null && cached.states.equals(blocks)) {
+      // The reference rebuilds these groups only when the synchronized BLOCKS payload changes.
+      // Avoid scanning and comparing the complete block map on every rendered frame.
+      if (cached != null && cached.revision == revision) {
          return cached.grouped;
       }
+      Map<BlockPos, BlockState> blocks = entity.getBlocks();
 
       Map<RenderType, Map<BlockPos, BlockState>> grouped = new LinkedHashMap<>();
       for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
@@ -76,7 +79,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          }
       }
 
-      RENDER_CACHE.put(entity, new RenderCache(blocks, grouped));
+      RENDER_CACHE.put(entity, new RenderCache(revision, grouped));
       return grouped;
    }
    public BlockClusterRenderer(EntityRendererProvider.Context context) {
@@ -201,11 +204,14 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
     */
    private static final class BlockClusterWorld implements BlockAndTintGetter {
       private final net.minecraft.world.level.Level wrapped;
-      private final BlockClusterEntity cluster;
+      private final Map<BlockPos, BlockState> blocks;
+      private final BlockPos startPos;
+      private final BlockPos.MutableBlockPos relativePos = new BlockPos.MutableBlockPos();
 
       private BlockClusterWorld(net.minecraft.world.level.Level wrapped, BlockClusterEntity cluster) {
          this.wrapped = wrapped;
-         this.cluster = cluster;
+         this.blocks = cluster.getBlocks();
+         this.startPos = cluster.getStartPos();
       }
 
       @Override
@@ -215,7 +221,11 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
 
       @Override
       public BlockState getBlockState(BlockPos pos) {
-         BlockState state = this.cluster.getBlocks().get(pos.subtract(this.cluster.getStartPos()));
+         // Reuse a mutable lookup position instead of allocating a new BlockPos for
+         // every neighbour query made by every carried block model.
+         this.relativePos.set(pos.getX() - this.startPos.getX(),
+            pos.getY() - this.startPos.getY(), pos.getZ() - this.startPos.getZ());
+         BlockState state = this.blocks.get(this.relativePos);
          return state == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : state;
       }
 
