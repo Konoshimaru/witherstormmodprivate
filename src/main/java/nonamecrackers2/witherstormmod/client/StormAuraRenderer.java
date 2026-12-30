@@ -3,6 +3,7 @@ package nonamecrackers2.witherstormmod.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import java.awt.Color;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -16,7 +17,6 @@ import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 
 /** Debris rings and the night shine. Both fade out when the Storm plays dead. */
 public final class StormAuraRenderer {
-   private static final ResourceLocation DEBRIS = tex("debris.png");
    private static final ResourceLocation SHINE = tex("shine.png");
    /** segments, bottom radius, top radius, y, height, speed, direction, phase */
    private static final float[][] RINGS = {
@@ -45,7 +45,8 @@ public final class StormAuraRenderer {
    private static void renderRings(WitherStormEntity storm, float pt, PoseStack stack, MultiBufferSource buffer, int light) {
       double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(storm.position());
       int alpha = Mth.floor(Mth.clamp((float) (400.0 - distance) * 0.005F, 0.2F, 0.5F) * 255.0F);
-      VertexConsumer builder = buffer.getBuffer(RenderType.entityTranslucentCull(DEBRIS));
+      ResourceLocation ringTexture = BowelsFogColorManager.getDebrisRingTexture(storm.getPhase());
+      VertexConsumer builder = buffer.getBuffer(RenderType.entityTranslucentCull(ringTexture));
       PoseStack.Pose pose = stack.last();
       for (float[] ring : RINGS) {
          if (storm.getPhase() < ring[7]) continue;
@@ -80,7 +81,8 @@ public final class StormAuraRenderer {
          double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(storm.position());
          distanceLerp = Mth.clamp((float) (distance - 200.0F * renderDistance) * 0.005F, 0.0F, 1.0F);
       }
-      int alpha = Mth.floor(75.0F * night * distanceLerp * fade);
+      Color shineColor = BowelsFogColorManager.getNightShineColor(storm.getPhase());
+      int alpha = Mth.floor(shineColor.getAlpha() * night * distanceLerp * fade);
       if (alpha <= 0 || storm.getPhase() <= 3) return;
       Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
       Vec3 dir = camera.subtract(storm.getEyePosition(pt)).normalize();
@@ -100,7 +102,7 @@ public final class StormAuraRenderer {
       VertexConsumer builder = buffer.getBuffer(RenderType.entityTranslucent(SHINE));
       float[][] quad = {{0, 0, 0, 0, 0}, {0, 1, 0, 0, 1},
          {1, 1, 0, 1, 1}, {1, 0, 0, 1, 0}};
-      for (float[] v : quad) vertex(builder, stack.last(), v, 150, 59, 255, alpha, LightTexture.FULL_BRIGHT, 0.0F, 1.0F, 1.0F);
+      for (float[] v : quad) vertex(builder, stack.last(), v, shineColor.getRed(), shineColor.getGreen(), shineColor.getBlue(), alpha, LightTexture.FULL_BRIGHT, 0.0F, 1.0F, 1.0F);
       stack.popPose();
    }
 

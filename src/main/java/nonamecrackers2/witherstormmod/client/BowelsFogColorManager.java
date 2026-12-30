@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.awt.Color;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
@@ -28,7 +29,8 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
          Vec3 dayFog,
          Vec3 nightSky,
          Vec3 nightClouds,
-         Vec3 nightFog) {
+         Vec3 nightFog,
+         Color nightShine) {
       public Vec3 sky(float nightLerp) {
          return blendDayNight(this.daySky, this.nightSky, nightLerp);
       }
@@ -52,13 +54,17 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
       new Vec3(28.0D / 255.0D, 10.0D / 255.0D, 27.0D / 255.0D);
    private static final Vec3 DEFAULT_FOG =
       new Vec3(133.0D / 255.0D, 69.0D / 255.0D, 62.0D / 255.0D);
+   private static final Color DEFAULT_NIGHT_SHINE = new Color(150, 59, 255, 75);
+   private static final ResourceLocation DEFAULT_DEBRIS_RING =
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "textures/entity/wither_storm/debris.png");
    private static final StormColors DEFAULT_STORM_COLORS =
-      new StormColors(DEFAULT_SKY, DEFAULT_CLOUDS, DEFAULT_FOG, null, null, null);
+      new StormColors(DEFAULT_SKY, DEFAULT_CLOUDS, DEFAULT_FOG, null, null, null, DEFAULT_NIGHT_SHINE);
 
    public static final BowelsFogColorManager INSTANCE = new BowelsFogColorManager();
 
    private volatile Optional<Vec3> bowelsFogColor = Optional.empty();
    private volatile Map<Integer, StormColors> stormColors = defaultStormColors();
+   private volatile Map<Integer, ResourceLocation> debrisRingTextures = defaultDebrisRingTextures();
 
    private BowelsFogColorManager() {
       super(GSON, "config");
@@ -69,62 +75,87 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
          ResourceManager resourceManager, ProfilerFiller profiler) {
       Optional<Vec3> loadedBowelsColor = Optional.empty();
       Map<Integer, StormColors> loadedStormColors = new java.util.HashMap<>(defaultStormColors());
+      Map<Integer, ResourceLocation> loadedDebrisRingTextures = new java.util.HashMap<>(defaultDebrisRingTextures());
 
       for (Map.Entry<ResourceLocation, JsonElement> entry : resources.entrySet()) {
-         if (!"colors".equals(entry.getKey().getPath())) {
-            continue;
-         }
-
+         String file = entry.getKey().getPath();
          try {
             JsonObject root = entry.getValue().getAsJsonObject();
-            if (root.has("bowels_fog")) {
-               loadedBowelsColor = Optional.of(readRgb(root.getAsJsonObject("bowels_fog")));
-            }
-
-            StormColors defaultPhaseColors = readStormColors(root, DEFAULT_STORM_COLORS);
-            for (int phase = 0; phase <= 7; phase++) {
-               loadedStormColors.put(phase, defaultPhaseColors);
-            }
-
-            int formatVersion = root.has("format_version")
-               ? root.get("format_version").getAsInt() : 1;
-
-            // Compatibility with the original pre-v2 colors.json layout.
-            if (root.has("sky_colors") && formatVersion < 2) {
-               JsonObject legacy = root.getAsJsonObject("sky_colors");
-               for (int phase = 5; phase <= 7; phase++) {
-                  String key = Integer.toString(phase);
-                  if (legacy.has(key) && legacy.get(key).isJsonObject()) {
-                     loadedStormColors.put(phase,
-                        readStormColors(legacy.getAsJsonObject(key), defaultPhaseColors));
-                  }
+            if ("colors".equals(file)) {
+               if (root.has("bowels_fog")) {
+                  loadedBowelsColor = Optional.of(readRgb(root.getAsJsonObject("bowels_fog")));
                }
-            } else if (root.has("by_phase")) {
-               JsonObject byPhase = root.getAsJsonObject("by_phase");
-               for (Map.Entry<String, JsonElement> phaseEntry : byPhase.entrySet()) {
-                  try {
-                     int phase = Integer.parseInt(phaseEntry.getKey());
-                     if (phase < 0 || phase > 7 || !phaseEntry.getValue().isJsonObject()) {
-                        continue;
+
+               StormColors defaultPhaseColors = readStormColors(root, DEFAULT_STORM_COLORS);
+               for (int phase = 0; phase <= 7; phase++) {
+                  loadedStormColors.put(phase, defaultPhaseColors);
+               }
+
+               int formatVersion = root.has("format_version")
+                  ? root.get("format_version").getAsInt() : 1;
+
+               // Compatibility with the original pre-v2 colors.json layout.
+               if (root.has("sky_colors") && formatVersion < 2) {
+                  JsonObject legacy = root.getAsJsonObject("sky_colors");
+                  for (int phase = 5; phase <= 7; phase++) {
+                     String key = Integer.toString(phase);
+                     if (legacy.has(key) && legacy.get(key).isJsonObject()) {
+                        loadedStormColors.put(phase,
+                           readStormColors(legacy.getAsJsonObject(key), defaultPhaseColors));
                      }
-                     loadedStormColors.put(phase,
-                        readStormColors(phaseEntry.getValue().getAsJsonObject(), defaultPhaseColors));
-                  } catch (NumberFormatException exception) {
-                     LOGGER.warn("Ignoring invalid Storm color phase key '{}' in {}",
-                        phaseEntry.getKey(), entry.getKey());
+                  }
+               } else if (root.has("by_phase")) {
+                  JsonObject byPhase = root.getAsJsonObject("by_phase");
+                  for (Map.Entry<String, JsonElement> phaseEntry : byPhase.entrySet()) {
+                     try {
+                        int phase = Integer.parseInt(phaseEntry.getKey());
+                        if (phase < 0 || phase > 7 || !phaseEntry.getValue().isJsonObject()) {
+                           continue;
+                        }
+                        loadedStormColors.put(phase,
+                           readStormColors(phaseEntry.getValue().getAsJsonObject(), defaultPhaseColors));
+                     } catch (NumberFormatException exception) {
+                        LOGGER.warn("Ignoring invalid Storm color phase key '{}' in {}",
+                           phaseEntry.getKey(), entry.getKey());
+                     }
                   }
                }
-            }
 
-            LOGGER.info("Loaded Storm sky, cloud and fog colors from {}", entry.getKey());
-            break;
+               LOGGER.info("Loaded Storm color settings from {}", entry.getKey());
+            } else if ("textures".equals(file)) {
+               for (int phase = 0; phase <= 7; phase++) {
+                  String key = Integer.toString(phase);
+                  ResourceLocation texture = DEFAULT_DEBRIS_RING;
+                  if (root.has(key) && root.get(key).isJsonObject()) {
+                     JsonObject phaseTextures = root.getAsJsonObject(key);
+                     if (phaseTextures.has("debris_ring")) {
+                        ResourceLocation parsed = ResourceLocation.tryParse(phaseTextures.get("debris_ring").getAsString());
+                        if (parsed == null) {
+                           throw new IllegalArgumentException("Invalid debris_ring texture for phase " + phase);
+                        }
+                        texture = parsed;
+                     }
+                  }
+                  loadedDebrisRingTextures.put(phase, texture);
+               }
+               LOGGER.info("Loaded Storm debris-ring textures from {}", entry.getKey());
+            }
          } catch (RuntimeException exception) {
-            LOGGER.warn("Invalid color configuration {}", entry.getKey(), exception);
+            LOGGER.warn("Invalid Storm resource configuration {}", entry.getKey(), exception);
          }
       }
 
       this.bowelsFogColor = loadedBowelsColor;
       this.stormColors = Map.copyOf(loadedStormColors);
+      this.debrisRingTextures = Map.copyOf(loadedDebrisRingTextures);
+   }
+
+   private static Map<Integer, ResourceLocation> defaultDebrisRingTextures() {
+      Map<Integer, ResourceLocation> defaults = new java.util.HashMap<>();
+      for (int phase = 0; phase <= 7; phase++) {
+         defaults.put(phase, DEFAULT_DEBRIS_RING);
+      }
+      return Map.copyOf(defaults);
    }
 
    private static Map<Integer, StormColors> defaultStormColors() {
@@ -149,7 +180,8 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
             readRgbOr(day, "sky_darken_fog", fallback.dayFog()),
             readRgbOr(night, "sky_darken", fallback.nightSky()),
             readRgbOr(night, "sky_darken_clouds", fallback.nightClouds()),
-            readRgbOr(night, "sky_darken_fog", fallback.nightFog()));
+            readRgbOr(night, "sky_darken_fog", fallback.nightFog()),
+            readColorOr(object, "night_shine", fallback.nightShine()));
       }
 
       return new StormColors(
@@ -158,7 +190,17 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
          readRgbOr(object, "sky_darken_fog", fallback.dayFog()),
          fallback.nightSky(),
          fallback.nightClouds(),
-         fallback.nightFog());
+         fallback.nightFog(),
+         readColorOr(object, "night_shine", fallback.nightShine()));
+   }
+
+   private static Color readColorOr(JsonObject object, String name, Color fallback) {
+      if (!object.has(name)) {
+         return fallback;
+      }
+      JsonObject color = object.getAsJsonObject(name);
+      int alpha = color.has("alpha") ? channel(color, "alpha") : 255;
+      return new Color(channel(color, "red"), channel(color, "green"), channel(color, "blue"), alpha);
    }
 
    private static Vec3 readRgbOr(JsonObject object, String name, Vec3 fallback) {
@@ -187,5 +229,14 @@ public final class BowelsFogColorManager extends SimpleJsonResourceReloadListene
    public static StormColors getStormColors(int phase) {
       return INSTANCE.stormColors.getOrDefault(
          net.minecraft.util.Mth.clamp(phase, 0, 7), DEFAULT_STORM_COLORS);
+   }
+
+   public static Color getNightShineColor(int phase) {
+      return getStormColors(phase).nightShine();
+   }
+
+   public static ResourceLocation getDebrisRingTexture(int phase) {
+      return INSTANCE.debrisRingTextures.getOrDefault(
+         net.minecraft.util.Mth.clamp(phase, 0, 7), DEFAULT_DEBRIS_RING);
    }
 }
