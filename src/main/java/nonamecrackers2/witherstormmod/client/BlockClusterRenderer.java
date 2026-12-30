@@ -2,11 +2,16 @@ package nonamecrackers2.witherstormmod.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.math.Axis;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Map;
 import java.util.LinkedHashMap;
-import java.util.WeakHashMap;
+import java.util.HashMap;
+import java.util.Iterator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -37,37 +42,61 @@ import nonamecrackers2.crackerslib.common.compat.CompatHelper;
 import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
 
 public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
-   // The original client entity rebuilds these groups only when its synchronized
-   // BLOCKS payload changes. Keep an equivalent client-side cache per cluster.
-   private static final Map<BlockClusterEntity, RenderCache> RENDER_CACHE = new WeakHashMap<>();
+   // The reference caches GPU vertex buffers per cluster and render layer. Rebuilding
+   // every block model through renderBatched every frame was the main cluster FPS cost.
+   private static final Map<BlockClusterEntity, RenderCache> RENDER_CACHE = new HashMap<>();
+   private static long lastCacheCleanupTick = Long.MIN_VALUE;
 
    private static final class RenderCache {
       private final long revision;
-      private final Map<RenderType, Map<BlockPos, BlockState>> grouped;
+      private final Map<RenderType, VertexBuffer> buffers;
+      private long lastRenderedTick;
 
-      private RenderCache(long revision, Map<RenderType, Map<BlockPos, BlockState>> grouped) {
+      private RenderCache(long revision, Map<RenderType, VertexBuffer> buffers, long lastRenderedTick) {
          this.revision = revision;
-         this.grouped = grouped;
+         this.buffers = buffers;
+         this.lastRenderedTick = lastRenderedTick;
+      }
+
+      private void close() {
+         for (VertexBuffer buffer : this.buffers.values()) {
+            buffer.close();
+         }
       }
    }
 
-   private static Map<RenderType, Map<BlockPos, BlockState>> getRenderGroups(
-         BlockClusterEntity entity, net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher) {
-      long revision = entity.getBlocksRevision();
-      RenderCache cached = RENDER_CACHE.get(entity);
-      // The reference rebuilds these groups only when the synchronized BLOCKS payload changes.
-      // Avoid scanning and comparing the complete block map on every rendered frame.
-      if (cached != null && cached.revision == revision) {
-         return cached.grouped;
+   private static void cleanupRenderCache(net.minecraft.world.level.Level level) {
+      long now = level.getGameTime();
+      if (now == lastCacheCleanupTick) return;
+      lastCacheCleanupTick = now;
+      Iterator<Map.Entry<BlockClusterEntity, RenderCache>> iterator = RENDER_CACHE.entrySet().iterator();
+      while (iterator.hasNext()) {
+         Map.Entry<BlockClusterEntity, RenderCache> entry = iterator.next();
+         BlockClusterEntity entity = entry.getKey();
+         RenderCache cache = entry.getValue();
+         if (entity.isRemoved() || entity.level() != level || now - cache.lastRenderedTick > 2L) {
+            cache.close();
+            iterator.remove();
+         }
       }
-      Map<BlockPos, BlockState> blocks = entity.getBlocks();
+   }
+
+   private static RenderCache getRenderCache(BlockClusterEntity entity,
+         net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher, BlockAndTintGetter blockGetter) {
+      long revision = entity.getBlocksRevision();
+      long now = entity.level().getGameTime();
+      RenderCache cached = RENDER_CACHE.get(entity);
+      if (cached != null && cached.revision == revision) {
+         cached.lastRenderedTick = now;
+         return cached;
+      }
+      if (cached != null) cached.close();
 
       Map<RenderType, Map<BlockPos, BlockState>> grouped = new LinkedHashMap<>();
+      Map<BlockPos, BlockState> blocks = entity.getBlocks();
       for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
          BlockState state = entry.getValue();
-         if (state.getRenderShape() != RenderShape.MODEL) {
-            continue;
-         }
+         if (state.getRenderShape() != RenderShape.MODEL) continue;
          var model = dispatcher.getBlockModel(state);
          var random = RandomSource.create(state.getSeed(entity.getStartPos()));
          var renderTypes = model.getRenderTypes(state, random, ModelData.EMPTY);
@@ -79,9 +108,36 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          }
       }
 
-      RENDER_CACHE.put(entity, new RenderCache(revision, grouped));
-      return grouped;
+      Map<RenderType, VertexBuffer> buffers = new LinkedHashMap<>();
+      for (Map.Entry<RenderType, Map<BlockPos, BlockState>> layer : grouped.entrySet()) {
+         RenderType renderType = layer.getKey();
+         BufferBuilder builder = Tesselator.getInstance().begin(renderType.mode(), renderType.format());
+         PoseStack blockStack = new PoseStack();
+         for (Map.Entry<BlockPos, BlockState> entry : layer.getValue().entrySet()) {
+            BlockPos relative = entry.getKey();
+            BlockState state = entry.getValue();
+            BlockPos worldPos = entity.getStartPos().offset(relative);
+            blockStack.pushPose();
+            blockStack.translate(relative.getX(), relative.getY() + entity.getBbHeight() / 2.0D, relative.getZ());
+            dispatcher.renderBatched(state, worldPos, blockGetter, blockStack, builder, true,
+               RandomSource.create(state.getSeed(entity.getStartPos())), ModelData.EMPTY, renderType);
+            blockStack.popPose();
+         }
+
+         try (MeshData mesh = builder.buildOrThrow()) {
+            VertexBuffer vertexBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            vertexBuffer.bind();
+            vertexBuffer.upload(mesh);
+            VertexBuffer.unbind();
+            buffers.put(renderType, vertexBuffer);
+         }
+      }
+
+      RenderCache rebuilt = new RenderCache(revision, buffers, now);
+      RENDER_CACHE.put(entity, rebuilt);
+      return rebuilt;
    }
+
    public BlockClusterRenderer(EntityRendererProvider.Context context) {
       super(context);
    }
@@ -128,22 +184,18 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          Minecraft minecraft = Minecraft.getInstance();
          // The original renderer exposes the carried blocks as a virtual world. This
          // preserves neighbour lookups, biome tint and the block model's render-layer split.
+         cleanupRenderCache(entity.level());
          BlockAndTintGetter blockGetter = new BlockClusterWorld(entity.level(), entity);
          var dispatcher = minecraft.getBlockRenderer();
-         for (Map.Entry<RenderType, Map<BlockPos, BlockState>> layer : getRenderGroups(entity, dispatcher).entrySet()) {
+         RenderCache renderCache = getRenderCache(entity, dispatcher, blockGetter);
+         for (Map.Entry<RenderType, VertexBuffer> layer : renderCache.buffers.entrySet()) {
             RenderType renderType = layer.getKey();
-            VertexConsumer consumer = buffer.getBuffer(renderType);
-            for (Map.Entry<BlockPos, BlockState> entry : layer.getValue().entrySet()) {
-               BlockPos relative = entry.getKey();
-               BlockState state = entry.getValue();
-               BlockPos worldPos = entity.getStartPos().offset(relative);
-
-               stack.pushPose();
-               stack.translate(relative.getX(), relative.getY() + entity.getBbHeight() / 2.0D, relative.getZ());
-               dispatcher.renderBatched(state, worldPos, blockGetter, stack, consumer, true,
-                  RandomSource.create(state.getSeed(entity.getStartPos())), ModelData.EMPTY, renderType);
-               stack.popPose();
-            }
+            VertexBuffer vertexBuffer = layer.getValue();
+            renderType.setupRenderState();
+            vertexBuffer.bind();
+            vertexBuffer.drawWithShader(stack.last().pose(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+            VertexBuffer.unbind();
+            renderType.clearRenderState();
          }
 
          // The original renderer draws animated block entities in a separate pass.
