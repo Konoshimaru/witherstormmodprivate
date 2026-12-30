@@ -2714,15 +2714,17 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          Vec3 ultimateTarget = ultimateTargetManager.getTravelPos();
          if (ultimateTarget != null) {
             Vec3 toTarget = new Vec3(ultimateTarget.x - getX(), 0.0, ultimateTarget.z - getZ());
+            double targetDistance = position().distanceTo(ultimateTarget);
+            // Original chasingFlyingSpeed 0.4 while chasing a target that settled down.
+            double speed = ultimateTargetManager.isTargetStationary() ? Math.min(getDefaultChasingSpeed(), targetDistance * 0.001)
+               : targetDistance > 205.0 ? getDefaultNormalSpeed() + 0.03D : getDefaultNormalSpeed();
+            // The original posts this event whenever a travel target exists, even inside the stopping radius.
+            WitherStormModifyFlyingSpeedEvent speedEvent = new WitherStormModifyFlyingSpeedEvent(this, speed);
+            NeoForge.EVENT_BUS.post(speedEvent);
+            speed = speedEvent.getOriginalSpeed();
+
             if (toTarget.lengthSqr() > 6000.0) {
                Vec3 direction = toTarget.normalize();
-               double targetDistance = position().distanceTo(ultimateTarget);
-               // Original chasingFlyingSpeed 0.4 while chasing a target that settled down.
-               double speed = ultimateTargetManager.isTargetStationary() ? Math.min(getDefaultChasingSpeed(), targetDistance * 0.001)
-                  : targetDistance > 205.0 ? getDefaultNormalSpeed() + 0.03D : getDefaultNormalSpeed();
-               WitherStormModifyFlyingSpeedEvent speedEvent = new WitherStormModifyFlyingSpeedEvent(this, speed);
-               NeoForge.EVENT_BUS.post(speedEvent);
-               speed = speedEvent.getOriginalSpeed();
                velocity = velocity.add(
                   direction.x * speed - velocity.x * 0.6,
                   0.0,
