@@ -31,7 +31,9 @@ public class CommandTentacleRenderer extends EntityRenderer<TentacleEntity> {
       stack.pushPose();
       stack.scale(-1.0F, -1.0F, 1.0F);
       stack.scale(2.0F, 2.0F, 2.0F);
-      model.animationOffset = entity.getId() % 35 * 100.0F;
+      // AnimationOffset is the original server-selected [0, 34] * 10000 phase,
+      // scaled to the units consumed by this model's animation equation.
+      model.animationOffset = entity.getAnimationOffset() / 100.0F;
       model.animationSpeed = entity.isAwakening() ? 6.0F : entity.isDormant() ? 0.3F : 1.0F;
       model.reach = entity.isAwakening() ? 4.0F : 1.0F;
       model.yRotationalOffset = entity.getBaseYaw() * Mth.DEG_TO_RAD;
