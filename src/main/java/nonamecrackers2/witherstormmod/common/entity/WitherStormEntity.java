@@ -1871,7 +1871,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       Vec3 headPos = getHeadPos(head);
       Vec3 end = headPos.add(getHeadViewVector(head).scale(250.0D));
       HitResult hit = level().clip(new net.minecraft.world.level.ClipContext(
-         headPos, end, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, null
+         headPos, end, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.level.CollisionContext.empty()
       ));
       headTractorBeamCutoffDistance[head] = hit.getType() == HitResult.Type.BLOCK
          ? headPos.distanceTo(hit.getLocation()) : -1.0D;
