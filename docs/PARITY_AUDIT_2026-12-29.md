@@ -16,7 +16,7 @@ This document supersedes conflicting older parity summaries in `docs/STATUS.md`.
 
 The port is not yet 1:1. The most significant remaining differences are:
 
-1. The Symbiont Pulse spell uses vanilla falling blocks rather than the original physics-enabled block clusters, and is capped at 256 rather than 1,024 blocks.
+1. The Symbiont Pulse spell's source implementation has now been brought substantially closer to the reference: it uses the original 1,024-position scan, per-block physics-enabled clusters, exclusion rules and player-motion payload. In-game verification is still outstanding.
 2. The severed heads used in the Bowels encounter still have important original functions stubbed, including tractor-beam behavior and some animation interfaces.
 3. The Storm's custom movement and ranged-attack scheduling remain approximations of the original AI.
 4. The Formidibomb crater/damage implementation is custom code rather than the original Minecraft explosion pipeline and does not reproduce all of its event, resistance and protection behavior.
@@ -85,17 +85,17 @@ The Symbiont has a staged boss fight, spell selection/casting lifecycle, summon 
 
 ### Pulse
 
-The original Pulse spell collects up to 1,024 eligible blocks and turns them into physics-enabled `BlockClusterEntity` objects. These clusters are launched with the original age, rotation and movement behavior.
+The Pulse source implementation was updated on 2026-12-30 to reproduce the original server-side path substantially more closely:
 
-The current `PulseSpell` instead:
-- caps the selection at 256 blocks;
-- requires blocks to be exposed;
-- creates vanilla `FallingBlockEntity` objects;
-- does not reproduce the original cluster physics and lifetime;
-- does not reproduce the original dedicated player-motion packet behavior;
-- does not include all of the original custom support-base exclusions.
+- scans the same 33 × 17 × 33 coordinate volume in deterministic x/y/z order and selects the first 1,024 eligible blocks;
+- removes the port-only exposed-block, block-entity and destroy-speed filters;
+- creates one radius-1 `BlockClusterEntity` per selected position using the original block predicate;
+- restores the original cluster age (100), crumble flag, rotation-delta range, gravity/physics settings and randomized launch-vector formula;
+- sends the original-style player-specific motion payload when a selected nearby target is a server player.
 
-This is a major gameplay and presentation difference.
+The block predicate now excludes the two original vanilla tags, the three Storm tags and all five original support-base tags.
+
+**Remaining verification:** compare actual block-selection results, cluster launch/lifetime behavior, the 1,024-entity case and player motion in a live NeoForge 1.21.1 world. Source-level parity is substantially improved, but this spell should not be called fully verified until those tests are run.
 
 ### Wither Skulls
 
@@ -172,7 +172,7 @@ The Storm's override target is the carrier/player, not the entity bound to the s
 
 ## 9. Recommended implementation order
 
-1. Rebuild Pulse with original block-cluster entities, selection rules, physics, lifetime and player motion synchronization.
+1. Verify the restored Pulse implementation in-game, especially high block counts and player motion synchronization.
 2. Complete severed-head behavior and compare the Bowels fight stages, tentacles and manager recovery.
 3. Correct the segment FALLING movement cutoff and free-fall timer initialization, then test segment unload/reload and parent recovery.
 4. Restore the Storm's delayed hole timer, Command Block-health distraction veto, missing target event and original per-head attack cadence; continue flight-controller parity.
