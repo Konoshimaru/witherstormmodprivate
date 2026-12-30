@@ -8,7 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.GameRules;
+import net.neoforged.neoforge.event.EventHooks;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -37,7 +37,7 @@ final class HunchClusterSources {
 
    static void tick(WitherStormEntity storm) {
       if (!(storm.level() instanceof net.minecraft.server.level.ServerLevel)
-            || !storm.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+            || !EventHooks.canEntityGrief(storm.level(), storm)) {
          return;
       }
       int phase = storm.getPhase();
@@ -111,7 +111,7 @@ final class HunchClusterSources {
 
    static void tickDefault(WitherStormEntity storm) {
       if (storm.getPhase() <= 3
-            || !storm.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+            || !EventHooks.canEntityGrief(storm.level(), storm)) {
          return;
       }
       int interval;
