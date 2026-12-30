@@ -18,6 +18,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import nonamecrackers2.witherstormmod.api.common.event.WitherStormFindUltimateTargetEvent;
 import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModItems;
@@ -233,7 +235,10 @@ public final class WitherStormUltimateTargetManager {
             .stream().min(Comparator.comparingDouble((WitherStormEntity other) -> storm.distanceToSqr(other)));
          if (bigger.isPresent()) override = bigger.get();
       }
-      return override != null ? override : pick(WitherStormModConfig.TARGETING_TYPE.get(), players);
+      LivingEntity selected = override != null ? override : pick(WitherStormModConfig.TARGETING_TYPE.get(), players);
+      WitherStormFindUltimateTargetEvent event = new WitherStormFindUltimateTargetEvent(storm, selected);
+      NeoForge.EVENT_BUS.post(event);
+      return event.getOriginalUltimateTarget();
    }
 
    private ServerPlayer pick(TargetingType type, List<ServerPlayer> players) {
