@@ -754,28 +754,30 @@ public class BlockClusterEntity extends Entity {
          }
 
          if (!onGround()) {
-            if (blockPosition().getY() + getBbHeight() > level().getMaxBuildHeight()) {
-               if (clusterAge <= 600) {
-                  return;
-               }
-               if (this.dropItems && level().getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) {
-                  BlockPos base = blockPosition();
-                  for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
-                     BlockPos dropPos = base.offset(entry.getKey());
-                     ItemStack stack = new ItemStack(entry.getValue().getBlock());
-                     if (!stack.isEmpty()) {
-                        ItemEntity item = new ItemEntity(level(), dropPos.getX(), dropPos.getY(),
-                           dropPos.getZ(), stack);
-                        item.setDefaultPickUpDelay();
-                        level().addFreshEntity(item);
-                     }
+            // The reference keeps airborne clusters for 600 ticks while they remain
+            // above the dimension's minimum build height, then drops (optionally) and discards them.
+            boolean aboveMinimumBuildHeight =
+               blockPosition().getY() + getBbHeight() > level().getMinBuildHeight();
+            if (aboveMinimumBuildHeight && clusterAge <= 600) {
+               return;
+            }
+            if (this.dropItems && level().getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) {
+               BlockPos base = blockPosition();
+               for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
+                  BlockPos dropPos = base.offset(entry.getKey());
+                  ItemStack stack = new ItemStack(entry.getValue().getBlock());
+                  if (!stack.isEmpty()) {
+                     ItemEntity item = new ItemEntity(level(), dropPos.getX(), dropPos.getY(),
+                        dropPos.getZ(), stack);
+                     item.setDefaultPickUpDelay();
+                     level().addFreshEntity(item);
                   }
                }
-               setBlocks(new HashMap<>());
-               this.blockEntityData.clear();
-               syncBlockEntityData();
-               discard();
             }
+            setBlocks(new HashMap<>());
+            this.blockEntityData.clear();
+            syncBlockEntityData();
+            discard();
          } else {
             placeAtCurrentPosition();
          }
