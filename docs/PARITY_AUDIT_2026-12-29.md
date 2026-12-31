@@ -198,3 +198,13 @@ This document retains the original source-audit baseline `0a005263c91d61128b3af3
 The remote Beacon beam renderer previously multiplied beam width by total camera distance, which caused the beam to grow even while it was within the normal render range. The reference computes the excess distance beyond the configured render distance, applies width growth only to that excess, and freezes beam animation time for beams beyond the normal range. The port now follows those rules. This is a source-level correction; visual comparison in-game is still required. Commit: `dec98745ac54b9018b54628fbb968b1a3261e5a4`.
 
 The preceding asynchronous cluster snapshot/cancellation changes passed CI run `52881861024`. The Beacon correction is a later commit and needs its own build result before it can be marked build-verified.
+
+
+## 11. Wither Sickness presentation and distant-renderer comparison (2026-12-31)
+
+- The sickness HUD replacement retains the reference heart-row layout, regeneration offset, low-health jitter, absorption rendering, hardcore atlas row and delayed health blink. The NeoForge port uses `RenderGuiLayerEvent.Pre` and a locally scoped blend state; actual GUI-state equivalence still needs in-game checking.
+- The sickness skin overlay is applied after the living model is posed and uses the reference alpha progression based on application progress and health ratio. The port additionally suppresses the overlay for invisible entities and restores the villager hat visibility after rendering; verify all renderer/model variants in-game.
+- Client sickness progression runs at the client-tick end and advances synced presentation counters locally, while the server remains authoritative for applying/removing the effect. This matches the reference tick phase at source level.
+- Distant-renderer comparison confirms the reference ticks detached Storm replicas locally and renders several custom Storm sub-passes. The port deliberately uses server snapshots and does not tick replica AI/behavior; it therefore does not claim animation/pose parity for behavior that requires local ticking. Remote Beacon width scaling and far-beam time freezing were corrected in `dec98745ac54b9018b54628fbb968b1a3261e5a4`.
+- No additional sickness or replica code was changed in this pass because the remaining differences need runtime/model-specific validation, and local replica ticking is intentionally excluded from this non-combat scope.
+
