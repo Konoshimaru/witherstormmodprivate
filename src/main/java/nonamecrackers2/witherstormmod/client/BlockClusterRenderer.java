@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -66,11 +66,11 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
    // CPU mesh generation is isolated from the render thread. GPU objects are only
    // created/uploaded by getRenderCache(), which is called from the renderer.
    private static final ExecutorService MESH_BUILDERS = new ThreadPoolExecutor(
-      2, 2, 30L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), task -> {
+      2, 2, 30L, TimeUnit.SECONDS, new ArrayBlockingQueue<>(32), task -> {
          Thread thread = new Thread(task, "WitherStorm-ClusterMesh");
          thread.setDaemon(true);
          return thread;
-      }) {{
+      }, new ThreadPoolExecutor.CallerRunsPolicy()) {{
          allowCoreThreadTimeOut(true);
       }};
 
