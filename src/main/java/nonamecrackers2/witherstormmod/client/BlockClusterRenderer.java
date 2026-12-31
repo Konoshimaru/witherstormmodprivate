@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -70,7 +71,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          Thread thread = new Thread(task, "WitherStorm-ClusterMesh");
          thread.setDaemon(true);
          return thread;
-      }, new ThreadPoolExecutor.CallerRunsPolicy()) {{
+      }, new ThreadPoolExecutor.AbortPolicy()) {{
          allowCoreThreadTimeOut(true);
       }};
 
@@ -91,6 +92,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       private boolean closed;
       private boolean shaderLighting;
       private boolean pendingShaderLighting;
+      private long queueSaturatedTick = Long.MIN_VALUE;
 
       private void closeBuffers() {
          for (VertexBuffer buffer : this.buffers.values()) {
@@ -303,7 +305,8 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          && startPos.equals(cache.pendingStartPos)
          && cache.pendingShaderLighting == shaderLighting;
       boolean recentlyFailed = cache.failedRevision == revision && startPos.equals(cache.failedStartPos);
-      if (!current && !requestMatches && !recentlyFailed && !cache.closed) {
+      if (!current && !requestMatches && !recentlyFailed && !cache.closed
+            && cache.queueSaturatedTick != now) {
          // Superseded jobs may still finish; their CPU meshes are disposed instead
          // of being uploaded after a newer block revision has arrived.
          if (cache.pending != null) {
@@ -357,8 +360,18 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          cache.pendingShaderLighting = shaderLighting;
          AtomicBoolean cancelled = new AtomicBoolean(false);
          cache.pendingCancellation = cancelled;
-         cache.pending = CompletableFuture.supplyAsync(
-            () -> buildMeshes(layerSnapshot, startPos, halfHeight, dispatcher, snapshotWorld, cancelled), MESH_BUILDERS);
+         try {
+            cache.pending = CompletableFuture.supplyAsync(
+               () -> buildMeshes(layerSnapshot, startPos, halfHeight, dispatcher, snapshotWorld, cancelled), MESH_BUILDERS);
+         } catch (RejectedExecutionException saturated) {
+            // Never run expensive mesh generation on the render thread when the
+            // bounded worker queue is full. Keep the previous mesh and retry next tick.
+            cache.pendingCancellation = null;
+            cache.pendingRevision = Long.MIN_VALUE;
+            cache.pendingStartPos = null;
+            cache.pendingShaderLighting = false;
+            cache.queueSaturatedTick = now;
+         }
       }
 
       return cache;
