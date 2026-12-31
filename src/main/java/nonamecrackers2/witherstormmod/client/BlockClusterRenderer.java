@@ -21,6 +21,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -80,6 +81,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       private BlockPos startPos = BlockPos.ZERO;
       private Map<RenderType, VertexBuffer> buffers = new LinkedHashMap<>();
       private CompletableFuture<Map<RenderType, MeshData>> pending;
+      private AtomicBoolean pendingCancellation;
       private long pendingRevision = Long.MIN_VALUE;
       private BlockPos pendingStartPos;
       private long failedRevision = Long.MIN_VALUE;
@@ -97,6 +99,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       private void close() {
          this.closed = true;
          this.closeBuffers();
+         if (this.pendingCancellation != null) this.pendingCancellation.set(true);
          if (this.pending != null) {
             this.pending.whenComplete((meshes, error) -> {
                if (meshes != null) {
@@ -181,11 +184,11 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          BlockPos startPos,
          float halfHeight,
          net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher,
-         BlockAndTintGetter blockGetter) {
+         BlockAndTintGetter blockGetter, AtomicBoolean cancelled) {
       Map<RenderType, MeshData> meshes = new LinkedHashMap<>();
       try {
          for (Map.Entry<RenderType, List<BlockEntry>> layer : grouped.entrySet()) {
-            if (Thread.currentThread().isInterrupted()) {
+            if (cancelled.get() || Thread.currentThread().isInterrupted()) {
                throw new java.util.concurrent.CancellationException("Cluster mesh build interrupted");
             }
 
@@ -197,8 +200,8 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
             PoseStack blockStack = new PoseStack();
 
             for (BlockEntry entry : layer.getValue()) {
-               if (Thread.currentThread().isInterrupted()) {
-                  throw new java.util.concurrent.CancellationException("Cluster mesh build interrupted");
+               if (cancelled.get() || Thread.currentThread().isInterrupted()) {
+                  throw new java.util.concurrent.CancellationException("Cluster mesh build cancelled");
                }
                BlockPos relative = entry.relativePos();
                BlockState state = entry.state();
@@ -289,6 +292,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          // Superseded jobs may still finish; their CPU meshes are disposed instead
          // of being uploaded after a newer block revision has arrived.
          if (cache.pending != null) {
+            if (cache.pendingCancellation != null) cache.pendingCancellation.set(true);
             cache.pending.whenComplete((meshes, error) -> {
                if (meshes != null) closeMeshes(meshes);
             });
@@ -309,8 +313,10 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          float halfHeight = entity.getBbHeight() / 2.0F;
          cache.pendingRevision = revision;
          cache.pendingStartPos = startPos;
+         AtomicBoolean cancelled = new AtomicBoolean(false);
+         cache.pendingCancellation = cancelled;
          cache.pending = CompletableFuture.supplyAsync(
-            () -> buildMeshes(layerSnapshot, startPos, halfHeight, dispatcher, snapshotWorld), MESH_BUILDERS);
+            () -> buildMeshes(layerSnapshot, startPos, halfHeight, dispatcher, snapshotWorld, cancelled), MESH_BUILDERS);
       }
 
       return cache;
