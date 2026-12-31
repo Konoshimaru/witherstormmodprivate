@@ -11,7 +11,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
@@ -24,16 +23,13 @@ import nonamecrackers2.witherstormmod.common.init.WitherStormModMenuTypes;
  * container. Its data slots keep the client display in sync while all changes
  * are validated and applied by the server.
  */
-public class SuperBeaconMenu extends AbstractContainerMenu {
+public class SuperBeaconMenu extends AbstractSuperBeaconMenu {
    private static final int DATA_COUNT = 9;
    private static final int EFFECT_BUTTON_START = 2;
    private static final int CLEAR_EFFECT_BUTTON = 30;
    private static final int TOGGLE_WORKING_AREA_BUTTON = 31;
 
    private final AbstractSuperBeaconBlockEntity beacon;
-   private final ContainerData data;
-   private final Consumer<ServerPlayer> powerUp;
-
    public SuperBeaconMenu(int id, Inventory inventory) {
       this(id, inventory, null, null, new SimpleContainerData(DATA_COUNT),
          WitherStormModMenuTypes.SUPER_BEACON.get());
@@ -51,18 +47,8 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
 
    private SuperBeaconMenu(int id, Inventory inventory, AbstractSuperBeaconBlockEntity beacon,
          Consumer<ServerPlayer> powerUp, ContainerData data, net.minecraft.world.inventory.MenuType<?> menuType) {
-      super(menuType, id);
+      super(menuType, id, data, powerUp);
       this.beacon = beacon;
-      this.powerUp = powerUp;
-      this.data = data;
-      this.addDataSlots(data);
-   }
-
-   /** The original menu receives the block entity callback and owns its invocation. */
-   public void doPowerUp(ServerPlayer player) {
-      if (this.powerUp != null) {
-         this.powerUp.accept(player);
-      }
    }
 
    private static ContainerData createData(AbstractSuperBeaconBlockEntity beacon) {
@@ -98,11 +84,6 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
             return DATA_COUNT;
          }
       };
-   }
-
-   @Override
-   public ItemStack quickMoveStack(Player player, int index) {
-      return ItemStack.EMPTY;
    }
 
    @Override
