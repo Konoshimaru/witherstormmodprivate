@@ -96,3 +96,11 @@ The existing client config reload listener reads all four original per-phase tex
 - Worker block-world snapshots capture shader mode rather than consulting the global shader state while building.
 - Code commit: `00e94991cf93984f745f33959f73d18046872542`.
 - CI and shader-pack runtime toggle tests are pending.
+
+
+## Public block-cluster source extension API (2026-12-31)
+- Restored the public `BlockClusterSource` extension contract and default candidate-search/cluster-creation lifecycle.
+- Restored `registerBlockClusterSource` and ordered immutable `getClusterSources()` registry access. Storm AI now ticks the registered source list in Default → Hunchback → Small → Nature order.
+- Built-in adapters retain the existing phase scheduler implementation; the new base-class default lifecycle is available for third-party sources.
+- CI: #334 and #335 passed; #337 passed. #336's Gradle Build step passed while artifact upload was still completing at last check.
+- Remaining: test a third-party source registration on a clean modded instance, verify mod event ordering, and compare custom-source behavior in-game. The port's defensive radius/interval checks and entity-ticking candidate guard are documented differences from the reference.
