@@ -77,6 +77,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import nonamecrackers2.witherstormmod.api.common.event.WitherStormConsumeEvent;
 import nonamecrackers2.witherstormmod.api.common.ai.witherstorm.WitherStormWorldInteractions;
 import nonamecrackers2.witherstormmod.api.common.ai.witherstorm.pullbehavior.WitherStormPullBehavior;
+import nonamecrackers2.witherstormmod.api.common.ai.witherstorm.clustersource.BlockClusterSource;
 import nonamecrackers2.witherstormmod.common.network.ShakeScreenPayload;
 
 /** Phase progression, multipart heads, per-head targeting, absorption and Storm-specific flight behaviour. */
@@ -2608,8 +2609,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          applyStormFlightMovement();
       }
       // Match the source registration order: Default, Hunchback, Small, Nature.
-      spawnClusters();
-      HunchClusterSources.tick(this);
+      for (BlockClusterSource source : WitherStormWorldInteractions.getInstance().getClusterSources()) {
+         source.tick(this);
+      }
       if (WitherStormModConfig.CONVERT_FALLING_BLOCKS.get()
             && level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
          convertNearbyFallingBlocks(serverLevel);
