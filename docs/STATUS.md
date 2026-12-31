@@ -59,3 +59,7 @@ The existing client config reload listener reads all four original per-phase tex
 - Compared extraction, block-entity payload sync/NBT persistence, landing placement and origin restoration against the reference. The port's relative-position payload map is translated to destination world coordinates before block-entity load, corresponding to the reference's world-coordinate TileData lookup through StartPos.
 - Origin restoration, occupied-position protection, unloaded-origin retry and Phlegm fallback are port-side lifecycle additions, not direct 1:1 behavior. Validate chunk unloads, occupied destinations and inventory/custom-data block entities in-game.
 - No code change was made in this pass because no source-level defect was established. Scheduler CI success does not certify block-entity runtime behavior.
+
+## Block-cluster radius boundary precision correction (2026-12-31)
+- Extraction now uses the reference float square-root radius predicate rather than a squared-distance comparison, avoiding possible float-rounding differences at non-integral radius boundaries.
+- Code commit: 6aae7bef8eea2541e0007ab9eca14d4dc424f50c. CI and in-game comparison are pending.
