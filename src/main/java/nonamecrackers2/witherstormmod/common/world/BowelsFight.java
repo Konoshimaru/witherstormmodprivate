@@ -186,11 +186,17 @@ public final class BowelsFight {
       for (Map.Entry<UUID, BlockPos> entry : arenas.reservedCenters.entrySet()) {
          UUID id = entry.getKey();
          WitherStormEntity storm = findStorm(bowels, id);
-         if (storm != null && storm.isAlive() && !arenas.completed.contains(id)) {
+         if (storm != null && storm.isAlive()) {
+            // A missing UUID lookup means the Storm may simply be in an unloaded
+            // chunk/dimension. Do not permanently complete its arena on that basis.
+            // Also heal false completion flags written by older versions while the
+            // Storm was temporarily unavailable.
+            if (arenas.completed.remove(id)) arenas.setDirty();
             forceChunks(bowels, id, entry.getValue(), true);
          } else {
             forceChunks(bowels, id, entry.getValue(), false);
-            if (arenas.completed.add(id)) arenas.setDirty();
+            // Only a loaded, explicitly dead Storm is known to have completed.
+            if (storm != null && arenas.completed.add(id)) arenas.setDirty();
          }
       }
    }
