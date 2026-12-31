@@ -48,32 +48,32 @@ The following systems are present in the codebase to varying degrees. Their pres
 
 ## Current parity snapshot
 
-The latest source-level review was performed on **December 29, 2026**, against the bundled 1.20.1 reference snapshot.
+The source-level review was updated on **December 31, 2026**, against the bundled 1.20.1 reference snapshot. It remains a source audit, not an in-game parity certification.
 
 | Area | Current state | Main remaining differences |
 |---|---|---|
 | Storm AI and movement | Targeting systems and movement code are present | Flight control, per-head attack cadence, delayed Bowels opening, and some target-selection behavior are not yet 1:1 |
-| Segments | Following, strolling, and death sequence are implemented | FALLING-state movement cutoff, free-fall timer initialization, and recovery edge cases |
-| Bowels and tentacles | Staged encounter, severed heads, and tentacles exist | Head beam/animation methods and parts of the original tentacle manager remain incomplete |
-| Symbiont spells | Staged fight and 11 spell IDs are present | Pulse still uses vanilla falling blocks rather than the original physics-enabled clusters; other spell timing/physics and audio gaps remain |
-| Block Clusters | Extraction, pickup, restoration, and distance-based tint/scale are present | Generic block-entity rendering and some phase-specific cluster sizes/filters differ |
+| Segments | Parent following, strolling, death sequence, corrected FALLING steering window and free-fall timer initialization | Exact custom-movement gate and explicit revive/re-add behavior after chunk unload or partial entity loss |
+| Bowels | Staged encounter, dimension entry/exit and persistent arena reservations are implemented | Arena-ticket recovery after temporary Storm unload, server restart and return-position edge cases need testing; tentacle behavior is not covered by this non-combat review |
+| Symbiont presentation | Eyes, tears, held-item and humanoid armor layers are registered; normal/intense theme selection and Pull loop are present | Theme-switch timing, loop fade/restart and world-unload cleanup need runtime comparison; spell/attack mechanics are not covered by this non-combat review |
+| Block Clusters | Extraction, pickup, restoration, generic block-entity rendering, cached GPU meshes and asynchronous CPU mesh construction are present | Phase 0–3 source selection/scheduling, third-party model thread-safety, shader fallback and in-game visual/performance tests remain |
 | Formidibomb | Fuse, crater, drops, Storm acquisition, and screen shake exist | Explosion handling is custom and does not reproduce the original explosion event/protection pipeline |
 | Super Beacon and Amulet | Resummoning and tracking features are implemented | A few timing and interaction details still differ |
 | Distant renderer | Remote Storm and Beacon beam snapshots; original far fog and ten low-resolution body meshes with global/distant LOD settings | Arbitrary-distance server chunk loading and broader configurable tracking range remain outstanding |
 
-### Highest-priority parity work
+### Highest-priority remaining non-combat parity work
 
-1. Rebuild the Symbiont Pulse spell around the original Block Cluster physics, selection rules, and player-motion synchronization.
-2. Complete severed-head behavior and restore the original tentacle setup/recovery behavior.
-3. Correct the segment FALLING movement cutoff and free-fall timer initialization.
-4. Continue Storm flight, attack cadence, delayed hole timing, and target-selection parity.
-5. Correct the remaining Symbiont spell offsets, orbit physics, synchronization, and audio behavior.
-6. Restore generic block-entity cluster rendering and exact phase-specific cluster sizing and filters.
-7. Replace the manual Formidibomb explosion path with the original explosion behavior and associated hooks.
+1. Finish the asynchronous cluster-renderer thread-safety review and stress-test cancellation, world unload and large-cluster behavior.
+2. Complete the phase 0–3 cluster-source comparison and validate extraction ordering in-game.
+3. Test segment persistence and recovery after chunk unload, partial loss and multiplayer reconnect; movement/attack behavior is outside this review.
+4. Audit Bowels entry/exit reservations, return positions, arena tickets and restart cleanup; tentacle/grabbing behavior is outside this review.
+5. Audit Beacon persistence, support links, menu synchronization and resummon cleanup.
+6. Finish non-combat Symbiont music and visual-layer verification.
+7. Continue sickness, Sickened creature state preservation, utility content and distant-renderer parity checks.
 
-The full findings, including the areas already substantially ported and the implementation order, are documented in the [December 29 parity audit](docs/PARITY_AUDIT_2026-12-29.md). The longer-running implementation log is in [Port Status](docs/STATUS.md).
+The full findings and updated non-combat work order are documented in the [December 31 parity audit](docs/PARITY_AUDIT_2026-12-29.md). The longer-running implementation log is in [Port Status](docs/STATUS.md).
 
-> **Validation note:** The December 29 audit is a static source comparison. It does not certify in-game behavior. Movement, timing, visuals, multiplayer recovery, and other listed differences still need targeted testing before they can be called 1:1.
+> **Validation note:** The December 31 audit is a static source comparison. CI success proves compilation only; it does not certify visual, timing, persistence, multiplayer or performance parity. Those differences need targeted in-game testing before they can be called 1:1.
 
 ## Building from source
 
