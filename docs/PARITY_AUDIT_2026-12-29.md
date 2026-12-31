@@ -271,3 +271,13 @@ Rechecked the NeoForge renderer and virtual block-world adapter against the trac
 - The port deliberately differs in mesh construction: the reference delegates to its async buffer helper, while the port owns a bounded worker pool, immutable block/biome/shade snapshots for ordinary builds, cancellation, stale-result disposal and render-thread-only GPU upload. Shader-lit builds remain synchronous because the light engine is live.
 - The ordinary worker snapshot resolves biome tint for carried block positions and returns neutral white for positions absent from the snapshot. The reference adapter delegates tint queries to the live world. Built-in block tinting is expected to query the rendered block position, but custom models or tint resolvers that query neighbouring positions could observe this difference. This remains a compatibility edge case, not a proven built-in rendering defect.
 - No source change was made in this pass: the inspected built-in render path has no demonstrated mismatch that justifies changing the async implementation. Shader-pack toggling without a block revision, third-party model thread safety, animated block-entity alignment, and FPS/stress behavior still need runtime checks.
+
+
+## 21. Block-cluster shader-mode and cancellation follow-up (2026-12-31)
+
+Two concrete renderer lifecycle defects were corrected after the preceding recheck:
+
+- Render-cache validity now includes whether the mesh was built with shader lighting. If shader-pack state changes while the carried-block revision and start position remain unchanged, the cache is invalidated and rebuilt through the appropriate path. Shader-lit builds remain synchronous; ordinary builds remain asynchronous.
+- The completed-future collection path now catches `CancellationException` directly. `CompletableFuture.join()` can throw this exception directly when a worker reports cancellation; handling only `CompletionException` allowed an expected superseded-job cancellation to escape the render method. Cancellation is now treated as normal lifecycle control flow, not a build failure.
+
+Commits: `8255db1243e91732045bce293a85ecc6eb479329` and `d85466bbd9b198c62971ce08c6e9eaf9737c4883`. CI is pending. These corrections do not resolve the neighbouring-position tint snapshot compatibility edge case or establish third-party model thread safety. Shader toggling, worker cancellation under stress, world unload, animated block-entity alignment and FPS still require in-game testing.
