@@ -268,6 +268,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       CompletableFuture<Map<RenderType, MeshData>> completed = cache.pending;
       if (completed != null && completed.isDone()) {
          cache.pending = null;
+         cache.pendingCancellation = null;
          try {
             Map<RenderType, MeshData> meshes = completed.join();
             if (!cache.closed && cache.pendingRevision == revision
