@@ -70,10 +70,10 @@ public final class WitherStormPhaseCommands {
       else if (phase >= 2.1 && phase < 3.0) consumed = storm.adjustAmountForEvolutionSpeed(800);
       else if (phase >= 3.1 && phase < 3.2) consumed = storm.adjustAmountForEvolutionSpeed(2350);
       else if (phase >= 3.2 && phase < 4.0) consumed = storm.adjustAmountForEvolutionSpeed(3500);
-      else if (phase >= 4.5 && phase < 5.0) consumed = WitherStormEntity.getSubPhaseRequirement(4) + 1;
-      else if (phase >= 5.25 && phase < 5.5) consumed = WitherStormEntity.getSubPhaseRequirement(5) + 1;
+      else if (phase >= 4.5 && phase < 5.0) consumed = storm.getSubRequirement(4) + 1;
+      else if (phase >= 5.25 && phase < 5.5) consumed = storm.getSubRequirement(5) + 1;
       else if (phase >= 5.5 && phase < 6.0) consumed = storm.getRequirement(5) + 1;
-      else if (phase >= 6.5 && phase < 7.0) consumed = WitherStormEntity.getSubPhaseRequirement(6) + 1;
+      else if (phase >= 6.5 && phase < 7.0) consumed = storm.getSubRequirement(6) + 1;
       else if (phase >= 7.5) {
          whole = 7;
          consumed = storm.getRequirement(7) + 1;
