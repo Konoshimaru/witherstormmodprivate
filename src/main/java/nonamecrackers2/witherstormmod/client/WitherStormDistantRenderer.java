@@ -99,6 +99,10 @@ public final class WitherStormDistantRenderer {
       }
 
       BlockPos pos = payload.pos().immutable();
+      if (payload.removed()) {
+         REMOTE_BEACONS.remove(pos.asLong());
+         return;
+      }
       if (level.getBlockEntity(pos) instanceof AbstractSuperBeaconBlockEntity) {
          REMOTE_BEACONS.remove(pos.asLong());
          return;
