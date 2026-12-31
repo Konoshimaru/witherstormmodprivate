@@ -24,7 +24,7 @@ public final class SuperSupportBeaconRenderer implements BlockEntityRenderer<Sup
          packedLight, packedOverlay);
 
       Level level = support.getLevel();
-      BlockPos mainPos = support.getConnectedBeacon();
+      BlockPos mainPos = support.getBeamPos();
       if (level == null || !support.isActive() || support.getColor() == null
             || mainPos == null || !level.hasChunkAt(mainPos)) {
          return;
@@ -69,7 +69,7 @@ public final class SuperSupportBeaconRenderer implements BlockEntityRenderer<Sup
    @Override
    public AABB getRenderBoundingBox(SuperSupportBeaconBlockEntity support) {
       BlockPos pos = support.getBlockPos();
-      BlockPos mainPos = support.getConnectedBeacon();
+      BlockPos mainPos = support.getBeamPos();
       return mainPos == null
          ? new AABB(pos).inflate(1.0D)
          : new AABB(pos).minmax(new AABB(mainPos)).inflate(1.0D);
