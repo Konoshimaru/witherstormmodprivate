@@ -13,3 +13,9 @@ The existing client config reload listener reads all four original per-phase tex
 - The renderer snapshot/cancellation changes through `04315ced39261dd884b755fe4b6a93cb4ad9588e` passed GitHub Actions build run `52881861024`.
 - Follow-up distant Beacon rendering correction `dec98745ac54b9018b54628fbb968b1a3261e5a4` scales beam width only by distance beyond vanilla render range and freezes beam animation time beyond that range. Its CI run `52971667676` is pending.
 - No in-game FPS, rendering, multiplayer or lifecycle results are claimed.
+
+
+## Sickness and distant-renderer comparison (2026-12-31)
+- Compared the Wither Sickness HUD, skin overlay and client progression loop against the decompiled reference. Heart layout/blink/absorption logic and the client END-tick progression are substantially aligned at source level; GUI state and model-variant visuals still need in-game verification.
+- Compared the distant renderer's replica tick/render pipeline. The port intentionally uses snapshot-driven, non-ticking replicas rather than locally ticking Storm entities, so behavior-dependent animation and the reference's additional custom Storm render sub-passes are not certified as equivalent. Do not remove this isolation as a visual-only fix.
+- These are audit findings only; no sickness progression or replica behavior code was changed in this pass.
