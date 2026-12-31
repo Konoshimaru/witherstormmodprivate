@@ -181,7 +181,7 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
    public BlockPos getBeamPos() {
       SuperBeaconBlockEntity main = this.getConnectedBeaconEntity();
       if (this.connectedBeacon != null && main != null && this.color != null
-            && main.getStormResummonElapsedTicks() > 60 + this.color.ordinal() * 40) {
+            && main.getResummonTicks() > 60 + this.color.ordinal() * 40) {
          return this.connectedBeacon.above(3);
       }
       return this.connectedBeacon;
