@@ -23,7 +23,7 @@ import nonamecrackers2.witherstormmod.common.blockentity.AbstractSuperBeaconBloc
 public record DistantSuperBeaconSnapshotPayload(
       ResourceLocation dimension, BlockPos pos, boolean active, int beamHeight,
       int red, int green, int blue, float beamWidth, float outerBeamWidth,
-      float activation) implements CustomPacketPayload {
+      float activation, boolean removed) implements CustomPacketPayload {
    private static final double MIN_SNAPSHOT_DISTANCE = 176.0D;
    private static final double MAX_SNAPSHOT_DISTANCE = 1024.0D;
 
@@ -46,6 +46,7 @@ public record DistantSuperBeaconSnapshotPayload(
       buffer.writeFloat(this.beamWidth);
       buffer.writeFloat(this.outerBeamWidth);
       buffer.writeFloat(this.activation);
+      buffer.writeBoolean(this.removed);
    }
 
    private static DistantSuperBeaconSnapshotPayload decode(RegistryFriendlyByteBuf buffer) {
@@ -59,7 +60,8 @@ public record DistantSuperBeaconSnapshotPayload(
          buffer.readVarInt(),
          buffer.readFloat(),
          buffer.readFloat(),
-         buffer.readFloat());
+         buffer.readFloat(),
+         buffer.readBoolean());
    }
 
    /** Sends only to players beyond the normal entity/BE visual range. */
@@ -88,10 +90,30 @@ public record DistantSuperBeaconSnapshotPayload(
          beacon.isActive() && beacon.getBeamHeight() > 0,
          beacon.getBeamHeight(), color[0], color[1], color[2],
          beacon.getThickness(), beacon.getOuterThickness(),
-         beacon.getActivateAnimation(1.0F));
+         beacon.getActivateAnimation(1.0F), false);
 
       for (ServerPlayer player : recipients) {
          PacketDistributor.sendToPlayer(player, payload);
+      }
+   }
+
+   /** Immediately removes a distant client-side beam when its block entity is removed. */
+   public static void sendRemoval(ServerLevel level, AbstractSuperBeaconBlockEntity beacon) {
+      BlockPos pos = beacon.getBlockPos();
+      double x = (double) pos.getX() + 0.5D;
+      double y = (double) pos.getY();
+      double z = (double) pos.getZ() + 0.5D;
+      double minDistanceSqr = MIN_SNAPSHOT_DISTANCE * MIN_SNAPSHOT_DISTANCE;
+      double maxDistanceSqr = MAX_SNAPSHOT_DISTANCE * MAX_SNAPSHOT_DISTANCE;
+      int[] color = beacon.getBeamColor();
+      DistantSuperBeaconSnapshotPayload payload = new DistantSuperBeaconSnapshotPayload(
+         level.dimension().location(), pos.immutable(), false, 0,
+         color[0], color[1], color[2], beacon.getThickness(), beacon.getOuterThickness(), 0.0F, true);
+      for (ServerPlayer player : level.players()) {
+         double distanceSqr = player.distanceToSqr(x, y, z);
+         if (distanceSqr > minDistanceSqr && distanceSqr <= maxDistanceSqr) {
+            PacketDistributor.sendToPlayer(player, payload);
+         }
       }
    }
 
