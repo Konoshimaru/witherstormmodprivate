@@ -63,3 +63,9 @@ The existing client config reload listener reads all four original per-phase tex
 ## Block-cluster radius boundary precision correction (2026-12-31)
 - Extraction now uses the reference float square-root radius predicate rather than a squared-distance comparison, avoiding possible float-rounding differences at non-integral radius boundaries.
 - Code commit: 6aae7bef8eea2541e0007ab9eca14d4dc424f50c. CI and in-game comparison are pending.
+
+
+## Block-cluster client renderer parity recheck (2026-12-31)
+- Rechecked the port against the tracked reference client entity, virtual block-world adapter and renderer. Render-layer selection, block-relative virtual-world lookup, normal full-bright behavior, transform/fade treatment and the separate animated block-entity pass are aligned in the inspected paths.
+- The async mesh builder is an intentional port-side implementation with worker snapshots, cancellation and render-thread GPU upload. Shader-lit builds stay synchronous.
+- Custom tint resolvers that query neighbouring positions may differ because worker snapshots only contain carried-block biome entries; shader toggling without a block revision and third-party model thread safety remain unverified. No source change was made without a demonstrated defect.
