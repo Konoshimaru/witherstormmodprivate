@@ -89,3 +89,10 @@ The existing client config reload listener reads all four original per-phase tex
 - Client world/player teardown immediately stops owned Symbiont music loops and clears controller state.
 - Code commit: `0967dce59a9b8f770525d6062b6d4455db24cd08`.
 - CI and in-game crossfade, pause/resume, multi-entity and world-transition checks are pending.
+
+
+## In-flight shader-mode cache correction (2026-12-31)
+- Pending cluster mesh jobs now retain their shader-mode identity. A completed mesh is accepted only if its build mode still matches the active mode; otherwise it is discarded and the correct path rebuilds.
+- Worker block-world snapshots capture shader mode rather than consulting the global shader state while building.
+- Code commit: `00e94991cf93984f745f33959f73d18046872542`.
+- CI and shader-pack runtime toggle tests are pending.
