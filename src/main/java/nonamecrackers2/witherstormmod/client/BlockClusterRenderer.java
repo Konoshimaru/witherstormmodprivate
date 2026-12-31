@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.logging.LogUtils;
 import com.mojang.math.Axis;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -304,7 +305,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          for (Map.Entry<RenderType, List<BlockEntry>> entry : grouped.entrySet()) {
             immutableLayers.put(entry.getKey(), List.copyOf(entry.getValue()));
          }
-         Map<RenderType, List<BlockEntry>> layerSnapshot = Map.copyOf(immutableLayers);
+         Map<RenderType, List<BlockEntry>> layerSnapshot = Collections.unmodifiableMap(immutableLayers);
          Map<BlockPos, BlockState> blockSnapshot = new HashMap<>();
          for (Map.Entry<BlockPos, BlockState> entry : entity.getBlocks().entrySet()) {
             blockSnapshot.put(entry.getKey().immutable(), entry.getValue());
