@@ -302,3 +302,16 @@ Code commit: `0967dce59a9b8f770525d6062b6d4455db24cd08`. CI and runtime checks a
 A follow-up review found that cache invalidation alone was insufficient: a non-shader asynchronous mesh could finish after shader mode was enabled and be uploaded with the *current* shader-mode flag, incorrectly marking the old mesh as shader-lit. The renderer now records shader mode alongside each pending job, requires it to match before accepting a completed mesh, and treats a pending job from the wrong mode as non-matching so the shader path can rebuild synchronously. The worker's virtual block view also captures shader mode at snapshot creation instead of reading the global shader state during mesh construction.
 
 Code commit: `00e94991cf93984f745f33959f73d18046872542`. CI and runtime shader-toggle tests are pending. This closes the identified source-level stale-mode acceptance path; it does not replace shader-pack runtime testing or third-party model safety validation.
+
+
+## 25. Public block-cluster source extension API restoration (2026-12-31)
+
+Restored the NeoForge-side public extension pipeline corresponding to the reference API:
+
+- Added the public abstract `BlockClusterSource` contract with its overridable cluster radius, shake-time, search radius, rotation, initial-block filtering, cluster-block filtering, pickup interval, use condition, upward scan, consumption-count, random-Y and post-creation hooks. The base class also contains the default candidate search and cluster creation lifecycle.
+- Added `registerBlockClusterSource` to `RegisterWorldInteractionsEvent` and immutable ordered source storage plus `getClusterSources()` to `WitherStormWorldInteractions`.
+- Changed server-side Storm AI to tick the registered sources in registration order. The four built-in source adapters are registered as Default, Hunchback, Small and Nature and delegate to the existing built-in scheduling implementation, preserving its phase-specific extraction scheduler rather than routing built-ins through placeholder base-class conditions.
+- The API's default per-block blacklist resolves the port's `witherstorm_block_blacklist` tag. The source lifecycle checks that the candidate position is entity-ticking before reading it; this is a conservative NeoForge-side loaded/ticking guard and is not asserted to be byte-for-byte identical to the reference `WorldUtil.isLoaded` helper.
+- The port API has additional defensive behavior for non-positive search radii and pickup intervals and for failed entity insertion/restoration. These are deliberate safety/lifecycle differences from the decompiled source and should not be described as exact behavioral parity.
+
+Validation: CI build #334 (tag correction), #335 (separate source tick entry points), and #337 (removal of the old direct scheduler entry point) passed. Build #336's Gradle Build step also completed successfully; its artifact-upload/post-job steps were still finishing at the latest check. No third-party addon integration test or in-game source-registration test has been run. API binary/source compatibility, mod load ordering and custom source behavior therefore remain to be verified.
