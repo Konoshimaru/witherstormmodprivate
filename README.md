@@ -59,7 +59,7 @@ The source-level review was updated on **December 31, 2026**, against the bundle
 | Block Clusters | Extraction, pickup, restoration, generic block-entity rendering, cached GPU meshes and asynchronous CPU mesh construction are present | Phase 0–3 source selection/scheduling, third-party model thread-safety, shader fallback and in-game visual/performance tests remain |
 | Formidibomb | Fuse, crater, drops, Storm acquisition, and screen shake exist | Explosion handling is custom and does not reproduce the original explosion event/protection pipeline |
 | Super Beacon and Amulet | Resummoning and tracking features are implemented | A few timing and interaction details still differ |
-| Distant renderer | Remote Storm and Beacon beam snapshots; original far fog and ten low-resolution body meshes with global/distant LOD settings | Arbitrary-distance server chunk loading and broader configurable tracking range remain outstanding |
+| Distant renderer | Remote Storm and Beacon beam snapshots; far-fog support; Beacon beam width grows only beyond vanilla render distance and far-beam animation time is frozen as in the reference | Arbitrary-distance server chunk loading and broader configurable tracking range remain outstanding |
 
 ### Highest-priority remaining non-combat parity work
 
