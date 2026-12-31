@@ -24,17 +24,18 @@ public final class SuperSupportBeaconRenderer implements BlockEntityRenderer<Sup
          packedLight, packedOverlay);
 
       Level level = support.getLevel();
-      BlockPos mainPos = support.getBeamPos();
+      BlockPos connectedPos = support.getConnectedBeacon();
+      BlockPos beamPos = support.getBeamPos();
       if (level == null || !support.isActive() || support.getColor() == null
-            || mainPos == null || !level.hasChunkAt(mainPos)) {
+            || connectedPos == null || beamPos == null || !level.hasChunkAt(connectedPos)) {
          return;
       }
-      if (!(level.getBlockEntity(mainPos) instanceof SuperBeaconBlockEntity main) || !main.isActive()) {
+      if (!(level.getBlockEntity(connectedPos) instanceof SuperBeaconBlockEntity main) || !main.isActive()) {
          return;
       }
 
       Vec3 origin = Vec3.atCenterOf(support.getBlockPos());
-      Vec3 offset = Vec3.atCenterOf(mainPos).subtract(origin).add(0.0D, -0.1D, 0.0D);
+      Vec3 offset = Vec3.atCenterOf(beamPos).subtract(origin).add(0.0D, -0.1D, 0.0D);
       if (offset.lengthSqr() < 0.000001D) {
          return;
       }
