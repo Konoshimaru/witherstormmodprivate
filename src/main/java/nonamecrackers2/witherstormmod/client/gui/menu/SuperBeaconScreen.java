@@ -34,7 +34,7 @@ public final class SuperBeaconScreen extends AbstractContainerScreen<SuperBeacon
    private static final int EFFECT_LIST_Y = 33;
    private static final int EFFECT_ROW_HEIGHT = 20;
    private static final int EFFECT_LIST_WIDTH = 105;
-   private static final int EFFECT_LIST_HEIGHT = 92;
+   private static final int EFFECT_LIST_HEIGHT = 88;
 
    private EffectList effectList;
    private List<Holder<MobEffect>> displayedEffects = List.of();
