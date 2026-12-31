@@ -280,9 +280,12 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
                closeMeshes(meshes);
             }
          } catch (CompletionException exception) {
-            cache.failedRevision = cache.pendingRevision;
-            cache.failedStartPos = cache.pendingStartPos;
-            LOGGER.error("Failed to build block-cluster mesh asynchronously", exception.getCause());
+            Throwable cause = exception.getCause();
+            if (!(cause instanceof java.util.concurrent.CancellationException)) {
+               cache.failedRevision = cache.pendingRevision;
+               cache.failedStartPos = cache.pendingStartPos;
+               LOGGER.error("Failed to build block-cluster mesh asynchronously", cause);
+            }
          }
          cache.pendingStartPos = null;
       }
