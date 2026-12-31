@@ -85,12 +85,15 @@ final class SuperBeaconCrystalRenderer {
       poseStack.pushPose();
       poseStack.translate(0.5D, 0.5D, 0.5D);
 
+      // The reference wraps the tick angle before applying its rotation
+      // multipliers. Keep the quaternion inputs bounded during long sessions.
+      float rotationTicks = Mth.wrapDegrees(ticks);
       if (support) {
-         poseStack.mulPose(new Quaternionf().rotationY((float) Math.toRadians(ticks * 4.0F * speed)));
-         poseStack.mulPose(new Quaternionf().rotationX((float) Math.toRadians(ticks * 8.0F * speed)));
+         poseStack.mulPose(new Quaternionf().rotationY((float) Math.toRadians(rotationTicks * 4.0F * speed)));
+         poseStack.mulPose(new Quaternionf().rotationX((float) Math.toRadians(rotationTicks * 8.0F * speed)));
       } else {
-         poseStack.mulPose(new Quaternionf().rotationY((float) Math.toRadians(ticks * 5.0F * speed)));
-         poseStack.mulPose(new Quaternionf().rotationZ((float) Math.toRadians(ticks * 12.0F * speed)));
+         poseStack.mulPose(new Quaternionf().rotationY((float) Math.toRadians(rotationTicks * 5.0F * speed)));
+         poseStack.mulPose(new Quaternionf().rotationZ((float) Math.toRadians(rotationTicks * 12.0F * speed)));
       }
 
       float half = scale * 0.5F;
