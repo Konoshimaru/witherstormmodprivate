@@ -191,3 +191,10 @@ The Storm's override target is the carrier/player, not the entity bound to the s
 ## Validation status
 
 This document retains the original source-audit baseline `0a005263c91d61128b3af33c99b95402d3c9612f` and records follow-up changes above. Follow-up source corrections do not establish in-game parity. The current branch's asynchronous renderer snapshot changes require a successful CI build before being marked build-verified; all renderer, lifecycle, timing, animation, persistence and multiplayer changes still require targeted in-game comparison. Bowels arena reservation/ticket recovery, segment re-add behavior, Sickened conversion details, tracked-cluster release and distant visual parity remain unverified.
+
+
+## 10. Distant Beacon beam follow-up (2026-12-31)
+
+The remote Beacon beam renderer previously multiplied beam width by total camera distance, which caused the beam to grow even while it was within the normal render range. The reference computes the excess distance beyond the configured render distance, applies width growth only to that excess, and freezes beam animation time for beams beyond the normal range. The port now follows those rules. This is a source-level correction; visual comparison in-game is still required. Commit: `dec98745ac54b9018b54628fbb968b1a3261e5a4`.
+
+The preceding asynchronous cluster snapshot/cancellation changes passed CI run `52881861024`. The Beacon correction is a later commit and needs its own build result before it can be marked build-verified.
