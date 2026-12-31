@@ -366,6 +366,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          } catch (RejectedExecutionException saturated) {
             // Never run expensive mesh generation on the render thread when the
             // bounded worker queue is full. Keep the previous mesh and retry next tick.
+            cache.pending = null;
             cache.pendingCancellation = null;
             cache.pendingRevision = Long.MIN_VALUE;
             cache.pendingStartPos = null;
