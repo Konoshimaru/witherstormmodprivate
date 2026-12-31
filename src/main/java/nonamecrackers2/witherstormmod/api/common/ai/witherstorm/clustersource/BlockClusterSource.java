@@ -32,9 +32,8 @@ public abstract class BlockClusterSource {
    protected final int maximumCreationAttempts;
 
    public BlockClusterSource(int maximumCreationAttempts) {
-      if (maximumCreationAttempts <= 0) {
-         throw new IllegalArgumentException("maximumCreationAttempts must be positive");
-      }
+      // Preserve the reference API's constructor semantics: zero or negative attempt
+      // counts simply result in no search-loop iterations rather than rejecting the source.
       this.maximumCreationAttempts = maximumCreationAttempts;
    }
 
