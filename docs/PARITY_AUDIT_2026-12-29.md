@@ -320,3 +320,16 @@ Validation: CI build #334 (tag correction), #335 (separate source tick entry poi
 ### Public source interval cadence follow-up
 
 The restored base `tick` now evaluates the source interval once and preserves the reference modulo cadence for negative nonzero intervals. It explicitly skips a zero interval rather than risking division by zero. The earlier `Math.max(1, interval)` normalization changed negative-interval behavior and was removed. Code commit: `3c5e0f27c1b025da4e310c72d7299c5c46c8b25e`. CI pending.
+
+
+## 26. Public block-cluster source compatibility and payload follow-up (2026-12-31)
+
+A focused follow-up compared the restored NeoForge `BlockClusterSource` default lifecycle, registration event/registry, and `BlockClusterEntity.populateWithRadius` against the bundled 1.20.1 reference:
+
+- The source constructor now preserves the reference's permissive `maximumCreationAttempts` semantics. Zero or negative values are accepted and naturally execute zero search attempts; the previous port-side exception was an API compatibility break. Code commit: `6a10a73da7aea2089b8bad32ddc3132fe3bea991`.
+- Registration semantics match at source level: source instances are appended in event-registration order, events are aggregated in mod-loader event order, and the final source list is immutable. Pull-behaviour duplicate registrations retain later-registration-wins semantics.
+- The default source's random draws are evaluated before the search loop in the same order as the reference: shake-time, rotation X/Y, then the upward-scan decision. Per attempt, X/Z selection precedes optional random-Y selection; cluster crumble, sound pitch, and clockwise rotation draws occur only after a non-empty extraction. This is a source-order comparison, not a seeded in-game RNG trace.
+- Extraction stores block states by relative position and captures each block entity's full metadata before removing its source block. The payload is synced/persisted and restoration rewrites destination coordinates before loading block-entity data. This is structurally equivalent to the reference's `TileData` payload and `StartPos + relativePos` lookup, but the port additionally guards failed removals, unloaded origins and occupied destinations. Inventory/custom-data round trips remain unverified in-game.
+- Performance is improved structurally by the bounded two-worker renderer and render-thread-only GPU upload, but there is no measured FPS, server tick-time, allocation or large-cluster benchmark. No performance claim beyond the code structure is made.
+
+Remaining compatibility edges: the port deliberately skips a zero pickup interval and non-positive search radius instead of reproducing reference exceptions; it uses an entity-ticking position guard in place of `WorldUtil.isLoaded`; and its extraction removal/restoration guards are defensive port behaviour. Third-party addon registration, custom predicates, seeded random sequences, block-entity payloads and performance still need a clean modded-instance/in-game test. CI for the constructor compatibility correction is tracked by the push workflow; do not treat it as passed until the run completes.
