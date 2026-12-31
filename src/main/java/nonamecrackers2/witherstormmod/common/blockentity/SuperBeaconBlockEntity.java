@@ -275,11 +275,6 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       return this.resummonTicks;
    }
 
-   /** Elapsed Storm-resummon ticks for presentation-only linked-beacon animations. */
-   public int getStormResummonElapsedTicks() {
-      return this.resummoningEntity == nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.WITHER_STORM.get()
-         ? STORM_RESUMMON_TIME - this.resummonTicks : 0;
-   }
 
    @Override
    public boolean startPowerUpSequence() {
