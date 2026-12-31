@@ -191,7 +191,7 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
    protected boolean shouldDoActivatedAnim() {
       SuperBeaconBlockEntity main = this.getConnectedBeaconEntity();
       return super.shouldDoActivatedAnim() || (main != null && this.color != null
-         && main.getStormResummonElapsedTicks() > 60 + this.color.ordinal() * 40);
+         && main.getResummonTicks() > this.getResummonThreshold());
    }
 
    protected int getResummonThreshold() {
