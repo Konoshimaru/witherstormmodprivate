@@ -35,7 +35,7 @@ public final class HunchClusterSources {
       return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("witherstormmod", name));
    }
 
-   static void tick(WitherStormEntity storm) {
+   public static void tick(WitherStormEntity storm) {
       if (!(storm.level() instanceof net.minecraft.server.level.ServerLevel)
             || !EventHooks.canEntityGrief(storm.level(), storm)) {
          return;
@@ -111,7 +111,7 @@ public final class HunchClusterSources {
       }
    }
 
-   static void tickDefault(WitherStormEntity storm) {
+   public static void tickDefault(WitherStormEntity storm) {
       if (storm.getPhase() <= 3
             || !EventHooks.canEntityGrief(storm.level(), storm)) {
          return;
