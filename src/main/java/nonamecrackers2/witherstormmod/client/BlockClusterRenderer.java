@@ -282,6 +282,8 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
             } else {
                closeMeshes(meshes);
             }
+         } catch (java.util.concurrent.CancellationException ignored) {
+            // Cancellation is expected when a newer revision or shader mode supersedes this job.
          } catch (CompletionException exception) {
             Throwable cause = exception.getCause();
             if (!(cause instanceof java.util.concurrent.CancellationException)) {
