@@ -213,3 +213,8 @@ The preceding asynchronous cluster snapshot/cancellation changes passed CI run `
 ## 12. Symbiont audio-loop follow-up (2026-12-31)
 
 The reference spell-loop manager identifies an active spell loop by both entity and spell. When an entity changes spells, the prior loop begins its fade while a loop for the new spell can start immediately. The port previously keyed spell loops only by entity, unintentionally blocking the new loop until the old 20-tick fade completed. Spell-loop tracking now keys entries by the entity/spell pair, allowing the old loop to fade while the new spell loop starts. This changes presentation/audio lifecycle only; it does not alter spell selection, timing, or spell behavior. Heartbeat loops retain their separate per-entity tracking. CI is pending for commit `25a10866947e7506af12b3f644aabfc07a735b4f`; in-game audio transition and world-unload checks remain outstanding.
+
+
+## 13. Segment recovery scan follow-up (2026-12-31)
+
+The reference `SegmentsManager.findSegments` scans all currently loaded entities in the server level when reconnecting saved segment references and resolving duplicate parent/slot candidates. The port previously searched only an expanded 1,000-block box around the parent. A displaced but still loaded segment outside that box could therefore be missed and eventually replaced after the missing-entity grace period. Recovery now scans the loaded ServerLevel entity set and retains the existing parent UUID, slot, alive-state and longest-`TimeWithParent` selection checks. This is limited to entity discovery/recovery bookkeeping; segment movement and attack behavior were not changed. CI and in-game unload/reload testing are pending.
