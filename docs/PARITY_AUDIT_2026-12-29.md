@@ -218,3 +218,8 @@ The reference spell-loop manager identifies an active spell loop by both entity 
 ## 13. Segment recovery scan follow-up (2026-12-31)
 
 The reference `SegmentsManager.findSegments` scans all currently loaded entities in the server level when reconnecting saved segment references and resolving duplicate parent/slot candidates. The port previously searched only an expanded 1,000-block box around the parent. A displaced but still loaded segment outside that box could therefore be missed and eventually replaced after the missing-entity grace period. Recovery now scans the loaded ServerLevel entity set and retains the existing parent UUID, slot, alive-state and longest-`TimeWithParent` selection checks. This is limited to entity discovery/recovery bookkeeping; segment movement and attack behavior were not changed. CI and in-game unload/reload testing are pending.
+
+
+## 14. Support Beacon link activation follow-up (2026-12-31)
+
+The reference support beacon discovers a nearby main beacon by checking whether the main beacon has registered the support position; it does not require the main beacon's current level to be greater than zero. The port had added a positive-level condition both to link discovery and to support activation. That could incorrectly mark a correctly registered support beacon disconnected when its main beacon temporarily has level zero. The port now follows the reference link predicate and bases activation on a valid color plus a registered nearby link. The copied beacon level still determines effect strength. This source-level correction needs CI and in-game checks for zero-level transitions and chunk reloads.
