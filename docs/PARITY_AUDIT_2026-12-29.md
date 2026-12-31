@@ -208,3 +208,8 @@ The preceding asynchronous cluster snapshot/cancellation changes passed CI run `
 - Distant-renderer comparison confirms the reference ticks detached Storm replicas locally and renders several custom Storm sub-passes. The port deliberately uses server snapshots and does not tick replica AI/behavior; it therefore does not claim animation/pose parity for behavior that requires local ticking. Remote Beacon width scaling and far-beam time freezing were corrected in `dec98745ac54b9018b54628fbb968b1a3261e5a4`.
 - No additional sickness or replica code was changed in this pass because the remaining differences need runtime/model-specific validation, and local replica ticking is intentionally excluded from this non-combat scope.
 
+
+
+## 12. Symbiont audio-loop follow-up (2026-12-31)
+
+The reference spell-loop manager identifies an active spell loop by both entity and spell. When an entity changes spells, the prior loop begins its fade while a loop for the new spell can start immediately. The port previously keyed spell loops only by entity, unintentionally blocking the new loop until the old 20-tick fade completed. Spell-loop tracking now keys entries by the entity/spell pair, allowing the old loop to fade while the new spell loop starts. This changes presentation/audio lifecycle only; it does not alter spell selection, timing, or spell behavior. Heartbeat loops retain their separate per-entity tracking. CI is pending for commit `25a10866947e7506af12b3f644aabfc07a735b4f`; in-game audio transition and world-unload checks remain outstanding.
