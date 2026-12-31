@@ -279,6 +279,9 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
       }
       stack.popPose();
+      // The reference invokes EntityRenderer's base pass after the cluster model,
+      // preserving standard name-tag and renderer-level behavior.
+      super.render(entity, yaw, partialTicks, stack, buffer, packedLight);
    }
 
    
