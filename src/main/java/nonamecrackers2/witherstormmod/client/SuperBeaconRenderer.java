@@ -76,13 +76,14 @@ public final class SuperBeaconRenderer implements BlockEntityRenderer<SuperBeaco
       }
 
       float ticks = (float) beacon.getTicks() + partialTick;
-      int remainingResummonTicks = beacon.getResummonTicks();
+      float resummonTicks = (float) beacon.getResummonTicks() + partialTick;
       float rotation;
       float scale = 1.0F;
-      if (remainingResummonTicks > 0) {
-         float elapsed = 60.0F - (float) remainingResummonTicks;
-         rotation = (ticks + elapsed * elapsed) * 0.02F;
-         scale = Math.max(0.0F, (float) remainingResummonTicks / 60.0F);
+      if (resummonTicks > 0.0F) {
+         // Match the reference countdown animation: the carousel grows from
+         // zero to full size while its rotation accelerates with remaining time.
+         rotation = (ticks + resummonTicks * resummonTicks) * 0.02F;
+         scale = Mth.clamp(1.0F - resummonTicks / 60.0F, 0.0F, 1.0F);
       } else {
          rotation = ticks * 0.02F;
       }
