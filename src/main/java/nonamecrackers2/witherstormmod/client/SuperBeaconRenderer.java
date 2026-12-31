@@ -110,7 +110,7 @@ public final class SuperBeaconRenderer implements BlockEntityRenderer<SuperBeaco
          poseStack.mulPose(new Quaternionf().rotationY(ticks + (float) (slot * 100)));
          Minecraft.getInstance().getItemRenderer().renderStatic(
             stack, ItemDisplayContext.FIXED, packedLight, packedOverlay,
-            poseStack, bufferSource, level, seed + slot);
+            poseStack, bufferSource, level, seed);
          poseStack.popPose();
       }
       poseStack.popPose();
