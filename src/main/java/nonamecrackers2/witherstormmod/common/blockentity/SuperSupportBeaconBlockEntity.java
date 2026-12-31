@@ -171,6 +171,23 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       return this.connectedBeacon;
    }
 
+   /** Matches the reference's temporary raised connector during Storm resummoning. */
+   public BlockPos getBeamPos() {
+      SuperBeaconBlockEntity main = this.getConnectedBeaconEntity();
+      if (this.connectedBeacon != null && main != null && this.color != null
+            && main.getStormResummonElapsedTicks() > 60 + this.color.ordinal() * 40) {
+         return this.connectedBeacon.above(3);
+      }
+      return this.connectedBeacon;
+   }
+
+   @Override
+   protected boolean shouldDoActivatedAnim() {
+      SuperBeaconBlockEntity main = this.getConnectedBeaconEntity();
+      return super.shouldDoActivatedAnim() || (main != null && this.color != null
+         && main.getStormResummonElapsedTicks() > 60 + this.color.ordinal() * 40);
+   }
+
    @Override
    public float getThickness() {
       return 0.15F;
