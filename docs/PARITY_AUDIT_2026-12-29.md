@@ -354,3 +354,7 @@ Remaining compatibility edges: the port deliberately skips a zero pickup interva
 ## Conversion and cluster commands (syntax-checked only)
 - Added `/witherstormmod convert` (canConvert, toSickened, toCured, block and area) and `cluster create <pos> <radius> <time> [storm]`.
 - `toCured` uses the same helper as the Storm-death cure. The reference's two-corner cluster form and NBT argument are not ported, and radius is capped at 16.
+
+## Mob reactions to the Storm (syntax-checked only)
+- Ported `InjectCustomGoalsEvents`: fleeing, skeletons/creepers shooting back from a tractor beam, phantoms circling, and listed mobs fighting Sickened mobs, with the four related config options.
+- Not ported: the villager panic/calm-down brain behaviour and `CanWitherStormTargetMobEvent`.

@@ -2334,7 +2334,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    /** Original visibility rule used for falling-block conversion. */
-   private boolean canSeeOrIsNotInASmallArea(Entity target) {
+   public boolean canSeeOrIsNotInASmallArea(Entity target) {
       int lowestSurface = Integer.MAX_VALUE;
       for (int x = -5; x < 5; x++) {
          for (int z = -5; z < 5; z++) {

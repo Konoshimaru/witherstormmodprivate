@@ -38,6 +38,10 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue LOW_IMMUNE_PROXIMITY_MODIFIER_MAX;
    public static final ModConfigSpec.IntValue LOW_IMMUNE_APPLICATION_MODIFIER_MAX;
    public static final ModConfigSpec.IntValue LOW_IMMUNE_CURE_DELAY_MODIFIER_MAX;
+   public static final ModConfigSpec.BooleanValue INJECT_CUSTOM_AI;
+   public static final ModConfigSpec.BooleanValue PHANTOMS_ORBIT_WITHER_STORM;
+   public static final ModConfigSpec.BooleanValue MOBS_RUN_INTO_PORTALS;
+   public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> INJECT_AI_MOB_BLACKLIST;
    public static final ModConfigSpec.BooleanValue AUTO_SPAWN_WITHER_STORM;
    public static final ModConfigSpec.IntValue AUTO_SPAWN_TIME;
    public static final ModConfigSpec.DoubleValue EVOLUTION_MODIFIER;
@@ -201,6 +205,17 @@ public final class WitherStormModConfig {
       CAN_CLUSTERS_SPIRAL_COUNTER_CLOCKWISE = BUILDER
          .comment("Allows clusters tagged for reverse rotation to spiral counter-clockwise.")
          .define("canClustersSpiralCounterClockwise", false);
+      BUILDER.pop();
+
+      BUILDER.push("mob_ai");
+      INJECT_CUSTOM_AI = BUILDER.comment("Mobs flee from, fight back against and react to the Wither Storm.")
+         .define("injectCustomAiBehavior", true);
+      PHANTOMS_ORBIT_WITHER_STORM = BUILDER.comment("Phantoms circle above a nearby Wither Storm.")
+         .define("phantomsOrbitWitherStorm", true);
+      MOBS_RUN_INTO_PORTALS = BUILDER.comment("Fleeing mobs head for a nearby nether portal.")
+         .define("mobsRunIntoPortals", false);
+      INJECT_AI_MOB_BLACKLIST = BUILDER.comment("Mobs that never get the custom AI.")
+         .defineListAllowEmpty("injectAiMobBlacklist", java.util.List.of(), () -> "minecraft:pig", value -> value instanceof String);
       BUILDER.pop();
 
       BUILDER.push("auto_spawn");
