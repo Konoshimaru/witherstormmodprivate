@@ -281,3 +281,10 @@ Two concrete renderer lifecycle defects were corrected after the preceding reche
 - The completed-future collection path now catches `CancellationException` directly. `CompletableFuture.join()` can throw this exception directly when a worker reports cancellation; handling only `CompletionException` allowed an expected superseded-job cancellation to escape the render method. Cancellation is now treated as normal lifecycle control flow, not a build failure.
 
 Commits: `8255db1243e91732045bce293a85ecc6eb479329` and `d85466bbd9b198c62971ce08c6e9eaf9737c4883`. CI is pending. These corrections do not resolve the neighbouring-position tint snapshot compatibility edge case or establish third-party model thread safety. Shader toggling, worker cancellation under stress, world unload, animated block-entity alignment and FPS still require in-game testing.
+
+
+## 22. Support-beacon temporary-unload link parity (2026-12-31)
+
+The support beacon tick previously cleared `connectedBeacon`, reset the copied beacon level to zero and hid the copied working-area state whenever its linked main beacon could not be resolved on a tick. The reference instead updates the saved link only when a new valid main beacon is found, and copies level/working-area values only while the linked main block entity is available. The port now preserves the last registered link and copied values across temporary main-beacon unavailability, while still deactivating the support beacon when no valid main beacon is currently discoverable. This allows the main beacon's normal support scan to re-register the saved support after the main block entity becomes available again.
+
+Code commit: `5297b7502adc9033bdf20e078dfa75b7b9cdd05d`. CI and runtime chunk-unload/reload checks are pending. This change intentionally follows the reference's retained-link behavior; it does not prove all support/main beacon reload ordering or multiple-nearby-beacon cases.
