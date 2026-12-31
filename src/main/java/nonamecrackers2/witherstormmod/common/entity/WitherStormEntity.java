@@ -2353,10 +2353,6 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       )).getType() == HitResult.Type.MISS;
    }
 
-   private void spawnClusters() {
-      HunchClusterSources.tickDefault(this);
-   }
-
    /** A source block must have at least one open face, as in the original WorldUtil check. */
    private boolean isExposedClusterBlock(BlockPos pos) {
       return HunchClusterSources.isExposed(level(), pos);
