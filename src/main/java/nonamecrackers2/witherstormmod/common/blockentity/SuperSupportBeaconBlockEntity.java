@@ -114,7 +114,10 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
                BlockPos candidate = new BlockPos(x, y, z);
                if (candidate.distSqr(origin) <= 25
                      && this.level.getBlockEntity(candidate) instanceof SuperBeaconBlockEntity beacon
-                     && beacon.getBeaconLevel() > 0) {
+                     && beacon.getBeaconLevel() > 0
+                     // Match the reference: a support only links to a main beacon
+                     // that has actually registered this support under its colour.
+                     && beacon.isConnected(origin)) {
                   return candidate.immutable();
                }
             }
