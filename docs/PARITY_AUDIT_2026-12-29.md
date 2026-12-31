@@ -339,3 +339,8 @@ Remaining compatibility edges: the port deliberately skips a zero pickup interva
 - Correction to section 4: the reference calls `setNoGravity(true)` (SRG `m_20242_`) on orbiting projectiles; it does not make them non-physical. The port's `noPhysics = true` stayed set after launch and is replaced with `setNoGravity(true)`.
 - Symbiont dragon fireballs now leave the reference cloud (smoke, Wither III, radius 2.5 growing to 10 over 120 ticks).
 - Still missing: the command-block trail particle for these fireballs, and persistence of the Symbiont marker across reload.
+
+## Commands and Potions of Decay (not compiled, not tested in-game)
+- Added `/witherstormmod phase set|get|evolve`, `consumedEntities set|get|lock|unlock` and `screenShake`. `phase evolve` without `force` omits the reference's evolution-profiler exception; lock/unlock take one Storm instead of several.
+- Added the `wither`, `long_wither` and `strong_wither` potions and their Withered Spider Eye brewing recipes.
+- Still missing commands: ultimateTarget, cluster create, setEvolution, conversion, tractor beam, Bowels, chunk loader and debug.

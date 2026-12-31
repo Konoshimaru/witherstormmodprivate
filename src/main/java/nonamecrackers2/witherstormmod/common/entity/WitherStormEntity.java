@@ -719,6 +719,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       updateHeadParts();
    }
 
+   /** Sets the consumed count directly, for the phase and consumedEntities commands. */
+   public void setConsumedEntities(int amount) {
+      entityData.set(CONSUMED, amount);
+   }
+
    public boolean evolve() {
       if (getPhase() >= MAX_PHASE) return false;
       int nextPhase = getPhase() + 1;

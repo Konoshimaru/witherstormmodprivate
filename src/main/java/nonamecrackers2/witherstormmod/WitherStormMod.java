@@ -43,6 +43,7 @@ public class WitherStormMod {
          WitherStormWorldInteractions.initialize();
       }));
       WitherStormModAttachments.ATTACHMENTS.register(modBus);
+      nonamecrackers2.witherstormmod.common.init.WitherStormModPotions.POTIONS.register(modBus);
       WitherStormModEffects.EFFECTS.register(modBus);
       WitherStormModParticleTypes.PARTICLE_TYPES.register(modBus);
       WitherStormModEntityTypes.ENTITIES.register(modBus);
