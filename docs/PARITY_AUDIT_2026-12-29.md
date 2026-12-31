@@ -315,3 +315,8 @@ Restored the NeoForge-side public extension pipeline corresponding to the refere
 - The port API has additional defensive behavior for non-positive search radii and pickup intervals and for failed entity insertion/restoration. These are deliberate safety/lifecycle differences from the decompiled source and should not be described as exact behavioral parity.
 
 Validation: CI build #334 (tag correction), #335 (separate source tick entry points), and #337 (removal of the old direct scheduler entry point) passed. Build #336's Gradle Build step also completed successfully; its artifact-upload/post-job steps were still finishing at the latest check. No third-party addon integration test or in-game source-registration test has been run. API binary/source compatibility, mod load ordering and custom source behavior therefore remain to be verified.
+
+
+### Public source interval cadence follow-up
+
+The restored base `tick` now evaluates the source interval once and preserves the reference modulo cadence for negative nonzero intervals. It explicitly skips a zero interval rather than risking division by zero. The earlier `Math.max(1, interval)` normalization changed negative-interval behavior and was removed. Code commit: `3c5e0f27c1b025da4e310c72d7299c5c46c8b25e`. CI pending.
