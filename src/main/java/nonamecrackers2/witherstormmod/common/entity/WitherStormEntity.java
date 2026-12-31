@@ -1071,13 +1071,18 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
          // same parent and slot. If duplicates exist, keep the one with the longest
          // uninterrupted parent relationship (TimeWithParent).
          final int slot = i;
-         List<WitherStormSegmentEntity> candidates = server.getEntitiesOfClass(
-            WitherStormSegmentEntity.class,
-            getBoundingBox().inflate(1000.0D),
-            candidate -> candidate.isAlive()
-               && getUUID().equals(candidate.getParentUUID())
-               && candidate.getSegmentSlotIndex() == slot
-         );
+         // The reference manager scans all loaded entities in the ServerLevel, not
+         // a radius around the parent's current position. Segments can be displaced
+         // beyond that radius while chunks load or entities recover from a save.
+         List<WitherStormSegmentEntity> candidates = new java.util.ArrayList<>();
+         for (Entity entity : server.getAllEntities()) {
+            if (entity instanceof WitherStormSegmentEntity candidate
+                  && candidate.isAlive()
+                  && getUUID().equals(candidate.getParentUUID())
+                  && candidate.getSegmentSlotIndex() == slot) {
+               candidates.add(candidate);
+            }
+         }
          if (!candidates.isEmpty()) {
             WitherStormSegmentEntity recovered = candidates.stream()
                .max((first, second) -> Integer.compare(first.getTimeWithParent(), second.getTimeWithParent()))
