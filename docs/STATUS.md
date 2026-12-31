@@ -54,3 +54,8 @@ The existing client config reload listener reads all four original per-phase tex
 ## Hunchback cluster random-call order correction (2026-12-31)
 - Hunchback rare-start randomness is now consumed only in phase 3 and only for a tagged initial block, matching the reference short-circuit evaluation. This prevents extra RNG draws in phases 1–2 from shifting later cluster selection.
 - Code commit: `3ca04cf94c3c9dbf2a1bcf16facec5f38f85361a`. CI and in-game random-sequence validation are pending.
+
+## Block-cluster block-entity lifecycle audit (2026-12-31)
+- Compared extraction, block-entity payload sync/NBT persistence, landing placement and origin restoration against the reference. The port's relative-position payload map is translated to destination world coordinates before block-entity load, corresponding to the reference's world-coordinate TileData lookup through StartPos.
+- Origin restoration, occupied-position protection, unloaded-origin retry and Phlegm fallback are port-side lifecycle additions, not direct 1:1 behavior. Validate chunk unloads, occupied destinations and inventory/custom-data block entities in-game.
+- No code change was made in this pass because no source-level defect was established. Scheduler CI success does not certify block-entity runtime behavior.
