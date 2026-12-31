@@ -29,8 +29,13 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       }
       SuperBeaconBlockEntity.Color nextColor = this.findBaseColor();
       BlockPos nextBeacon = this.findNearbyBeacon();
-      int nextBeaconLevel = 0;
-      boolean nextShowWorkingArea = false;
+      // The reference keeps the last registered position when the main beacon
+      // is temporarily unavailable; it only replaces the link after finding a
+      // new valid main beacon. The copied level/working-area values likewise
+      // update only while that linked block entity is available.
+      BlockPos nextConnectedBeacon = nextBeacon != null ? nextBeacon : this.connectedBeacon;
+      int nextBeaconLevel = this.beaconLevel;
+      boolean nextShowWorkingArea = this.showWorkingArea;
       if (nextBeacon != null
             && this.level.getBlockEntity(nextBeacon) instanceof SuperBeaconBlockEntity beacon) {
          nextBeaconLevel = beacon.getBeaconLevel();
@@ -38,12 +43,12 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       }
       boolean nextActive = nextColor != null && nextBeacon != null;
 
-      if (nextColor != this.color || !java.util.Objects.equals(nextBeacon, this.connectedBeacon)
+      if (nextColor != this.color || !java.util.Objects.equals(nextConnectedBeacon, this.connectedBeacon)
             || nextActive != this.isActive || nextBeaconLevel != this.beaconLevel
             || nextShowWorkingArea != this.showWorkingArea) {
          boolean wasActive = this.isActive;
          this.color = nextColor;
-         this.connectedBeacon = nextBeacon;
+         this.connectedBeacon = nextConnectedBeacon;
          this.isActive = nextActive;
          this.beaconLevel = nextBeaconLevel;
          this.showWorkingArea = nextShowWorkingArea;
