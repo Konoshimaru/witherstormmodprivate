@@ -38,3 +38,9 @@ The existing client config reload listener reads all four original per-phase tex
 - Support link discovery now follows the reference registered-link check without requiring the main beacon to have a positive level.
 - Support activation is based on valid support color plus a valid registered main-beacon link; the copied beacon level continues to determine effect strength.
 - Verify zero-level transitions, chunk reloads and link cleanup in-game. CI for this change is pending.
+
+
+## Block-cluster source scheduling and extraction audit (2026-12-31)
+- Compared Default/Hunchback/Small/Nature scheduling and `populateWithRadius` extraction against the reference. Built-in source order, phase intervals/counts, attempt limits, shake-time and rotation rules, upward-scan decision and spherical extraction traversal match in the inspected code.
+- The port retains additional loaded-position and successful-removal guards. No code change was made because no necessary parity correction was established.
+- The public `BlockClusterSource` extension API remains absent; third-party source-extension compatibility is not 1:1. Random-sequence, block-entity and in-game content comparisons remain outstanding.
