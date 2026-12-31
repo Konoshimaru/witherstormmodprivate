@@ -49,3 +49,8 @@ The existing client config reload listener reads all four original per-phase tex
 ## Cluster source fallback interval correction (2026-12-31)
 - Small and Nature cluster schedulers now explicitly use their phase-7 intervals for phase 7 and the reference's 100-tick fallback for out-of-range phases.
 - Normal phase 0–7 scheduling is unchanged. Code commit: `fd05be6553060dcd6f46d04b077a207c0a3d65ae`. CI and in-game validation are pending.
+
+
+## Hunchback cluster random-call order correction (2026-12-31)
+- Hunchback rare-start randomness is now consumed only in phase 3 and only for a tagged initial block, matching the reference short-circuit evaluation. This prevents extra RNG draws in phases 1–2 from shifting later cluster selection.
+- Code commit: `3ca04cf94c3c9dbf2a1bcf16facec5f38f85361a`. CI and in-game random-sequence validation are pending.
