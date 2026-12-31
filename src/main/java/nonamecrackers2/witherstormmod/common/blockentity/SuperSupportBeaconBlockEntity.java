@@ -171,7 +171,7 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       return this.connectedBeacon;
    }
 
-   private SuperBeaconBlockEntity getConnectedBeaconEntity() {
+   public SuperBeaconBlockEntity getConnectedBeaconEntity() {
       return this.level != null && this.connectedBeacon != null
          && this.level.getBlockEntity(this.connectedBeacon) instanceof SuperBeaconBlockEntity main
             ? main : null;
@@ -181,7 +181,7 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
    public BlockPos getBeamPos() {
       SuperBeaconBlockEntity main = this.getConnectedBeaconEntity();
       if (this.connectedBeacon != null && main != null && this.color != null
-            && main.getResummonTicks() > 60 + this.color.ordinal() * 40) {
+            && main.getResummonTicks() > this.getResummonThreshold()) {
          return this.connectedBeacon.above(3);
       }
       return this.connectedBeacon;
@@ -192,6 +192,10 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       SuperBeaconBlockEntity main = this.getConnectedBeaconEntity();
       return super.shouldDoActivatedAnim() || (main != null && this.color != null
          && main.getStormResummonElapsedTicks() > 60 + this.color.ordinal() * 40);
+   }
+
+   protected int getResummonThreshold() {
+      return this.color == null ? Integer.MAX_VALUE : 60 + this.color.ordinal() * 40;
    }
 
    @Override
