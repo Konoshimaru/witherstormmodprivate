@@ -213,7 +213,8 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
                blockStack.popPose();
             }
 
-            meshes.put(renderType, builder.buildOrThrow());
+            MeshData mesh = builder.build();
+            if (mesh != null) meshes.put(renderType, mesh);
          }
          return meshes;
       } catch (Throwable throwable) {
