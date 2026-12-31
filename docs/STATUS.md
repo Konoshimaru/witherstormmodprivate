@@ -26,3 +26,9 @@ The existing client config reload listener reads all four original per-phase tex
 - Heartbeat loops remain separately tracked per entity.
 - Audio behavior is a source-level correction only; transition timing and cleanup still need in-game testing.
 - CI for commit `25a10866947e7506af12b3f644aabfc07a735b4f` is queued; do not treat it as build-verified until the workflow completes.
+
+
+## Segment recovery discovery correction (2026-12-31)
+- Segment recovery now scans all loaded ServerLevel entities, matching the reference manager's world-wide loaded-entity discovery rather than limiting candidates to a 1,000-block box around the parent.
+- Existing parent/slot validation, duplicate selection by `TimeWithParent`, and missing-entity grace period remain in place.
+- This is a recovery/discovery correction only. Chunk unload/reload and multiplayer behavior still require in-game testing; CI for the source change is pending.
