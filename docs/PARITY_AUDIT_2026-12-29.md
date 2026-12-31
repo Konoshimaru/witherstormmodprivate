@@ -295,3 +295,10 @@ Code commit: `5297b7502adc9033bdf20e078dfa75b7b9cdd05d`. CI and runtime chunk-un
 The client music controller previously faded out the current theme and returned from the tick until it had fully finished before starting the replacement. That produced a silent gap instead of overlapping the outgoing and incoming tracks. It now starts the replacement immediately while retaining the outgoing loop in a fading list. A client world/player teardown immediately stops all owned Symbiont music instances and clears the controller state, preventing an old-world loop from surviving a disconnect or world switch.
 
 Code commit: `0967dce59a9b8f770525d6062b6d4455db24cd08`. CI and runtime checks are pending. In-game verification is still needed for actual perceived crossfade timing, rapid difficulty toggles, multiple Symbionts entering/leaving range, pause/resume and world transitions.
+
+
+## 24. Shader-mode identity for in-flight cluster meshes (2026-12-31)
+
+A follow-up review found that cache invalidation alone was insufficient: a non-shader asynchronous mesh could finish after shader mode was enabled and be uploaded with the *current* shader-mode flag, incorrectly marking the old mesh as shader-lit. The renderer now records shader mode alongside each pending job, requires it to match before accepting a completed mesh, and treats a pending job from the wrong mode as non-matching so the shader path can rebuild synchronously. The worker's virtual block view also captures shader mode at snapshot creation instead of reading the global shader state during mesh construction.
+
+Code commit: `00e94991cf93984f745f33959f73d18046872542`. CI and runtime shader-toggle tests are pending. This closes the identified source-level stale-mode acceptance path; it does not replace shader-pack runtime testing or third-party model safety validation.
