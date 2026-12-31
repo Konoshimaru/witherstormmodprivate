@@ -8,7 +8,7 @@
 - Reference: bundled `witherstormmod-1.20.1-4.2.1-all_decompiled_sources`
 - Method: static source comparison of the current NeoForge port against the bundled reference, with focused inspection of the Storm, segments, Symbiont, spells, Command Block/Bowels, cluster, Beacon, Amulet, sickness and related content systems.
 
-This is a source-level audit, not a claim that every class and every code path has been exhaustively proven equivalent. Decompiled reference code can also omit lambda bodies or obscure names. Findings below distinguish confirmed source differences from areas that need in-game timing, visual or multiplayer verification. No code was changed as part of this audit, and no new in-game tests were performed.
+This is a source-level audit, not a claim that every class and every code path has been exhaustively proven equivalent. Decompiled reference code can also omit lambda bodies or obscure names. Findings below distinguish confirmed source differences from areas that need in-game timing, visual or multiplayer verification. The original audit baseline is retained below; follow-up source changes are recorded separately and do not imply in-game verification.
 
 This document supersedes conflicting older parity summaries in `docs/STATUS.md`. The older entries are retained as development history; they should not be treated as the current list of missing features.
 
@@ -24,6 +24,17 @@ The port is not yet 1:1. The most significant remaining differences are:
 6. Tentacle management and segment movement/death timing still have specific differences from the original managers.
 
 A number of systems that older status notes described as wholly missing are now present. In particular, the global target manager has targeting modes, stationary/runaway tracking, distractions and random strolling; the Amulet's carrier-player override and link advancement exist; the Symbiont has a staged boss-fight and all 11 spell IDs; the Command Block has a staged Bowels fight; and Wither Storm resummoning is implemented. These are substantial ports, but their existence does not establish exact parity.
+
+## Follow-up status — 2026-12-31
+
+The following source changes were made after the original audit baseline:
+
+- The block-cluster renderer now builds ordinary block meshes asynchronously, uploads GPU buffers on the render thread, snapshots the carried block-state map, and cancels superseded builds. A follow-up change snapshots biome tint and directional shade for worker builds. Shader-lighting builds remain synchronous so they can use the live light engine on the render thread. A final audit for third-party block models that directly query the light engine, plus runtime lifecycle/performance tests, remains outstanding.
+- The segment's free-fall timer initialization and parent-FALLING steering window were corrected in source. The remaining custom-movement gate and segment recovery behavior still need side-by-side validation.
+- The Withered Symbiont renderer already registers its eyes, tear, held-item and humanoid-armor layers. The Pull spell loop supplier is also present, and the client music controller selects normal/intense themes. The remaining audio work is runtime comparison of theme switching, fade/restart behavior and sound cleanup; this is not evidence that spell mechanics are equivalent.
+- The Pulse cluster implementation and player-motion synchronization were already corrected in the branch before this follow-up. Its in-game behavior remains unverified.
+
+The renderer snapshot changes are in commits `c11b112e0710fdcdb7809f373e5900fc8581031d` and `d6b65053a2e8aeff2ac85d0c6b30558292b31f89`. Their GitHub Actions builds were still running when this note was written. Do not mark them build-verified until the corresponding workflow reports success.
 
 ## 1. Wither Storm AI, targeting and movement
 
@@ -50,7 +61,7 @@ The port does more than simple parent-following. `WitherStormSegmentEntity` curr
 The remaining differences include:
 
 - **Corrected in the current port:** `followParent()` now explicitly allows segment steering during the parent's `FALLING` state through tick 200, then stops that parent-follow steering. Its `tillFreeFall` timer is initialized with the same `Math.max(220, random.nextInt(260))` selection as the reference. The remaining movement detail to compare is the original `shouldDoCustomMovement()` gate: it also checks the segment's own death-time/free-fall timer and active drop interval, whereas the port currently combines `dropTime`, `isDeadOrDying()` and the parent FALLING window in `followParent()`.
-- The segment creation/recovery system is more consolidated than the original `SegmentsManager`. The original separates creation, adding, re-adding and resolving saved segment UUIDs. The port's `maintainSegments()` should be tested for partial loss, chunk unload/reload and multiplayer recovery. The root now discards its segments at the start of death, matching the original manager's death callback rather than waiting for the root's delayed removal.
+- The segment creation/recovery system is more consolidated than the original `SegmentsManager`. The port scans loaded candidates by parent/slot, keeps the candidate with the longest `TimeWithParent`, waits through a 600-tick missing-entity grace period, and requests a ticking chunk before creating a replacement. The original manager has explicit add/re-add paths that revive an unloaded segment, regather capabilities and reposition it. The port does not yet reproduce that explicit revive/re-add path; partial loss, chunk unload/reload and multiplayer recovery still need targeted tests. The root now discards its segments at the start of death, matching the original manager's death callback rather than waiting for the root's delayed removal.
 - Exact segment spawn timing, positions, custom movement and debris cadence still need a side-by-side in-game check.
 
 ## 3. Bowels, severed heads and tentacles
@@ -103,7 +114,7 @@ The original makes its orbiting projectiles non-physical while they circle the S
 
 ### Audio and client presentation
 
-The current spell registry supplies `Optional.empty()` for spell-loop suppliers, so original spell-loop sounds such as the Pull loop are not all wired through the original spell system. The Symbiont's normal theme exists, but the original intense-theme switching behavior still needs comparison. The armour layer remains outstanding.
+The current registry supplies the Pull spell-loop sound, and `WitheredSymbiontSpellLoop` starts/stops it from synchronized casting state. The client music controller chooses between normal and intense themes based on the entity's difficulty state and crossfades when the selected track changes. The renderer already registers the eyes, tears, held-item and humanoid armor layers. Remaining work is runtime comparison of theme-switch timing, loop restart/fade behavior, world-unload cleanup and visual layer alignment; the source-level presence of these systems does not prove exact presentation parity.
 
 ## 5. Block clusters and terrain extraction
 
@@ -119,7 +130,7 @@ The source-specific filters are also present: the initial LESS_FAVORABLE_BLOCKS 
 
 ### Phase 0–3 sources
 
-The port consolidates Hunchback, Nature and Small sources into `HunchClusterSources`. It reproduces several source-specific counts, intervals, tags and shake-time choices, but it is not the original `BlockClusterSource` manager hierarchy. Search selection, source scheduling and edge cases still need detailed comparison and in-game tests.
+The port consolidates Hunchback, Nature and Small sources into `HunchClusterSources`. It reproduces several source-specific counts, intervals, tags and shake-time choices, but it is not the original `BlockClusterSource` manager hierarchy. Phase 0–3 search selection, source scheduling, extraction ordering and edge cases still need detailed comparison and in-game tests. The original public extension abstraction is still absent.
 
 ### Fade
 
@@ -166,18 +177,17 @@ The Storm's override target is the carrier/player, not the entity bound to the s
 - **Utility items and content:** Eye of the Storm tier/enchantment/health-ratio presentation, Formidi-Blade first-person glare and charging loop, Super TNT owner tracking, firework-bundle behavior, some custom anvil recipe availability, remaining story advancement conditions, block conversion outside the original splash-potion hook and Storm spawn-platform generation still need work.
 - **Public API:** target-selection, consumption, phase-change, evolve, evolution-speed and flying-speed events are now present and dispatched through NeoForge at their original callsites. The original public `BlockClusterSource` extension abstraction is still not reproduced; built-in source behavior remains consolidated into package-private `HunchClusterSources`.
 
-## 9. Recommended implementation order
+## 9. Recommended remaining work (non-combat scope)
 
-1. Verify the restored Pulse implementation in-game, especially high block counts and player motion synchronization.
-2. Verify the restored severed-head distraction/target goals and their exact firework reacquisition timing, then compare Bowels stage timing, beam particles and per-slot tentacle recovery in-game.
-3. Compare the remaining segment death-time/drop-time movement gate against the original `shouldDoCustomMovement()`, then test segment unload/reload and parent recovery.
-4. Verify the restored per-head target/idle shot and roar cadence in-game; test phase/evolve/speed event hooks with listeners, then continue flight-controller timing parity.
-5. Correct the Wither Skulls offsets and Fireball orbit physics/synchronization; restore spell-loop suppliers and intense-theme behavior.
-6. In-game verify generic block-entity cluster capture/render/restore; finish the phase 0–3 source comparison and test the already-restored phase 4–7 Small Cluster selection in live terrain.
-7. Complete the remaining Formidibomb entity-protection and explosion-event behavior; the original block-explosion calculator, drop eligibility and block callbacks have now been restored.
-8. Correct the Beacon resummon-cluster shake delay and Amulet refresh/block-break behavior.
-9. Finish sickness, Sickened species, utility-item, recipe, advancement, public API and distant-renderer gaps.
+1. Finish the asynchronous cluster-renderer audit: confirm no worker path reaches mutable level state, then test cancellation, world unload, entity removal, large clusters and shader/modded-model fallback.
+2. Complete phase 0–3 cluster-source comparison, including scan order, exposure, extraction order, source scheduling and random-sequence parity.
+3. Test segment lifecycle recovery after parent/segment unload, partial entity loss, duplicate loading and multiplayer reconnect. Keep movement/attack behavior outside this review.
+4. Audit Bowels dimension entry/exit reservations, saved return positions, arena-ticket restoration and cleanup after server restart or temporary entity unload. Tentacle/grabbing behavior is outside this review.
+5. Audit Beacon block-entity persistence, support-beacon links, menu synchronization, resummon state and cleanup after chunk/world reload.
+6. Finish the non-combat Symbiont presentation audit: normal/intense music transitions, Pull loop lifecycle, armor/eyes/tears layer alignment and world-unload cleanup. Spell/attack mechanics are outside this review.
+7. Continue Wither Sickness overlay/tint parity, Sickened creature conversion-state preservation, utility content/recipe/advancement checks, and distant-renderer visual/configuration comparisons.
+8. Update this audit and README after each verified source change; distinguish CI success from in-game parity.
 
 ## Validation status
 
-This document is a source-level audit of the port baseline `0a005263c91d61128b3af33c99b95402d3c9612f`, compared against the bundled 4.2.1 reference. Follow-up source corrections are recorded in the branch history; they do not establish in-game parity. Storm death now invokes the nearby sickness-tracker cure, Sickened-mob conversion and immediate segment cleanup; actual conversion, equipment handling, podium removal, tracked-cluster release and segment disappearance still need targeted in-game verification. Every timing, movement, animation, rendering and multiplayer change should be followed by a successful build and targeted in-game comparison before being marked complete.
+This document retains the original source-audit baseline `0a005263c91d61128b3af33c99b95402d3c9612f` and records follow-up changes above. Follow-up source corrections do not establish in-game parity. The current branch's asynchronous renderer snapshot changes require a successful CI build before being marked build-verified; all renderer, lifecycle, timing, animation, persistence and multiplayer changes still require targeted in-game comparison. Bowels arena reservation/ticket recovery, segment re-add behavior, Sickened conversion details, tracked-cluster release and distant visual parity remain unverified.
