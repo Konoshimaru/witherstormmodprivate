@@ -235,3 +235,8 @@ Compared the consolidated NeoForge source scheduler and `BlockClusterEntity.popu
 - The port additionally guards unloaded positions and only records blocks whose removal succeeds. These are safety/consistency guards rather than evidence of different intended cluster contents.
 - The public `BlockClusterSource` extension API is still consolidated into the private `HunchClusterSources` implementation. Built-in source behavior is aligned in the inspected paths, but third-party extension compatibility is not 1:1.
 - This was a source-level audit only. Random-sequence equivalence under all world states, block-entity restoration, server performance and actual cluster contents still need in-game comparison. No source code was changed because this pass did not establish a safe, necessary correction.
+
+
+## 16. Cluster source invalid-phase fallback correction (2026-12-31)
+
+The reference Small and Nature sources use a 100-tick pickup interval for phases outside their explicit 0–7 cases. The consolidated port previously let its default switch arms reuse the phase-7 intervals (15 ticks for Small and 12 ticks for Nature). The switch now names phase 7 explicitly and restores the 100-tick fallback for any other phase. Normal phase 0–7 behavior is unchanged. Commit: `fd05be6553060dcd6f46d04b077a207c0a3d65ae`. CI and runtime validation are pending.
