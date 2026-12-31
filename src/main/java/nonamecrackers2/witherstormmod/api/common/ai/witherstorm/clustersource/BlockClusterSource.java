@@ -6,11 +6,14 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.EventHooks;
 import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
 import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
@@ -24,6 +27,8 @@ import nonamecrackers2.witherstormmod.common.entity.HunchClusterSources;
  * The default tick/search lifecycle follows the original BlockClusterSource contract.
  */
 public abstract class BlockClusterSource {
+   private static final TagKey<Block> BLOCK_BLACKLIST = TagKey.create(Registries.BLOCK,
+      ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm_block_blacklist"));
    protected final int maximumCreationAttempts;
 
    public BlockClusterSource(int maximumCreationAttempts) {
@@ -75,7 +80,7 @@ public abstract class BlockClusterSource {
    }
 
    protected boolean isValidClusterBlock(WitherStormEntity storm, BlockState state) {
-      return !state.is(BlockClusterEntity.WITHER_STORM_BLOCK_BLACKLIST);
+      return !state.is(BLOCK_BLACKLIST);
    }
 
    protected abstract int getPickupInterval(WitherStormEntity storm);
