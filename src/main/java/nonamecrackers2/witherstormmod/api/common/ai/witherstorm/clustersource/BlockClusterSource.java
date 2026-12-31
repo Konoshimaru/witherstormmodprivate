@@ -143,7 +143,7 @@ public abstract class BlockClusterSource {
             BlockPos candidate = new BlockPos(start.getX(), randomY, start.getZ());
             BlockState candidateState = level.getBlockState(candidate);
             if (!candidateState.isAir() && !candidateState.is(Blocks.WATER)
-                  && !candidateState.is(BlockClusterEntity.WITHER_STORM_BLOCK_BLACKLIST)) {
+                  && !candidateState.is(BLOCK_BLACKLIST)) {
                start = candidate;
                state = candidateState;
             } else {
