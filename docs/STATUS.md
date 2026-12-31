@@ -19,3 +19,10 @@ The existing client config reload listener reads all four original per-phase tex
 - Compared the Wither Sickness HUD, skin overlay and client progression loop against the decompiled reference. Heart layout/blink/absorption logic and the client END-tick progression are substantially aligned at source level; GUI state and model-variant visuals still need in-game verification.
 - Compared the distant renderer's replica tick/render pipeline. The port intentionally uses snapshot-driven, non-ticking replicas rather than locally ticking Storm entities, so behavior-dependent animation and the reference's additional custom Storm render sub-passes are not certified as equivalent. Do not remove this isolation as a visual-only fix.
 - These are audit findings only; no sickness progression or replica behavior code was changed in this pass.
+
+
+## Symbiont spell-loop transition correction (2026-12-31)
+- Spell-loop tracking now keys loops by entity and spell, matching the reference manager's ability to fade the previous spell loop while starting the new spell loop immediately after a spell change.
+- Heartbeat loops remain separately tracked per entity.
+- Audio behavior is a source-level correction only; transition timing and cleanup still need in-game testing.
+- CI for commit `25a10866947e7506af12b3f644aabfc07a735b4f` is queued; do not treat it as build-verified until the workflow completes.
