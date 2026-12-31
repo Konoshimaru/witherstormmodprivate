@@ -201,7 +201,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    /** Registers an extracted cluster with the Storm's persistent absorption tracker. */
-   void trackCluster(BlockClusterEntity cluster) {
+   public void trackCluster(BlockClusterEntity cluster) {
       trackedEntities.trackEntityToConsume(cluster);
    }
 
