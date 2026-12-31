@@ -20,7 +20,7 @@ import nonamecrackers2.witherstormmod.common.config.WitherStormModConfig;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 
-final class HunchClusterSources {
+public final class HunchClusterSources {
    private static final TagKey<Block> NATURE_WHITELIST = tag("wither_storm_nature_cluster_whitelist");
    private static final TagKey<Block> LESS_FAVORABLE = tag("less_favorable_blocks");
    private static final TagKey<Block> LESS_FAVORABLE_HUNCH = tag("less_favorable_blocks_hunch");
@@ -300,7 +300,7 @@ final class HunchClusterSources {
       return !storm.level().getBlockState(ceiling).isAir();
    }
 
-   static boolean isExposed(Level level, BlockPos pos) {
+   public static boolean isExposed(Level level, BlockPos pos) {
       BlockState state = level.getBlockState(pos);
       if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
          return true;
