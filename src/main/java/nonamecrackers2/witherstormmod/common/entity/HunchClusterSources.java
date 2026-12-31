@@ -36,78 +36,96 @@ public final class HunchClusterSources {
    }
 
    public static void tick(WitherStormEntity storm) {
+      tickHunchback(storm);
+      tickSmall(storm);
+      tickNature(storm);
+   }
+
+   public static void tickHunchback(WitherStormEntity storm) {
       if (!(storm.level() instanceof net.minecraft.server.level.ServerLevel)
             || !EventHooks.canEntityGrief(storm.level(), storm)) {
          return;
       }
       int phase = storm.getPhase();
-      boolean constantBlackhole = WitherStormModConfig.CONSTANT_BLACKHOLE.get();
-
-      if (phase <= 3) {
-         int interval = constantBlackhole
-            ? 1
-            : Math.max(1, 60 - Math.round(storm.getConsumedEntities() * 0.00375F));
-         if (storm.tickCount % interval == 0) {
-            int amount = switch (phase) {
-               case 1 -> 3;
-               case 2 -> 9;
-               case 3 -> 18;
-               default -> 1;
-            };
-            for (int i = 0; i < amount; i++) {
-               create(storm, Source.HUNCHBACK, storm.getHunchbackConsumptionRadius(), 1.0F);
-            }
+      if (phase > 3) {
+         return;
+      }
+      int interval = WitherStormModConfig.CONSTANT_BLACKHOLE.get()
+         ? 1 : Math.max(1, 60 - Math.round(storm.getConsumedEntities() * 0.00375F));
+      if (storm.tickCount % interval == 0) {
+         int amount = switch (phase) {
+            case 1 -> 3;
+            case 2 -> 9;
+            case 3 -> 18;
+            default -> 1;
+         };
+         for (int i = 0; i < amount; i++) {
+            create(storm, Source.HUNCHBACK, storm.getHunchbackConsumptionRadius(), 1.0F);
          }
       }
+   }
 
-      if (!storm.isSegment()) {
-         int smallInterval = constantBlackhole ? 6 : switch (phase) {
-            case 0, 1, 2, 3 -> 64;
-            case 4 -> 30;
-            case 5 -> 25;
-            case 6 -> 20;
-            case 7 -> 15;
-            default -> 100;
-         };
-         if (storm.tickCount % smallInterval == 0) {
-            int amount = switch (phase) {
-               case 4 -> 4;
-               case 5 -> 5;
-               case 6 -> 6;
-               case 7 -> 8;
-               default -> 1;
-            };
-            int radius = storm.getEntityConsumptionRadius() * storm.phaseRadiusMultiplier(phase);
-            for (int i = 0; i < amount; i++) {
-               create(storm, Source.SMALL, radius, 1.0F);
-            }
-         }         int natureInterval = constantBlackhole ? 1 : switch (phase) {
-            case 0 -> 60;
-            case 1 -> 40;
-            case 2 -> 20;
-            case 3 -> 15;
-            case 4 -> 30;
-            case 5 -> 24;
-            case 6 -> 16;
-            case 7 -> 12;
-            default -> 100;
-         };
-         if (storm.tickCount % natureInterval == 0) {
-            int amount = switch (phase) {
-               case 0 -> 4;
-               case 1 -> 6;
-               case 2 -> 8;
-               default -> 10;
-            };
-            int radius = phase <= 3
-               ? storm.getHunchbackConsumptionRadius() + 12
-               : storm.getEntityConsumptionRadius() * storm.phaseRadiusMultiplierNature(phase);
-            for (int i = 0; i < amount; i++) {
-               create(storm, Source.NATURE, radius, 1.0F);
-            }
-         }
+   public static void tickSmall(WitherStormEntity storm) {
+      if (!(storm.level() instanceof net.minecraft.server.level.ServerLevel)
+            || !EventHooks.canEntityGrief(storm.level(), storm) || storm.isSegment()) {
+         return;
+      }
+      int phase = storm.getPhase();
+      int interval = WitherStormModConfig.CONSTANT_BLACKHOLE.get() ? 6 : switch (phase) {
+         case 0, 1, 2, 3 -> 64;
+         case 4 -> 30;
+         case 5 -> 25;
+         case 6 -> 20;
+         case 7 -> 15;
+         default -> 100;
+      };
+      if (storm.tickCount % interval != 0) {
+         return;
+      }
+      int amount = switch (phase) {
+         case 4 -> 4;
+         case 5 -> 5;
+         case 6 -> 6;
+         case 7 -> 8;
+         default -> 1;
+      };
+      int radius = storm.getEntityConsumptionRadius() * storm.phaseRadiusMultiplier(phase);
+      for (int i = 0; i < amount; i++) {
+         create(storm, Source.SMALL, radius, 1.0F);
+      }
+   }
 
-
+   public static void tickNature(WitherStormEntity storm) {
+      if (!(storm.level() instanceof net.minecraft.server.level.ServerLevel)
+            || !EventHooks.canEntityGrief(storm.level(), storm) || storm.isSegment()) {
+         return;
+      }
+      int phase = storm.getPhase();
+      int interval = WitherStormModConfig.CONSTANT_BLACKHOLE.get() ? 1 : switch (phase) {
+         case 0 -> 60;
+         case 1 -> 40;
+         case 2 -> 20;
+         case 3 -> 15;
+         case 4 -> 30;
+         case 5 -> 24;
+         case 6 -> 16;
+         case 7 -> 12;
+         default -> 100;
+      };
+      if (storm.tickCount % interval != 0) {
+         return;
+      }
+      int amount = switch (phase) {
+         case 0 -> 4;
+         case 1 -> 6;
+         case 2 -> 8;
+         default -> 10;
+      };
+      int radius = phase <= 3
+         ? storm.getHunchbackConsumptionRadius() + 12
+         : storm.getEntityConsumptionRadius() * storm.phaseRadiusMultiplierNature(phase);
+      for (int i = 0; i < amount; i++) {
+         create(storm, Source.NATURE, radius, 1.0F);
       }
    }
 
