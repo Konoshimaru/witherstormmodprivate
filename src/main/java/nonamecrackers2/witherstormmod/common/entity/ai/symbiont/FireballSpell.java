@@ -14,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import nonamecrackers2.witherstormmod.api.common.ai.symbiont.SpellType;
 import nonamecrackers2.witherstormmod.api.common.ai.symbiont.SymbiontSpell;
 import nonamecrackers2.witherstormmod.common.entity.FlamingWitherSkullEntity;
+import nonamecrackers2.witherstormmod.common.entity.SymbiontDragonFireball;
 import nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity;
 import nonamecrackers2.witherstormmod.common.init.WitherStormModSoundEvents;
 
@@ -36,7 +37,7 @@ public final class FireballSpell extends SymbiontSpell {
    private AbstractHurtingProjectile make() {
       return switch (kind) {
          case 0 -> new SmallFireball(entity.level(), entity, Vec3.ZERO);
-         case 1 -> new DragonFireball(entity.level(), entity, Vec3.ZERO);
+         case 1 -> new SymbiontDragonFireball(entity.level(), entity, Vec3.ZERO);
          case 2 -> new FlamingWitherSkullEntity(entity.level(), entity, 0.0, 0.0, 0.0);
          default -> new LargeFireball(entity.level(), entity, Vec3.ZERO, 1);
       };
@@ -49,8 +50,8 @@ public final class FireballSpell extends SymbiontSpell {
          AbstractHurtingProjectile projectile = make();
          projectile.setPos(entity.getX() + 7.0 * Mth.cos(angle), entity.getEyeY() + 4.0, entity.getZ() + 7.0 * Mth.sin(angle));
          projectile.accelerationPower = 0.0;
-         // The reference keeps orbiting projectiles non-physical until they are launched.
-         projectile.noPhysics = true;
+         // The reference disables gravity only; launched projectiles must still collide.
+         projectile.setNoGravity(true);
          entity.level().addFreshEntity(projectile);
          projectiles.add(projectile);
       }

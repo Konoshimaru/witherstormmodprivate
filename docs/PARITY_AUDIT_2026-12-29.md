@@ -333,3 +333,9 @@ A focused follow-up compared the restored NeoForge `BlockClusterSource` default 
 - Performance is improved structurally by the bounded two-worker renderer and render-thread-only GPU upload, but there is no measured FPS, server tick-time, allocation or large-cluster benchmark. No performance claim beyond the code structure is made.
 
 Remaining compatibility edges: the port deliberately skips a zero pickup interval and non-positive search radius instead of reproducing reference exceptions; it uses an entity-ticking position guard in place of `WorldUtil.isLoaded`; and its extraction removal/restoration guards are defensive port behaviour. Third-party addon registration, custom predicates, seeded random sequences, block-entity payloads and performance still need a clean modded-instance/in-game test. CI for the constructor compatibility correction is tracked by the push workflow; do not treat it as passed until the run completes.
+
+
+## Fireball spell correction (not compiled, not tested in-game)
+- Correction to section 4: the reference calls `setNoGravity(true)` (SRG `m_20242_`) on orbiting projectiles; it does not make them non-physical. The port's `noPhysics = true` stayed set after launch and is replaced with `setNoGravity(true)`.
+- Symbiont dragon fireballs now leave the reference cloud (smoke, Wither III, radius 2.5 growing to 10 over 120 ticks).
+- Still missing: the command-block trail particle for these fireballs, and persistence of the Symbiont marker across reload.

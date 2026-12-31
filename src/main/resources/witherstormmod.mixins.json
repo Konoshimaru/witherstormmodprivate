@@ -2,7 +2,7 @@
   "required": true,
   "package": "nonamecrackers2.witherstormmod.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["LivingEntityDeathProtectionMixin"],
+  "mixins": ["LivingEntityDeathProtectionMixin", "DragonFireballMixin"],
   "client": ["ItemInHandRendererMixin", "GameRendererMixin", "ClientLevelMixin"],
   "injectors": { "defaultRequire": 0 }
 }
