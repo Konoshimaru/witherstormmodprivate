@@ -235,6 +235,17 @@ public abstract class AbstractSuperBeaconBlockEntity extends BlockEntity impleme
    }
 
    @Override
+   public void setRemoved() {
+      if (!this.isRemoved() && this.level instanceof ServerLevel serverLevel) {
+         if (this.isActive) {
+            this.deactivate();
+         }
+         DistantSuperBeaconSnapshotPayload.sendRemoval(serverLevel, this);
+      }
+      super.setRemoved();
+   }
+
+   @Override
    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
       CompoundTag tag = new CompoundTag();
       this.saveAdditional(tag, registries);
