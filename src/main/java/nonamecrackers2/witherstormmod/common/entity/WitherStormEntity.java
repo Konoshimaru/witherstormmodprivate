@@ -89,6 +89,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    private static final EntityDataAccessor<Boolean> SHOULD_SHOW_HOLE =
       SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.BOOLEAN);
    private static final EntityDataAccessor<Integer> CONSUMED = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Boolean> REVIVED_THEME =
+      SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.BOOLEAN);
    private static final EntityDataAccessor<Integer> HEAD_TARGET_A = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> HEAD_TARGET_B = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<Integer> HEAD_TARGET_C = SynchedEntityData.defineId(WitherStormEntity.class, EntityDataSerializers.INT);
@@ -411,6 +413,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    protected void defineSynchedData(SynchedEntityData.Builder builder) {
       super.defineSynchedData(builder);
       builder.define(PLAY_DEAD, 0);
+      builder.define(REVIVED_THEME, false);
       builder.define(PLAY_DEAD_TICKS, 0);
       builder.define(DEBRIS_MASK_A, -1);
       builder.define(DEBRIS_MASK_B, -1);
@@ -728,6 +731,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       return ultimateTargetManager;
    }
 
+   public boolean playsRevivalTheme() {
+      return entityData.get(REVIVED_THEME);
+   }
+
    public boolean evolve() {
       if (getPhase() >= MAX_PHASE) return false;
       int nextPhase = getPhase() + 1;
@@ -804,6 +811,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       if (level().isClientSide) auraTicks++;
       xBodyRotO = getXBodyRot();
       super.tick();
+      // The revival flag lives on the server; the client music needs it too.
+      if (!level().isClientSide) entityData.set(REVIVED_THEME, playDeadManager.hasRecentlyBeenRevived());
       updateHeadParts();
       if (!level().isClientSide) {
          // Keep distant visual replicas synchronized while vanilla entity tracking is out of range.

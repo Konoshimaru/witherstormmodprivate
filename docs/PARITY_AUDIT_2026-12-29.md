@@ -358,3 +358,7 @@ Remaining compatibility edges: the port deliberately skips a zero pickup interva
 ## Mob reactions to the Storm (syntax-checked only)
 - Ported `InjectCustomGoalsEvents`: fleeing, skeletons/creepers shooting back from a tractor beam, phantoms circling, and listed mobs fighting Sickened mobs, with the four related config options.
 - Not ported: the villager panic/calm-down brain behaviour and `CanWitherStormTargetMobEvent`.
+
+## Wither Storm boss themes (syntax-checked only)
+- Added the revival, Formidibomb, Bowels-exposed and normal themes with the reference's selection order, 240-tick fade and default-off `playWitherStormTheme` option.
+- Not ported: line-of-sight "smart" music, the Command Block override while playing dead, and watermarks.
