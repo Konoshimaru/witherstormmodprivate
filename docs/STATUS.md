@@ -44,3 +44,8 @@ The existing client config reload listener reads all four original per-phase tex
 - Compared Default/Hunchback/Small/Nature scheduling and `populateWithRadius` extraction against the reference. Built-in source order, phase intervals/counts, attempt limits, shake-time and rotation rules, upward-scan decision and spherical extraction traversal match in the inspected code.
 - The port retains additional loaded-position and successful-removal guards. No code change was made because no necessary parity correction was established.
 - The public `BlockClusterSource` extension API remains absent; third-party source-extension compatibility is not 1:1. Random-sequence, block-entity and in-game content comparisons remain outstanding.
+
+
+## Cluster source fallback interval correction (2026-12-31)
+- Small and Nature cluster schedulers now explicitly use their phase-7 intervals for phase 7 and the reference's 100-tick fallback for out-of-range phases.
+- Normal phase 0–7 scheduling is unchanged. Code commit: `fd05be6553060dcd6f46d04b077a207c0a3d65ae`. CI and in-game validation are pending.
