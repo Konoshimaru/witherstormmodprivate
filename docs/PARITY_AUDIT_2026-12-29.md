@@ -255,3 +255,7 @@ Compared BlockClusterEntity.populateWithRadius, block-entity payload serializati
 - Reference TileData entries retain world coordinates and are resolved through StartPos + relativePos; the port's relative-key map is a different representation but is equivalent for the inspected extraction and landing paths.
 - The port's origin restoration, occupied-position protection, unloaded-origin retry and Phlegm payload fallback are port-side lifecycle additions rather than direct reference behavior. They must not be described as 1:1; their safety and no-loss behavior require in-game testing, especially with chunk unloads, occupied destinations and block entities with inventories/custom data.
 - No code change was made: this comparison did not identify a proven defect that could be corrected without runtime evidence. CI success for the scheduler corrections does not validate block-entity restoration at runtime.
+
+## 19. Block-cluster radius boundary precision correction (2026-12-31)
+
+The reference extraction loop evaluates Mth.sqrt((float)(x*x + y*y + z*z)) >= radius. The port used the mathematically equivalent squared-distance comparison, but float rounding at a boundary can differ for non-integral radii. The port now uses the same float square-root predicate as the reference. This only affects possible floating-point boundary cases; ordinary integer-radius behavior is unchanged. Code commit: 6aae7bef8eea2541e0007ab9eca14d4dc424f50c. CI and runtime extraction comparison are pending.
