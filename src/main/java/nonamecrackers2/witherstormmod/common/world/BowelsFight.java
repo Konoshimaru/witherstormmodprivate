@@ -273,12 +273,15 @@ public final class BowelsFight {
       return null;
    }
 
-   /** Saves the latest safe destination while the owning Storm is loaded. */
+   /** Saves the latest collision-free destination while the owning Storm is loaded. */
    private static void rememberReturnPosition(ServerPlayer player, UUID stormId) {
       for (ServerLevel level : player.server.getAllLevels()) {
          Entity entity = level.getEntity(stormId);
          if (entity instanceof WitherStormEntity storm && storm.isAlive()) {
-            storeReturnPosition(player, level, storm.blockPosition().below(5));
+            BlockPos safe = findSafeStandingPosition(level, player, storm.blockPosition().below(5));
+            // Keep the previous known-good destination if the Storm is currently
+            // over obstructed terrain or an unloaded area.
+            if (safe != null) storeReturnPosition(player, level, safe);
             return;
          }
       }
@@ -292,27 +295,43 @@ public final class BowelsFight {
       data.putInt(RETURN_Z_KEY, pos.getZ());
    }
 
-   /** Teleports to the last saved location, returning its level or null if unavailable. */
-   private static ServerLevel restoreSavedReturnPosition(ServerPlayer player) {
+   private record ReturnDestination(ServerLevel level, BlockPos position) {
+   }
+
+   /** Reads the last saved destination without teleporting before it is validated. */
+   private static ReturnDestination getSavedReturnPosition(ServerPlayer player) {
       CompoundTag data = player.getPersistentData();
       ResourceLocation dimensionId = ResourceLocation.tryParse(data.getString(RETURN_DIMENSION_KEY));
-      if (dimensionId == null) {
-         return null;
-      }
+      if (dimensionId == null) return null;
+      ServerLevel level = player.server.getLevel(ResourceKey.create(Registries.DIMENSION, dimensionId));
+      if (level == null) return null;
+      return new ReturnDestination(level, new BlockPos(
+         data.getInt(RETURN_X_KEY), data.getInt(RETURN_Y_KEY), data.getInt(RETURN_Z_KEY)));
+   }
 
-      ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, dimensionId);
-      ServerLevel level = player.server.getLevel(key);
-      if (level == null) {
-         return null;
+   /**
+    * Finds a nearby standing position without forcing arbitrary chunks to load.
+    * Search close horizontal rings first, and check both above and below the
+    * requested height because a Storm can move through caves or overhangs.
+    */
+   private static BlockPos findSafeStandingPosition(ServerLevel level, ServerPlayer player, BlockPos origin) {
+      for (int radius = 0; radius <= 8; radius++) {
+         for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+               if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+               BlockPos column = origin.offset(dx, 0, dz);
+               for (int dy = 0; dy <= 12; dy++) {
+                  BlockPos above = column.above(dy);
+                  if (isSafeEntrance(level, player, above)) return above;
+                  if (dy != 0) {
+                     BlockPos below = column.below(dy);
+                     if (isSafeEntrance(level, player, below)) return below;
+                  }
+               }
+            }
+         }
       }
-
-      BlockPos pos = new BlockPos(
-         data.getInt(RETURN_X_KEY),
-         data.getInt(RETURN_Y_KEY),
-         data.getInt(RETURN_Z_KEY));
-      player.teleportTo(level, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
-         player.getYRot(), player.getXRot());
-      return level;
+      return null;
    }
 
    private static void clearReturnData(ServerPlayer player) {
@@ -508,10 +527,11 @@ public final class BowelsFight {
       }
    }
 
-   /** Returns to the live Storm, last known Storm position, or world spawn. */
+   /** Returns to a safe position near the live Storm, saved destination, or world spawn. */
    public static void leave(ServerPlayer player) {
       ServerLevel target = player.server.overworld();
       BlockPos spawn = target.getSharedSpawnPos();
+      BlockPos destination = null;
       String stored = player.getPersistentData().getString(OWNER_KEY);
       UUID owner = null;
       if (!stored.isEmpty()) {
@@ -522,31 +542,44 @@ public final class BowelsFight {
          }
       }
 
-      boolean returnedToStorm = false;
       if (owner != null) {
          for (ServerLevel level : player.server.getAllLevels()) {
             Entity entity = level.getEntity(owner);
             if (entity instanceof WitherStormEntity storm && storm.isAlive()) {
-               target = level;
-               BlockPos pos = storm.blockPosition().below(5);
-               player.teleportTo(target, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
-                  player.getYRot(), player.getXRot());
-               returnedToStorm = true;
+               BlockPos safe = findSafeStandingPosition(level, player, storm.blockPosition().below(5));
+               if (safe != null) {
+                  target = level;
+                  destination = safe;
+               }
                break;
             }
          }
       }
 
-      if (!returnedToStorm) {
-         ServerLevel fallback = restoreSavedReturnPosition(player);
-         if (fallback != null) {
-            target = fallback;
-         } else {
-            player.teleportTo(target, spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D,
-               player.getYRot(), player.getXRot());
+      if (destination == null) {
+         ReturnDestination saved = getSavedReturnPosition(player);
+         if (saved != null) {
+            BlockPos safe = findSafeStandingPosition(saved.level(), player, saved.position());
+            if (safe != null) {
+               target = saved.level();
+               destination = safe;
+            }
          }
       }
 
+      if (destination == null) {
+         // The world spawn chunk is intentionally loaded for the final fallback.
+         target.getChunk(spawn);
+         destination = findSafeStandingPosition(target, player, spawn);
+      }
+
+      if (destination == null) {
+         player.sendSystemMessage(Component.literal("A safe exit location could not be found. Please contact an administrator."));
+         return;
+      }
+
+      player.teleportTo(target, destination.getX() + 0.5D, destination.getY(), destination.getZ() + 0.5D,
+         player.getYRot(), player.getXRot());
       playTransportSound(player);
       player.setDeltaMovement(Vec3.ZERO);
       player.fallDistance = 0.0F;
