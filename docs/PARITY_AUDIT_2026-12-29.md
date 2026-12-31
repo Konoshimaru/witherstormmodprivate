@@ -245,3 +245,13 @@ The reference Small and Nature sources use a 100-tick pickup interval for phases
 ## 17. Hunchback random-call order correction (2026-12-31)
 
 The reference Hunchback invalid-start predicate evaluates the rare-start random test only when the phase is 3 and the initial block is in the less-favorable Hunchback tag. The consolidated port previously drew the random value for tagged blocks in phases 1 and 2 as well, even though it ignored the result there. Those extra draws shifted the Storm RNG stream and could change later cluster positions and outcomes. The condition now short-circuits on phase 3 and the tag before consuming randomness, matching the reference evaluation order. Commit: `3ca04cf94c3c9dbf2a1bcf16facec5f38f85361a`. CI and runtime random-sequence comparison are pending.
+
+## 18. Block-cluster block-entity payload lifecycle audit (2026-12-31)
+
+Compared BlockClusterEntity.populateWithRadius, block-entity payload serialization/synchronization, save/load, landing placement and origin restoration against the decompiled reference.
+
+- The extraction volume uses the same strict spherical radius predicate and visits the same eligible integer coordinates. The port's wider loop bounds add only coordinates rejected by the radius test; loaded-position checks are an additional safety guard.
+- The port captures block-entity data before removing each accepted block, stores it by cluster-relative position, includes it in synchronized entity data, and persists/decodes that mapping in entity NBT. Landing placement translates the relative key to the destination and rewrites the block-entity coordinates before loading data into the newly created block entity.
+- Reference TileData entries retain world coordinates and are resolved through StartPos + relativePos; the port's relative-key map is a different representation but is equivalent for the inspected extraction and landing paths.
+- The port's origin restoration, occupied-position protection, unloaded-origin retry and Phlegm payload fallback are port-side lifecycle additions rather than direct reference behavior. They must not be described as 1:1; their safety and no-loss behavior require in-game testing, especially with chunk unloads, occupied destinations and block entities with inventories/custom data.
+- No code change was made: this comparison did not identify a proven defect that could be corrected without runtime evidence. CI success for the scheduler corrections does not validate block-entity restoration at runtime.
