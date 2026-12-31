@@ -247,17 +247,23 @@ public final class WitherStormDistantRenderer {
          double x = (double) beacon.pos.getX() + 0.5D - cameraPosition.x;
          double y = (double) beacon.pos.getY() - cameraPosition.y;
          double z = (double) beacon.pos.getZ() + 0.5D - cameraPosition.z;
-         float widthMultiplier = (float) Math.max(1.0D, Math.sqrt(x * x + y * y + z * z) * 0.01D);
+         // The reference scales only by the amount beyond vanilla's render distance.
+         // Scaling by total camera distance made beams grow even while nearby.
+         double distanceBeyondRenderRange = Math.sqrt(x * x + y * y + z * z)
+            - (double) minecraft.options.renderDistance().get() * 16.0D;
+         float widthMultiplier = (float) Math.max(1.0D, distanceBeyondRenderRange * 0.01D);
          int red = Mth.floor(Mth.lerp(beacon.activation, 0.5F, (float) beacon.red / 255.0F) * 255.0F);
          int green = Mth.floor(Mth.lerp(beacon.activation, 0.5F, (float) beacon.green / 255.0F) * 255.0F);
          int blue = Mth.floor(Mth.lerp(beacon.activation, 0.5F, (float) beacon.blue / 255.0F) * 255.0F);
          int color = FastColor.ARGB32.color(255, red, green, blue);
+         boolean beyondRenderRange = distanceBeyondRenderRange > 0.0D;
 
          event.getPoseStack().pushPose();
          event.getPoseStack().translate(x, y, z);
          BeaconRenderer.renderBeaconBeam(event.getPoseStack(), buffers, BeaconRenderer.BEAM_LOCATION,
-            partialTick, 1.0F, level.getGameTime(), 0, beacon.beamHeight, color,
-            beacon.beamWidth * widthMultiplier, beacon.outerBeamWidth * widthMultiplier);
+            beyondRenderRange ? 0.0F : partialTick, 1.0F, beyondRenderRange ? 0L : level.getGameTime(),
+            0, beacon.beamHeight, color, beacon.beamWidth * widthMultiplier,
+            beacon.outerBeamWidth * widthMultiplier);
          event.getPoseStack().popPose();
       }
 
