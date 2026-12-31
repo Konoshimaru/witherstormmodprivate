@@ -36,7 +36,7 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
          nextBeaconLevel = beacon.getBeaconLevel();
          nextShowWorkingArea = beacon.showWorkingArea();
       }
-      boolean nextActive = nextColor != null && nextBeaconLevel > 0;
+      boolean nextActive = nextColor != null && nextBeacon != null;
 
       if (nextColor != this.color || !java.util.Objects.equals(nextBeacon, this.connectedBeacon)
             || nextActive != this.isActive || nextBeaconLevel != this.beaconLevel
@@ -114,9 +114,8 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
                BlockPos candidate = new BlockPos(x, y, z);
                if (candidate.distSqr(origin) <= 25
                      && this.level.getBlockEntity(candidate) instanceof SuperBeaconBlockEntity beacon
-                     && beacon.getBeaconLevel() > 0
-                     // Match the reference: a support only links to a main beacon
-                     // that has actually registered this support under its colour.
+                     // The reference validates the registered support link; beacon
+                     // level affects the copied effect strength, not link discovery.
                      && beacon.isConnected(origin)) {
                   return candidate.immutable();
                }
