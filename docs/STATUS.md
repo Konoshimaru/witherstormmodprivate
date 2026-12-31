@@ -104,3 +104,6 @@ The existing client config reload listener reads all four original per-phase tex
 - Built-in adapters retain the existing phase scheduler implementation; the new base-class default lifecycle is available for third-party sources.
 - CI: #334 and #335 passed; #337 passed. #336's Gradle Build step passed while artifact upload was still completing at last check.
 - Remaining: test a third-party source registration on a clean modded instance, verify mod event ordering, and compare custom-source behavior in-game. The port's defensive radius/interval checks and entity-ticking candidate guard are documented differences from the reference.
+
+
+- Follow-up: base source tick now preserves the original modulo cadence for negative nonzero pickup intervals and safely skips zero; CI pending. Code commit: `3c5e0f27c1b025da4e310c72d7299c5c46c8b25e`.
