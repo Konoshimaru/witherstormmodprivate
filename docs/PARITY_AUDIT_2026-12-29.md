@@ -259,3 +259,15 @@ Compared BlockClusterEntity.populateWithRadius, block-entity payload serializati
 ## 19. Block-cluster radius boundary precision correction (2026-12-31)
 
 The reference extraction loop evaluates Mth.sqrt((float)(x*x + y*y + z*z)) >= radius. The port used the mathematically equivalent squared-distance comparison, but float rounding at a boundary can differ for non-integral radii. The port now uses the same float square-root predicate as the reference. This only affects possible floating-point boundary cases; ordinary integer-radius behavior is unchanged. Code commit: 6aae7bef8eea2541e0007ab9eca14d4dc424f50c. CI and runtime extraction comparison are pending.
+
+
+## 20. Block-cluster client rendering parity recheck (2026-12-31)
+
+Rechecked the NeoForge renderer and virtual block-world adapter against the tracked decompiled reference files `ClientBlockClusterEntity`, its `BlockClusterWorld`, and the original `BlockClusterRenderer`.
+
+- The port preserves the reference render-layer selection: model states are grouped by the model's render types using the cluster start position as the deterministic seed. Animated block-entity states are rendered separately using their carried block-entity data.
+- The virtual block view returns carried states at `StartPos + relativePos`, air for absent positions, no live block entities, wrapped world height/minimum height, and full-bright values outside shader mode. These match the reference adapter's behavior.
+- The renderer retains the reference transform order, shake offsets, fade tint/scale, per-entity force-render override, and separate animated block-entity pass.
+- The port deliberately differs in mesh construction: the reference delegates to its async buffer helper, while the port owns a bounded worker pool, immutable block/biome/shade snapshots for ordinary builds, cancellation, stale-result disposal and render-thread-only GPU upload. Shader-lit builds remain synchronous because the light engine is live.
+- The ordinary worker snapshot resolves biome tint for carried block positions and returns neutral white for positions absent from the snapshot. The reference adapter delegates tint queries to the live world. Built-in block tinting is expected to query the rendered block position, but custom models or tint resolvers that query neighbouring positions could observe this difference. This remains a compatibility edge case, not a proven built-in rendering defect.
+- No source change was made in this pass: the inspected built-in render path has no demonstrated mismatch that justifies changing the async implementation. Shader-pack toggling without a block revision, third-party model thread safety, animated block-entity alignment, and FPS/stress behavior still need runtime checks.
