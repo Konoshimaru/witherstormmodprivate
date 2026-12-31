@@ -1,5 +1,6 @@
 package nonamecrackers2.witherstormmod.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -51,7 +52,15 @@ public final class WitherSicknessOverlay {
       }
 
       event.setCanceled(true);
-      renderSickenedHearts(event.getGuiGraphics(), minecraft.gui, player);
+      // The reference overlay explicitly enables blending for the custom heart
+      // atlas. Keep this local to the replacement layer so no later HUD layer
+      // inherits a modified render state.
+      RenderSystem.enableBlend();
+      try {
+         renderSickenedHearts(event.getGuiGraphics(), minecraft.gui, player);
+      } finally {
+         RenderSystem.disableBlend();
+      }
    }
 
    private static void renderSickenedHearts(GuiGraphics graphics, Gui gui, LocalPlayer player) {
