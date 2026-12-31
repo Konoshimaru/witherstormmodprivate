@@ -66,7 +66,8 @@ final class HunchClusterSources {
             case 4 -> 30;
             case 5 -> 25;
             case 6 -> 20;
-            default -> 15;
+            case 7 -> 15;
+            default -> 100;
          };
          if (storm.tickCount % smallInterval == 0) {
             int amount = switch (phase) {
@@ -88,7 +89,8 @@ final class HunchClusterSources {
             case 4 -> 30;
             case 5 -> 24;
             case 6 -> 16;
-            default -> 12;
+            case 7 -> 12;
+            default -> 100;
          };
          if (storm.tickCount % natureInterval == 0) {
             int amount = switch (phase) {
