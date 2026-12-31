@@ -69,3 +69,10 @@ The existing client config reload listener reads all four original per-phase tex
 - Rechecked the port against the tracked reference client entity, virtual block-world adapter and renderer. Render-layer selection, block-relative virtual-world lookup, normal full-bright behavior, transform/fade treatment and the separate animated block-entity pass are aligned in the inspected paths.
 - The async mesh builder is an intentional port-side implementation with worker snapshots, cancellation and render-thread GPU upload. Shader-lit builds stay synchronous.
 - Custom tint resolvers that query neighbouring positions may differ because worker snapshots only contain carried-block biome entries; shader toggling without a block revision and third-party model thread safety remain unverified. No source change was made without a demonstrated defect.
+
+
+## Block-cluster renderer lifecycle corrections (2026-12-31)
+- Cache validity now includes shader-lighting mode, so toggling shader packs rebuilds meshes even if the cluster block revision is unchanged.
+- Expected worker `CancellationException` is caught directly when collecting completed futures, preventing superseded-job cancellation from escaping the render method.
+- Code commits: `8255db1243e91732045bce293a85ecc6eb479329` and `d85466bbd9b198c62971ce08c6e9eaf9737c4883`.
+- CI and runtime checks are pending. Third-party block-model worker safety, neighbouring-position tint queries, world-unload stress, animated block-entity alignment and FPS remain unverified.
