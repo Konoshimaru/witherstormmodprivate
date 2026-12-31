@@ -55,8 +55,9 @@ public final class WitheredPhlegmRenderer implements BlockEntityRenderer<Withere
             random.nextDouble() - 0.5D,
             random.nextDouble() - 0.5D
          );
-         poseStack.mulPose(Axis.YP.rotationDegrees(random.nextFloat() * 360.0F));
+         // Preserve the reference's random draw and transform order: X first, then Y.
          poseStack.mulPose(Axis.XP.rotationDegrees(random.nextFloat() * 360.0F));
+         poseStack.mulPose(Axis.YP.rotationDegrees(random.nextFloat() * 360.0F));
          this.itemRenderer.renderStatic(item, ItemDisplayContext.FIXED, packedLight, packedOverlay,
             poseStack, bufferSource, level, (int) seed);
          poseStack.popPose();
