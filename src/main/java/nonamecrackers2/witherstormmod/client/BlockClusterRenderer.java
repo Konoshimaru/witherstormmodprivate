@@ -233,21 +233,15 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
             } catch (Throwable throwable) {
                vertexBuffer.close();
                throw throwable;
-            } finally {
-               entry.getValue().close();
             }
          }
+         closeMeshes(meshes);
       } catch (Throwable throwable) {
          VertexBuffer.unbind();
          for (VertexBuffer buffer : uploaded.values()) {
             buffer.close();
          }
-         for (MeshData mesh : meshes.values()) {
-            try {
-               mesh.close();
-            } catch (Throwable ignored) {
-            }
-         }
+         closeMeshes(meshes);
          throw throwable;
       }
 
