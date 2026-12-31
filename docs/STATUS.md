@@ -76,3 +76,9 @@ The existing client config reload listener reads all four original per-phase tex
 - Expected worker `CancellationException` is caught directly when collecting completed futures, preventing superseded-job cancellation from escaping the render method.
 - Code commits: `8255db1243e91732045bce293a85ecc6eb479329` and `d85466bbd9b198c62971ce08c6e9eaf9737c4883`.
 - CI and runtime checks are pending. Third-party block-model worker safety, neighbouring-position tint queries, world-unload stress, animated block-entity alignment and FPS remain unverified.
+
+
+## Support-beacon link persistence parity (2026-12-31)
+- Support beacons now retain the last valid main-beacon position and copied level/working-area state when the main block entity is temporarily unavailable, matching the reference tick behavior. They still become inactive when no valid main beacon is discoverable.
+- Code commit: `5297b7502adc9033bdf20e078dfa75b7b9cdd05d`.
+- CI and in-game chunk unload/reload and multi-beacon checks are pending.
