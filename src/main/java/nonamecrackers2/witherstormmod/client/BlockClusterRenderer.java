@@ -89,6 +89,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       private BlockPos failedStartPos;
       private long lastRenderedTick;
       private boolean closed;
+      private boolean shaderLighting;
 
       private void closeBuffers() {
          for (VertexBuffer buffer : this.buffers.values()) {
@@ -225,7 +226,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
    }
 
    private static void uploadMeshes(RenderCache cache, Map<RenderType, MeshData> meshes,
-         long revision, BlockPos startPos) {
+         long revision, BlockPos startPos, boolean shaderLighting) {
       Map<RenderType, VertexBuffer> uploaded = new LinkedHashMap<>();
       try {
          for (Map.Entry<RenderType, MeshData> entry : meshes.entrySet()) {
@@ -254,6 +255,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       cache.buffers = uploaded;
       cache.revision = revision;
       cache.startPos = startPos.immutable();
+      cache.shaderLighting = shaderLighting;
       cache.failedRevision = Long.MIN_VALUE;
       cache.failedStartPos = null;
    }
@@ -263,6 +265,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       long revision = entity.getBlocksRevision();
       BlockPos startPos = entity.getStartPos().immutable();
       long now = entity.level().getGameTime();
+      boolean shaderLighting = CompatHelper.areShadersRunning();
       RenderCache cache = RENDER_CACHE.computeIfAbsent(entity, ignored -> new RenderCache());
       cache.lastRenderedTick = now;
 
@@ -275,7 +278,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
             Map<RenderType, MeshData> meshes = completed.join();
             if (!cache.closed && cache.pendingRevision == revision
                   && startPos.equals(cache.pendingStartPos)) {
-               uploadMeshes(cache, meshes, revision, startPos);
+               uploadMeshes(cache, meshes, revision, startPos, shaderLighting);
             } else {
                closeMeshes(meshes);
             }
@@ -290,7 +293,8 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          cache.pendingStartPos = null;
       }
 
-      boolean current = cache.revision == revision && cache.startPos.equals(startPos);
+      boolean current = cache.revision == revision && cache.startPos.equals(startPos)
+         && cache.shaderLighting == shaderLighting;
       boolean requestMatches = cache.pending != null && cache.pendingRevision == revision
          && startPos.equals(cache.pendingStartPos);
       boolean recentlyFailed = cache.failedRevision == revision && startPos.equals(cache.failedStartPos);
@@ -307,7 +311,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          Map<RenderType, List<BlockEntry>> grouped = collectRenderLayers(entity, dispatcher);
          // Shader lighting consults the live LevelLightEngine. Keep that path on the
          // render thread; the ordinary path below uses an immutable biome/shade snapshot.
-         if (CompatHelper.areShadersRunning()) {
+         if (shaderLighting) {
             // A previously queued non-shader build may still be completing. Detach
             // it before doing the shader-lighting build synchronously on this thread.
             cache.pending = null;
@@ -316,7 +320,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
             cache.pendingStartPos = null;
             Map<RenderType, MeshData> meshes = buildMeshes(grouped, startPos,
                entity.getBbHeight() / 2.0F, dispatcher, blockGetter, new AtomicBoolean(false));
-            uploadMeshes(cache, meshes, revision, startPos);
+            uploadMeshes(cache, meshes, revision, startPos, true);
             return cache;
          }
          Map<RenderType, List<BlockEntry>> immutableLayers = new LinkedHashMap<>();
