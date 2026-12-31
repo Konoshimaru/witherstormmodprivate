@@ -32,3 +32,9 @@ The existing client config reload listener reads all four original per-phase tex
 - Segment recovery now scans all loaded ServerLevel entities, matching the reference manager's world-wide loaded-entity discovery rather than limiting candidates to a 1,000-block box around the parent.
 - Existing parent/slot validation, duplicate selection by `TimeWithParent`, and missing-entity grace period remain in place.
 - This is a recovery/discovery correction only. Chunk unload/reload and multiplayer behavior still require in-game testing; CI for the source change is pending.
+
+
+## Support Beacon link activation correction (2026-12-31)
+- Support link discovery now follows the reference registered-link check without requiring the main beacon to have a positive level.
+- Support activation is based on valid support color plus a valid registered main-beacon link; the copied beacon level continues to determine effect strength.
+- Verify zero-level transitions, chunk reloads and link cleanup in-game. CI for this change is pending.
