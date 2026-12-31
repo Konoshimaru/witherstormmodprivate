@@ -367,14 +367,20 @@ public final class WitherStormUltimateTargetManager {
       makeDistracted(DistractionReason.FORCED);
    }
 
-   private void makeFocused() {
+   public void makeFocused() {
       distracted = canBeDistracted = false;
       ticksSinceDistracted = distractedFor = distractionWait = 0;
       distractedPos = null;
       reason = null;
    }
 
-   private void accelerate() {
+   /** Ends a chase sequence. */
+   public void deaccelerate() {
+      stationaryTicks = 0;
+      stationary = false;
+   }
+
+   public void accelerate() {
       if (distracted) makeFocused();
       stationaryTicks = WitherStormModConfig.TARGET_STATIONARY_MINUTES.get() * 1200;
       stationary = true;

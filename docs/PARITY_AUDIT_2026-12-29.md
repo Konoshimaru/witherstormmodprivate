@@ -344,3 +344,9 @@ Remaining compatibility edges: the port deliberately skips a zero pickup interva
 - Added `/witherstormmod phase set|get|evolve`, `consumedEntities set|get|lock|unlock` and `screenShake`. `phase evolve` without `force` omits the reference's evolution-profiler exception; lock/unlock take one Storm instead of several.
 - Added the `wither`, `long_wither` and `strong_wither` potions and their Withered Spider Eye brewing recipes.
 - Still missing commands: ultimateTarget, cluster create, setEvolution, conversion, tractor beam, Bowels, chunk loader and debug.
+
+## Formidibomb knockback correction and target commands (not compiled, not tested in-game)
+- This replaces the earlier "raw-displacement knockback correction". Both reference decompiles divide the offset by its length before scaling; the port did not, which multiplied knockback by the distance.
+- The blast now fires NeoForge's detonate event, skips entities that ignore explosions, and drops block items after the entity pass.
+- Section 6's claim that the port does not use Minecraft's `Explosion` and damage calculators is stale.
+- Added `/witherstormmod ultimateTarget set|get|clear|distractions|chase`.

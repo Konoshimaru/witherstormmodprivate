@@ -724,6 +724,10 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       entityData.set(CONSUMED, amount);
    }
 
+   public nonamecrackers2.witherstormmod.common.entity.ai.witherstorm.WitherStormUltimateTargetManager getTargetManager() {
+      return ultimateTargetManager;
+   }
+
    public boolean evolve() {
       if (getPhase() >= MAX_PHASE) return false;
       int nextPhase = getPhase() + 1;

@@ -221,19 +221,21 @@ public class FormidibombEntity extends PrimedTnt implements nonamecrackers2.with
             }
          }
       }
-      for (var drop : drops) net.minecraft.world.level.block.Block.popResource(level, drop.getSecond(), drop.getFirst());
       Vec3 center = new Vec3(x, y, z);
       List<Entity> entities = level.getEntities(null, area);
+      net.neoforged.neoforge.event.EventHooks.onExplosionDetonate(level, explosion, entities, diameter);
       for (Entity target : entities) {
+         if (target.ignoreExplosion(explosion)) continue;
          double distance = Math.sqrt(target.distanceToSqr(center)) / diameter;
          if (distance > 1.0) continue;
-         // The original uses the raw explosion-to-entity offset here, not a
-         // normalized direction. Keeping the distance component is important:
-         // nearby entities receive a proportionally larger impulse, including
-         // the strong upward launch when the bomb is below the Storm.
          double dx = target.getX() - x;
          double dy = (target instanceof PrimedTnt ? target.getY() : target.getEyeY()) - y;
          double dz = target.getZ() - z;
+         double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+         if (length == 0.0) continue;
+         dx /= length;
+         dy /= length;
+         dz /= length;
          double power = (1.0 - distance) * Explosion.getSeenPercent(center, target);
          target.hurt(formidibomb(level, source), (float) ((int) ((power * power + power) / 2.0 * 7.0 * diameter + 1.0)));
          if (target instanceof LivingEntity living) {
@@ -242,5 +244,7 @@ public class FormidibombEntity extends PrimedTnt implements nonamecrackers2.with
          target.setDeltaMovement(target.getDeltaMovement().add(dx * (power + radius), dy * (power + radius), dz * (power + radius)));
          target.hurtMarked = true;
       }
+      // Dropped after the entity pass, as in the original, so the blast cannot destroy its own drops.
+      for (var drop : drops) net.minecraft.world.level.block.Block.popResource(level, drop.getSecond(), drop.getFirst());
    }
 }
