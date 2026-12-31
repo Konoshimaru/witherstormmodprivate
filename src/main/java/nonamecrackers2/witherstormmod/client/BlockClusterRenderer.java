@@ -1,21 +1,29 @@
 package nonamecrackers2.witherstormmod.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.logging.LogUtils;
 import com.mojang.math.Axis;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.Map;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -30,7 +38,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.api.distmarker.Dist;
@@ -38,37 +49,67 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
 import nonamecrackers2.crackerslib.common.compat.CompatHelper;
 import nonamecrackers2.witherstormmod.common.config.FormidibombClientConfig;
+import nonamecrackers2.witherstormmod.common.entity.BlockClusterEntity;
+import org.slf4j.Logger;
 
 @EventBusSubscriber(modid = "witherstormmod", value = Dist.CLIENT)
 public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
-   // The reference caches GPU vertex buffers per cluster and render layer. Rebuilding
-   // every block model through renderBatched every frame was the main cluster FPS cost.
+   private static final Logger LOGGER = LogUtils.getLogger();
    private static final Map<BlockClusterEntity, RenderCache> RENDER_CACHE = new HashMap<>();
    private static long lastCacheCleanupTick = Long.MIN_VALUE;
 
+   // CPU mesh generation is isolated from the render thread. GPU objects are only
+   // created/uploaded by getRenderCache(), which is called from the renderer.
+   private static final ExecutorService MESH_BUILDERS = new ThreadPoolExecutor(
+      2, 2, 30L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), task -> {
+         Thread thread = new Thread(task, "WitherStorm-ClusterMesh");
+         thread.setDaemon(true);
+         return thread;
+      }) {{
+         allowCoreThreadTimeOut(true);
+      }};
+
+   private record BlockEntry(BlockPos relativePos, BlockState state) {
+   }
+
    private static final class RenderCache {
-      private final long revision;
-      private final BlockPos startPos;
-      private final Map<RenderType, VertexBuffer> buffers;
+      private long revision = Long.MIN_VALUE;
+      private BlockPos startPos = BlockPos.ZERO;
+      private Map<RenderType, VertexBuffer> buffers = new LinkedHashMap<>();
+      private CompletableFuture<Map<RenderType, MeshData>> pending;
+      private long pendingRevision = Long.MIN_VALUE;
+      private BlockPos pendingStartPos;
+      private long failedRevision = Long.MIN_VALUE;
+      private BlockPos failedStartPos;
       private long lastRenderedTick;
+      private boolean closed;
 
-      private RenderCache(long revision, BlockPos startPos, Map<RenderType, VertexBuffer> buffers, long lastRenderedTick) {
-         this.revision = revision;
-         this.startPos = startPos.immutable();
-         this.buffers = buffers;
-         this.lastRenderedTick = lastRenderedTick;
-      }
-
-      private void close() {
+      private void closeBuffers() {
          for (VertexBuffer buffer : this.buffers.values()) {
             buffer.close();
          }
+         this.buffers.clear();
+      }
+
+      private void close() {
+         this.closed = true;
+         this.closeBuffers();
+         if (this.pending != null) {
+            this.pending.whenComplete((meshes, error) -> {
+               if (meshes != null) {
+                  closeMeshes(meshes);
+               }
+            });
+            this.pending = null;
+         }
+      }
+   }
+
+   private static void closeMeshes(Map<RenderType, MeshData> meshes) {
+      for (MeshData mesh : meshes.values()) {
+         mesh.close();
       }
    }
 
@@ -106,68 +147,178 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       }
    }
 
-   private static RenderCache getRenderCache(BlockClusterEntity entity,
-         net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher, BlockAndTintGetter blockGetter) {
-      long revision = entity.getBlocksRevision();
-      BlockPos startPos = entity.getStartPos();
-      long now = entity.level().getGameTime();
-      RenderCache cached = RENDER_CACHE.get(entity);
-      if (cached != null && cached.revision == revision && cached.startPos.equals(startPos)) {
-         cached.lastRenderedTick = now;
-         return cached;
-      }
-      if (cached != null) cached.close();
-
-      // Pre-create layers in the engine's canonical chunk order. Inserting a
-      // layer only when its first block is encountered can put translucent
-      // geometry ahead of solid/cutout geometry when a cluster starts with glass.
-      Map<RenderType, Map<BlockPos, BlockState>> grouped = new LinkedHashMap<>();
+   private static Map<RenderType, List<BlockEntry>> collectRenderLayers(
+         BlockClusterEntity entity, net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher) {
+      Map<RenderType, List<BlockEntry>> grouped = new LinkedHashMap<>();
       for (RenderType renderType : RenderType.chunkBufferLayers()) {
-         grouped.put(renderType, new LinkedHashMap<>());
+         grouped.put(renderType, new ArrayList<>());
       }
-      Map<BlockPos, BlockState> blocks = entity.getBlocks();
-      for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
+
+      BlockPos seedPos = entity.getStartPos();
+      // Copy keys as immutable positions so the worker never observes mutations
+      // to the entity's synchronized block map.
+      for (Map.Entry<BlockPos, BlockState> entry : entity.getBlocks().entrySet()) {
+         BlockPos relative = entry.getKey().immutable();
          BlockState state = entry.getValue();
          if (state.getRenderShape() != RenderShape.MODEL) continue;
          var model = dispatcher.getBlockModel(state);
-         var random = RandomSource.create(state.getSeed(entity.getStartPos()));
+         var random = RandomSource.create(state.getSeed(seedPos));
          var renderTypes = model.getRenderTypes(state, random, ModelData.EMPTY);
          for (RenderType renderType : RenderType.chunkBufferLayers()) {
             if (renderTypes.contains(renderType)) {
-               grouped.get(renderType).put(entry.getKey(), state);
+               grouped.get(renderType).add(new BlockEntry(relative, state));
             }
          }
       }
 
-      Map<RenderType, VertexBuffer> buffers = new LinkedHashMap<>();
-      for (Map.Entry<RenderType, Map<BlockPos, BlockState>> layer : grouped.entrySet()) {
-         if (layer.getValue().isEmpty()) continue;
-         RenderType renderType = layer.getKey();
-         BufferBuilder builder = Tesselator.getInstance().begin(renderType.mode(), renderType.format());
-         PoseStack blockStack = new PoseStack();
-         for (Map.Entry<BlockPos, BlockState> entry : layer.getValue().entrySet()) {
-            BlockPos relative = entry.getKey();
-            BlockState state = entry.getValue();
-            BlockPos worldPos = entity.getStartPos().offset(relative);
-            blockStack.pushPose();
-            blockStack.translate(relative.getX(), relative.getY() + entity.getBbHeight() / 2.0D, relative.getZ());
-            dispatcher.renderBatched(state, worldPos, blockGetter, blockStack, builder, true,
-               RandomSource.create(state.getSeed(entity.getStartPos())), ModelData.EMPTY, renderType);
-            blockStack.popPose();
-         }
+      grouped.entrySet().removeIf(entry -> entry.getValue().isEmpty());
+      return grouped;
+   }
 
-         try (MeshData mesh = builder.buildOrThrow()) {
-            VertexBuffer vertexBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-            vertexBuffer.bind();
-            vertexBuffer.upload(mesh);
-            VertexBuffer.unbind();
-            buffers.put(renderType, vertexBuffer);
+   private static Map<RenderType, MeshData> buildMeshes(
+         Map<RenderType, List<BlockEntry>> grouped,
+         BlockPos startPos,
+         float halfHeight,
+         net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher,
+         BlockAndTintGetter blockGetter) {
+      Map<RenderType, MeshData> meshes = new LinkedHashMap<>();
+      try {
+         for (Map.Entry<RenderType, List<BlockEntry>> layer : grouped.entrySet()) {
+            if (Thread.currentThread().isInterrupted()) {
+               throw new java.util.concurrent.CancellationException("Cluster mesh build interrupted");
+            }
+
+            RenderType renderType = layer.getKey();
+            // Do not use the global Tesselator here: worker builds must own their
+            // byte buffer and BufferBuilder independently of the render thread.
+            BufferBuilder builder = new BufferBuilder(
+               new ByteBufferBuilder(256 * 1024), renderType.mode(), renderType.format());
+            PoseStack blockStack = new PoseStack();
+
+            for (BlockEntry entry : layer.getValue()) {
+               if (Thread.currentThread().isInterrupted()) {
+                  throw new java.util.concurrent.CancellationException("Cluster mesh build interrupted");
+               }
+               BlockPos relative = entry.relativePos();
+               BlockState state = entry.state();
+               BlockPos worldPos = startPos.offset(relative);
+               blockStack.pushPose();
+               blockStack.translate(relative.getX(), relative.getY() + halfHeight, relative.getZ());
+               dispatcher.renderBatched(state, worldPos, blockGetter, blockStack, builder, true,
+                  RandomSource.create(state.getSeed(startPos)), ModelData.EMPTY, renderType);
+               blockStack.popPose();
+            }
+
+            meshes.put(renderType, builder.buildOrThrow());
          }
+         return meshes;
+      } catch (Throwable throwable) {
+         closeMeshes(meshes);
+         throw throwable;
+      }
+   }
+
+   private static void uploadMeshes(RenderCache cache, Map<RenderType, MeshData> meshes,
+         long revision, BlockPos startPos) {
+      Map<RenderType, VertexBuffer> uploaded = new LinkedHashMap<>();
+      try {
+         for (Map.Entry<RenderType, MeshData> entry : meshes.entrySet()) {
+            VertexBuffer vertexBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            try {
+               vertexBuffer.bind();
+               vertexBuffer.upload(entry.getValue());
+               VertexBuffer.unbind();
+               uploaded.put(entry.getKey(), vertexBuffer);
+            } catch (Throwable throwable) {
+               vertexBuffer.close();
+               throw throwable;
+            } finally {
+               entry.getValue().close();
+            }
+         }
+      } catch (Throwable throwable) {
+         VertexBuffer.unbind();
+         for (VertexBuffer buffer : uploaded.values()) {
+            buffer.close();
+         }
+         for (MeshData mesh : meshes.values()) {
+            try {
+               mesh.close();
+            } catch (Throwable ignored) {
+            }
+         }
+         throw throwable;
       }
 
-      RenderCache rebuilt = new RenderCache(revision, startPos, buffers, now);
-      RENDER_CACHE.put(entity, rebuilt);
-      return rebuilt;
+      cache.closeBuffers();
+      cache.buffers = uploaded;
+      cache.revision = revision;
+      cache.startPos = startPos.immutable();
+      cache.failedRevision = Long.MIN_VALUE;
+      cache.failedStartPos = null;
+   }
+
+   private static RenderCache getRenderCache(BlockClusterEntity entity,
+         net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher, BlockAndTintGetter blockGetter) {
+      long revision = entity.getBlocksRevision();
+      BlockPos startPos = entity.getStartPos().immutable();
+      long now = entity.level().getGameTime();
+      RenderCache cache = RENDER_CACHE.computeIfAbsent(entity, ignored -> new RenderCache());
+      cache.lastRenderedTick = now;
+
+      // Completed CPU work is collected and uploaded here, on the render thread.
+      CompletableFuture<Map<RenderType, MeshData>> completed = cache.pending;
+      if (completed != null && completed.isDone()) {
+         cache.pending = null;
+         try {
+            Map<RenderType, MeshData> meshes = completed.join();
+            if (!cache.closed && cache.pendingRevision == revision
+                  && startPos.equals(cache.pendingStartPos)) {
+               uploadMeshes(cache, meshes, revision, startPos);
+            } else {
+               closeMeshes(meshes);
+            }
+         } catch (CompletionException exception) {
+            cache.failedRevision = cache.pendingRevision;
+            cache.failedStartPos = cache.pendingStartPos;
+            LOGGER.error("Failed to build block-cluster mesh asynchronously", exception.getCause());
+         }
+         cache.pendingStartPos = null;
+      }
+
+      boolean current = cache.revision == revision && cache.startPos.equals(startPos);
+      boolean requestMatches = cache.pending != null && cache.pendingRevision == revision
+         && startPos.equals(cache.pendingStartPos);
+      boolean recentlyFailed = cache.failedRevision == revision && startPos.equals(cache.failedStartPos);
+      if (!current && !requestMatches && !recentlyFailed && !cache.closed) {
+         // Superseded jobs may still finish; their CPU meshes are disposed instead
+         // of being uploaded after a newer block revision has arrived.
+         if (cache.pending != null) {
+            cache.pending.whenComplete((meshes, error) -> {
+               if (meshes != null) closeMeshes(meshes);
+            });
+         }
+
+         Map<RenderType, List<BlockEntry>> grouped = collectRenderLayers(entity, dispatcher);
+         Map<RenderType, List<BlockEntry>> immutableLayers = new LinkedHashMap<>();
+         for (Map.Entry<RenderType, List<BlockEntry>> entry : grouped.entrySet()) {
+            immutableLayers.put(entry.getKey(), List.copyOf(entry.getValue()));
+         }
+         Map<RenderType, List<BlockEntry>> layerSnapshot = Map.copyOf(immutableLayers);
+         Map<BlockPos, BlockState> blockSnapshot = new HashMap<>();
+         for (Map.Entry<BlockPos, BlockState> entry : entity.getBlocks().entrySet()) {
+            blockSnapshot.put(entry.getKey().immutable(), entry.getValue());
+         }
+         BlockAndTintGetter snapshotWorld = new BlockClusterWorld(
+            entity.level(), Map.copyOf(blockSnapshot), startPos);
+         float halfHeight = entity.getBbHeight() / 2.0F;
+         cache.pendingRevision = revision;
+         cache.pendingStartPos = startPos;
+         cache.pending = CompletableFuture.supplyAsync(
+            () -> buildMeshes(layerSnapshot, startPos, halfHeight, dispatcher, snapshotWorld), MESH_BUILDERS);
+      }
+
+      return cache;
    }
 
    public BlockClusterRenderer(EntityRendererProvider.Context context) {
@@ -296,9 +447,14 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       private final BlockPos.MutableBlockPos relativePos = new BlockPos.MutableBlockPos();
 
       private BlockClusterWorld(net.minecraft.world.level.Level wrapped, BlockClusterEntity cluster) {
+         this(wrapped, cluster.getBlocks(), cluster.getStartPos());
+      }
+
+      private BlockClusterWorld(net.minecraft.world.level.Level wrapped,
+            Map<BlockPos, BlockState> blocks, BlockPos startPos) {
          this.wrapped = wrapped;
-         this.blocks = cluster.getBlocks();
-         this.startPos = cluster.getStartPos();
+         this.blocks = blocks;
+         this.startPos = startPos.immutable();
       }
 
       @Override
