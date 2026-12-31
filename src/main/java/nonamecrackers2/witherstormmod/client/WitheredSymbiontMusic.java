@@ -1,5 +1,7 @@
 package nonamecrackers2.witherstormmod.client;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.StreamSupport;
 
 import java.util.Comparator;
@@ -22,6 +24,7 @@ public final class WitheredSymbiontMusic {
    private static final double PLAY_RANGE_SQUARED = PLAY_RANGE * PLAY_RANGE;
    private static final float FADE_STEP = 1.0F / 120.0F;
    private static MusicLoop active;
+   private static final List<MusicLoop> fadingLoops = new ArrayList<>();
 
    private WitheredSymbiontMusic() {
    }
@@ -45,22 +48,37 @@ public final class WitheredSymbiontMusic {
             .orElse(null);
       }
 
-      if (active != null) {
-         if (candidate == active.entity && active.intense == candidate.shouldIncreaseDifficulty() && !active.isFadingOut() && !active.isFinished()) {
-            return;
+      // A world transition must not leave a music instance attached to the
+      // previous client level. Normal target/config changes use a short fade.
+      if (minecraft.level == null || minecraft.player == null) {
+         if (active != null) {
+            active.stopImmediately();
+            active = null;
          }
+         for (MusicLoop loop : fadingLoops) {
+            loop.stopImmediately();
+         }
+         fadingLoops.clear();
+         return;
+      }
 
+      if (active != null && (candidate != active.entity
+            || active.intense != candidate.shouldIncreaseDifficulty()
+            || active.isFadingOut() || active.isFinished())) {
          active.fadeOut();
-         if (!active.isFinished()) {
-            return;
-         }
+         fadingLoops.add(active);
          active = null;
       }
 
-      if (candidate != null) {
+      // Start the replacement immediately while the previous theme fades out.
+      // This preserves the reference's overlapping theme transition rather than
+      // introducing a silent gap between normal and intense tracks.
+      if (candidate != null && active == null) {
          active = new MusicLoop(candidate);
          minecraft.getSoundManager().play(active);
       }
+
+      fadingLoops.removeIf(MusicLoop::isFinished);
    }
 
    private static final class MusicLoop extends AbstractTickableSoundInstance {
@@ -91,6 +109,12 @@ public final class WitheredSymbiontMusic {
 
       private boolean isFinished() {
          return this.finished;
+      }
+
+      private void stopImmediately() {
+         this.finished = true;
+         this.volume = 0.0F;
+         this.stop();
       }
 
       @Override
