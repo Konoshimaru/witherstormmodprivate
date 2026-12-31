@@ -44,7 +44,7 @@ The following systems are present in the codebase to varying degrees. Their pres
 - **Withered Symbiont:** a staged encounter and all 11 original spell identifiers, with spell behavior and presentation still being refined.
 - **Terrain and Block Clusters:** terrain extraction, Storm-owned clusters, pickup/restoration, and distance-based rendering effects.
 - **Super Beacon and Amulet:** Storm resummoning, Beacon effects, five Amulet tracking slots, entity/type tracking, and the Amulet carrier-player override.
-- **Other systems:** Wither Sickness, Sickened creatures, Withered Phlegm, Formidibombs, utility items, and distant presentation snapshots.
+- **Other systems:** Wither Sickness (custom HUD and infection overlay), Sickened creature conversion, Withered Phlegm, Formidibombs, utility items, and distant presentation snapshots.
 
 ## Current parity snapshot
 
