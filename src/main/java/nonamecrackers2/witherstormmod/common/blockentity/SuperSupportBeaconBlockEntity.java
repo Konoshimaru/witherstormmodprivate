@@ -171,6 +171,12 @@ public class SuperSupportBeaconBlockEntity extends AbstractSuperBeaconBlockEntit
       return this.connectedBeacon;
    }
 
+   private SuperBeaconBlockEntity getConnectedBeaconEntity() {
+      return this.level != null && this.connectedBeacon != null
+         && this.level.getBlockEntity(this.connectedBeacon) instanceof SuperBeaconBlockEntity main
+            ? main : null;
+   }
+
    /** Matches the reference's temporary raised connector during Storm resummoning. */
    public BlockPos getBeamPos() {
       SuperBeaconBlockEntity main = this.getConnectedBeaconEntity();
