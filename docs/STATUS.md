@@ -1,3 +1,14 @@
 undefined
 ## Resource-pack rendering configuration (2026-12-30)
 The existing client config reload listener reads all four original per-phase texture slots from `config/textures.json` (`main`, `invulnerable`, `emissive_decal`, `debris_ring`) plus the root-level `night_shine` RGBA value from `config/colors.json`, inherited by each phase as in the original. Missing values retain the original default debris texture and purple shine color. Rainbow `jeb_` shine coloring and death-sequence alpha remain separate gaps; visual resource-pack testing is outstanding.
+
+## Renderer and non-combat parity follow-up (2026-12-31)
+- Block-cluster ordinary block meshes are built on a bounded two-thread worker pool; GPU buffers are created and uploaded on the render thread.
+- Worker jobs receive immutable block-state/position snapshots. Biome tint and directional shade are captured before dispatch so ordinary worker builds do not query the live level for those values.
+- Shader-lighting builds intentionally run synchronously on the render thread because the shader path needs the live light engine. Direct light-engine access by third-party block models still needs review.
+- Superseded jobs are cancelled and stale meshes are discarded. Existing GPU meshes remain available while replacement meshes build.
+- The Symbiont renderer already registers eyes, tears, held-item and humanoid armor layers. The Pull spell-loop supplier is present; normal/intense theme selection is implemented. Verify fade/restart behavior and cleanup in-game.
+- Segment free-fall timer initialization and the parent's FALLING steering window have been corrected in source. Exact custom-movement gating and explicit revive/re-add recovery after chunk unload remain open.
+- Bowels arena reservations and return-position data are persisted. Verify ticket restoration after server restart, temporary Storm unload and return-position edge cases. This is source-level status, not an in-game certification.
+- Latest renderer code commits: `c11b112e0710fdcdb7809f373e5900fc8581031d` and `d6b65053a2e8aeff2ac85d0c6b30558292b31f89`. Their CI runs were pending at the time of this note; confirm the latest branch build before treating them as build-verified.
+- No in-game FPS, rendering, multiplayer or lifecycle results are claimed.
