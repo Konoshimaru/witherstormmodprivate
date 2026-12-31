@@ -447,8 +447,10 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
          if (!(this.level.getBlockEntity(pos) instanceof SuperSupportBeaconBlockEntity support)) {
             return true;
          }
+         BlockPos linkedBeacon = support.getConnectedBeacon();
          return support.isRemoved() || support.getColor() == null || support.getColor() != entry.getKey()
-            || pos.distSqr(this.getBlockPos()) > 25;
+            || pos.distSqr(this.getBlockPos()) > 25
+            || (linkedBeacon != null && !this.getBlockPos().equals(linkedBeacon));
       });
 
       BlockPos origin = this.getBlockPos();
@@ -460,7 +462,8 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
                   continue;
                }
                if (this.level.getBlockEntity(pos) instanceof SuperSupportBeaconBlockEntity support
-                     && !support.isRemoved() && support.getColor() != null) {
+                     && !support.isRemoved() && support.getColor() != null
+                     && (support.getConnectedBeacon() == null || origin.equals(support.getConnectedBeacon()))) {
                   // Register the support before it can validate this main beacon.
                   // Its own link check uses isConnected(origin), so requiring the
                   // support to already point back here would create a connection
