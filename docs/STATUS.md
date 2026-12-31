@@ -82,3 +82,10 @@ The existing client config reload listener reads all four original per-phase tex
 - Support beacons now retain the last valid main-beacon position and copied level/working-area state when the main block entity is temporarily unavailable, matching the reference tick behavior. They still become inactive when no valid main beacon is discoverable.
 - Code commit: `5297b7502adc9033bdf20e078dfa75b7b9cdd05d`.
 - CI and in-game chunk unload/reload and multi-beacon checks are pending.
+
+
+## Symbiont music lifecycle correction (2026-12-31)
+- Theme changes now start the incoming normal/intense track while the outgoing track fades, avoiding the previous fade-then-start silence gap.
+- Client world/player teardown immediately stops owned Symbiont music loops and clears controller state.
+- Code commit: `0967dce59a9b8f770525d6062b6d4455db24cd08`.
+- CI and in-game crossfade, pause/resume, multi-entity and world-transition checks are pending.
