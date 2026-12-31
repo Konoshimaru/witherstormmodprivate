@@ -44,6 +44,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.api.distmarker.Dist;
@@ -301,17 +302,41 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          }
 
          Map<RenderType, List<BlockEntry>> grouped = collectRenderLayers(entity, dispatcher);
+         // Shader lighting consults the live LevelLightEngine. Keep that path on the
+         // render thread; the ordinary path below uses an immutable biome/shade snapshot.
+         if (CompatHelper.areShadersRunning()) {
+            Map<RenderType, MeshData> meshes = buildMeshes(grouped, startPos,
+               entity.getBbHeight() / 2.0F, dispatcher, blockGetter, new AtomicBoolean(false));
+            cache.pendingRevision = revision;
+            cache.pendingStartPos = startPos;
+            uploadMeshes(cache, meshes, revision, startPos);
+            cache.pendingRevision = Long.MIN_VALUE;
+            cache.pendingStartPos = null;
+            return cache;
+         }
          Map<RenderType, List<BlockEntry>> immutableLayers = new LinkedHashMap<>();
          for (Map.Entry<RenderType, List<BlockEntry>> entry : grouped.entrySet()) {
             immutableLayers.put(entry.getKey(), List.copyOf(entry.getValue()));
          }
          Map<RenderType, List<BlockEntry>> layerSnapshot = Collections.unmodifiableMap(immutableLayers);
          Map<BlockPos, BlockState> blockSnapshot = new HashMap<>();
+         Map<BlockPos, Biome> biomeSnapshot = new HashMap<>();
          for (Map.Entry<BlockPos, BlockState> entry : entity.getBlocks().entrySet()) {
-            blockSnapshot.put(entry.getKey().immutable(), entry.getValue());
+            BlockPos relative = entry.getKey().immutable();
+            blockSnapshot.put(relative, entry.getValue());
+            BlockPos worldPos = startPos.offset(relative).immutable();
+            // Biome tint is resolved before dispatching the job. Worker threads must
+            // not query the live Level for biome data while models are being baked.
+            biomeSnapshot.put(worldPos, entity.level().getBiome(worldPos).value());
+         }
+         float[][] shadeSnapshot = new float[Direction.values().length][2];
+         for (Direction direction : Direction.values()) {
+            shadeSnapshot[direction.ordinal()][0] = entity.level().getShade(direction, false);
+            shadeSnapshot[direction.ordinal()][1] = entity.level().getShade(direction, true);
          }
          BlockAndTintGetter snapshotWorld = new BlockClusterWorld(
-            entity.level(), Map.copyOf(blockSnapshot), startPos);
+            entity.level(), Map.copyOf(blockSnapshot), startPos, Map.copyOf(biomeSnapshot),
+            shadeSnapshot, entity.level().getHeight(), entity.level().getMinBuildHeight());
          float halfHeight = entity.getBbHeight() / 2.0F;
          cache.pendingRevision = revision;
          cache.pendingStartPos = startPos;
@@ -447,17 +472,27 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       private final net.minecraft.world.level.Level wrapped;
       private final Map<BlockPos, BlockState> blocks;
       private final BlockPos startPos;
+      private final Map<BlockPos, Biome> biomeSnapshot;
+      private final float[][] shadeSnapshot;
+      private final int height;
+      private final int minBuildHeight;
       private final BlockPos.MutableBlockPos relativePos = new BlockPos.MutableBlockPos();
 
       private BlockClusterWorld(net.minecraft.world.level.Level wrapped, BlockClusterEntity cluster) {
-         this(wrapped, cluster.getBlocks(), cluster.getStartPos());
+         this(wrapped, cluster.getBlocks(), cluster.getStartPos(), null, null,
+            wrapped.getHeight(), wrapped.getMinBuildHeight());
       }
 
       private BlockClusterWorld(net.minecraft.world.level.Level wrapped,
-            Map<BlockPos, BlockState> blocks, BlockPos startPos) {
+            Map<BlockPos, BlockState> blocks, BlockPos startPos, Map<BlockPos, Biome> biomeSnapshot,
+            float[][] shadeSnapshot, int height, int minBuildHeight) {
          this.wrapped = wrapped;
          this.blocks = blocks;
          this.startPos = startPos.immutable();
+         this.biomeSnapshot = biomeSnapshot;
+         this.shadeSnapshot = shadeSnapshot;
+         this.height = height;
+         this.minBuildHeight = minBuildHeight;
       }
 
       @Override
@@ -482,17 +517,19 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
 
       @Override
       public int getHeight() {
-         return this.wrapped.getHeight();
+         return this.height;
       }
 
       @Override
       public int getMinBuildHeight() {
-         return this.wrapped.getMinBuildHeight();
+         return this.minBuildHeight;
       }
 
       @Override
       public float getShade(Direction direction, boolean shaded) {
-         return this.wrapped.getShade(direction, shaded);
+         return this.shadeSnapshot == null
+            ? this.wrapped.getShade(direction, shaded)
+            : this.shadeSnapshot[direction.ordinal()][shaded ? 1 : 0];
       }
 
       @Override
@@ -502,7 +539,13 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
 
       @Override
       public int getBlockTint(BlockPos pos, ColorResolver resolver) {
-         return this.wrapped.getBlockTint(pos, resolver);
+         if (this.biomeSnapshot == null) {
+            return this.wrapped.getBlockTint(pos, resolver);
+         }
+         Biome biome = this.biomeSnapshot.get(pos);
+         // Model tint queries are made for the block currently being tessellated;
+         // an absent entry is deliberately neutral rather than reading the live world.
+         return biome == null ? 0xFFFFFF : resolver.getColor(biome, pos.getX(), pos.getZ());
       }
 
       // Match the reference: carried terrain is full-bright normally, but
