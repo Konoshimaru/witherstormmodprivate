@@ -198,6 +198,9 @@ public abstract class BlockClusterSource {
          if (level.addFreshEntity(cluster)) {
             return;
          }
+         // The source is tracked before insertion to preserve the reference callback order.
+         // If NeoForge rejects insertion, remove the never-added entity from the Storm tracker.
+         storm.getTrackedEntities().stopTrackingEntity(cluster);
          cluster.restoreToOrigin();
       }
    }
