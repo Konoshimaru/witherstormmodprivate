@@ -90,6 +90,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       private long lastRenderedTick;
       private boolean closed;
       private boolean shaderLighting;
+      private boolean pendingShaderLighting;
 
       private void closeBuffers() {
          for (VertexBuffer buffer : this.buffers.values()) {
@@ -277,8 +278,9 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          try {
             Map<RenderType, MeshData> meshes = completed.join();
             if (!cache.closed && cache.pendingRevision == revision
-                  && startPos.equals(cache.pendingStartPos)) {
-               uploadMeshes(cache, meshes, revision, startPos, shaderLighting);
+                  && startPos.equals(cache.pendingStartPos)
+                  && cache.pendingShaderLighting == shaderLighting) {
+               uploadMeshes(cache, meshes, revision, startPos, cache.pendingShaderLighting);
             } else {
                closeMeshes(meshes);
             }
@@ -298,7 +300,8 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       boolean current = cache.revision == revision && cache.startPos.equals(startPos)
          && cache.shaderLighting == shaderLighting;
       boolean requestMatches = cache.pending != null && cache.pendingRevision == revision
-         && startPos.equals(cache.pendingStartPos);
+         && startPos.equals(cache.pendingStartPos)
+         && cache.pendingShaderLighting == shaderLighting;
       boolean recentlyFailed = cache.failedRevision == revision && startPos.equals(cache.failedStartPos);
       if (!current && !requestMatches && !recentlyFailed && !cache.closed) {
          // Superseded jobs may still finish; their CPU meshes are disposed instead
@@ -347,10 +350,11 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          }
          BlockAndTintGetter snapshotWorld = new BlockClusterWorld(
             entity.level(), Map.copyOf(blockSnapshot), startPos, Map.copyOf(biomeSnapshot),
-            shadeSnapshot, entity.level().getHeight(), entity.level().getMinBuildHeight());
+            shadeSnapshot, entity.level().getHeight(), entity.level().getMinBuildHeight(), shaderLighting);
          float halfHeight = entity.getBbHeight() / 2.0F;
          cache.pendingRevision = revision;
          cache.pendingStartPos = startPos;
+         cache.pendingShaderLighting = shaderLighting;
          AtomicBoolean cancelled = new AtomicBoolean(false);
          cache.pendingCancellation = cancelled;
          cache.pending = CompletableFuture.supplyAsync(
@@ -487,16 +491,17 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       private final float[][] shadeSnapshot;
       private final int height;
       private final int minBuildHeight;
+      private final boolean shaderLighting;
       private final BlockPos.MutableBlockPos relativePos = new BlockPos.MutableBlockPos();
 
       private BlockClusterWorld(net.minecraft.world.level.Level wrapped, BlockClusterEntity cluster) {
          this(wrapped, cluster.getBlocks(), cluster.getStartPos(), null, null,
-            wrapped.getHeight(), wrapped.getMinBuildHeight());
+            wrapped.getHeight(), wrapped.getMinBuildHeight(), CompatHelper.areShadersRunning());
       }
 
       private BlockClusterWorld(net.minecraft.world.level.Level wrapped,
             Map<BlockPos, BlockState> blocks, BlockPos startPos, Map<BlockPos, Biome> biomeSnapshot,
-            float[][] shadeSnapshot, int height, int minBuildHeight) {
+            float[][] shadeSnapshot, int height, int minBuildHeight, boolean shaderLighting) {
          this.wrapped = wrapped;
          this.blocks = blocks;
          this.startPos = startPos.immutable();
@@ -504,6 +509,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          this.shadeSnapshot = shadeSnapshot;
          this.height = height;
          this.minBuildHeight = minBuildHeight;
+         this.shaderLighting = shaderLighting;
       }
 
       @Override
@@ -563,13 +569,13 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
       // shader packs use the BlockAndTintGetter light implementation.
       @Override
       public int getRawBrightness(BlockPos pos, int ambientDarkness) {
-         return CompatHelper.areShadersRunning()
+         return this.shaderLighting
             ? BlockAndTintGetter.super.getRawBrightness(pos, ambientDarkness) : 15;
       }
 
       @Override
       public int getBrightness(LightLayer layer, BlockPos pos) {
-         return CompatHelper.areShadersRunning()
+         return this.shaderLighting
             ? BlockAndTintGetter.super.getBrightness(layer, pos) : 15;
       }
    }
