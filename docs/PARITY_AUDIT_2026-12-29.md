@@ -240,3 +240,8 @@ Compared the consolidated NeoForge source scheduler and `BlockClusterEntity.popu
 ## 16. Cluster source invalid-phase fallback correction (2026-12-31)
 
 The reference Small and Nature sources use a 100-tick pickup interval for phases outside their explicit 0–7 cases. The consolidated port previously let its default switch arms reuse the phase-7 intervals (15 ticks for Small and 12 ticks for Nature). The switch now names phase 7 explicitly and restores the 100-tick fallback for any other phase. Normal phase 0–7 behavior is unchanged. Commit: `fd05be6553060dcd6f46d04b077a207c0a3d65ae`. CI and runtime validation are pending.
+
+
+## 17. Hunchback random-call order correction (2026-12-31)
+
+The reference Hunchback invalid-start predicate evaluates the rare-start random test only when the phase is 3 and the initial block is in the less-favorable Hunchback tag. The consolidated port previously drew the random value for tagged blocks in phases 1 and 2 as well, even though it ignored the result there. Those extra draws shifted the Storm RNG stream and could change later cluster positions and outcomes. The condition now short-circuits on phase 3 and the tag before consuming randomness, matching the reference evaluation order. Commit: `3ca04cf94c3c9dbf2a1bcf16facec5f38f85361a`. CI and runtime random-sequence comparison are pending.
