@@ -697,7 +697,7 @@ public class BlockClusterEntity extends Entity {
       for (int x = -r; x <= r; x++) {
          for (int y = -r; y <= r; y++) {
             for (int z = -r; z <= r; z++) {
-               if (x * x + y * y + z * z >= radius * radius) continue;
+               if (Mth.sqrt((float)(x * x + y * y + z * z)) >= radius) continue;
                BlockPos pos = center.offset(x, y, z);
                if (!level().isLoaded(pos)) continue;
                BlockState state = level().getBlockState(pos);
