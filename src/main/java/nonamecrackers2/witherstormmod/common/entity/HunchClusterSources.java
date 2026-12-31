@@ -202,11 +202,9 @@ final class HunchClusterSources {
             }
          }
 
-         if (source == Source.HUNCHBACK && state.is(LESS_FAVORABLE_HUNCH)) {
-            boolean rareStart = random.nextDouble() > 0.995D;
-            if (storm.getPhase() == 3 && !rareStart) {
-               continue;
-            }
+         if (source == Source.HUNCHBACK && storm.getPhase() == 3
+               && state.is(LESS_FAVORABLE_HUNCH) && !(random.nextDouble() > 0.995D)) {
+            continue;
          }
          if (source == Source.SMALL && state.is(LESS_FAVORABLE)) {
             if (!(random.nextDouble() > 0.9D)) {
