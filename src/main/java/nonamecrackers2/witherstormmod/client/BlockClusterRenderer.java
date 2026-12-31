@@ -305,13 +305,15 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
          // Shader lighting consults the live LevelLightEngine. Keep that path on the
          // render thread; the ordinary path below uses an immutable biome/shade snapshot.
          if (CompatHelper.areShadersRunning()) {
-            Map<RenderType, MeshData> meshes = buildMeshes(grouped, startPos,
-               entity.getBbHeight() / 2.0F, dispatcher, blockGetter, new AtomicBoolean(false));
-            cache.pendingRevision = revision;
-            cache.pendingStartPos = startPos;
-            uploadMeshes(cache, meshes, revision, startPos);
+            // A previously queued non-shader build may still be completing. Detach
+            // it before doing the shader-lighting build synchronously on this thread.
+            cache.pending = null;
+            cache.pendingCancellation = null;
             cache.pendingRevision = Long.MIN_VALUE;
             cache.pendingStartPos = null;
+            Map<RenderType, MeshData> meshes = buildMeshes(grouped, startPos,
+               entity.getBbHeight() / 2.0F, dispatcher, blockGetter, new AtomicBoolean(false));
+            uploadMeshes(cache, meshes, revision, startPos);
             return cache;
          }
          Map<RenderType, List<BlockEntry>> immutableLayers = new LinkedHashMap<>();
