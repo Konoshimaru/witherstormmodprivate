@@ -107,3 +107,9 @@ The existing client config reload listener reads all four original per-phase tex
 
 
 - Follow-up: base source tick now preserves the original modulo cadence for negative nonzero pickup intervals and safely skips zero; CI pending. Code commit: `3c5e0f27c1b025da4e310c72d7299c5c46c8b25e`.
+
+
+## Cluster source compatibility follow-up (2026-12-31)
+- Removed the port-only constructor rejection for `maximumCreationAttempts <= 0`. The reference accepts these values and performs zero attempts; this restores the public extension API's constructor semantics. Commit: `6a10a73da7aea2089b8bad32ddc3132fe3bea991`.
+- Rechecked registration aggregation/order and the default custom-source random-call order against the reference. Rechecked relative block-state and block-entity payload capture/restore structure.
+- Still not runtime-certified: third-party addon registration, seeded random equivalence, inventory/custom block-entity round trips, multiplayer/chunk-unload restoration, server tick-time and measured FPS. The bounded async renderer is structurally in place, but no benchmark is available.
