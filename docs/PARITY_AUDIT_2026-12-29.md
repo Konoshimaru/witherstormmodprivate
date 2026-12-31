@@ -288,3 +288,10 @@ Commits: `8255db1243e91732045bce293a85ecc6eb479329` and `d85466bbd9b198c62971ce0
 The support beacon tick previously cleared `connectedBeacon`, reset the copied beacon level to zero and hid the copied working-area state whenever its linked main beacon could not be resolved on a tick. The reference instead updates the saved link only when a new valid main beacon is found, and copies level/working-area values only while the linked main block entity is available. The port now preserves the last registered link and copied values across temporary main-beacon unavailability, while still deactivating the support beacon when no valid main beacon is currently discoverable. This allows the main beacon's normal support scan to re-register the saved support after the main block entity becomes available again.
 
 Code commit: `5297b7502adc9033bdf20e078dfa75b7b9cdd05d`. CI and runtime chunk-unload/reload checks are pending. This change intentionally follows the reference's retained-link behavior; it does not prove all support/main beacon reload ordering or multiple-nearby-beacon cases.
+
+
+## 23. Symbiont theme transition and world-unload cleanup (2026-12-31)
+
+The client music controller previously faded out the current theme and returned from the tick until it had fully finished before starting the replacement. That produced a silent gap instead of overlapping the outgoing and incoming tracks. It now starts the replacement immediately while retaining the outgoing loop in a fading list. A client world/player teardown immediately stops all owned Symbiont music instances and clears the controller state, preventing an old-world loop from surviving a disconnect or world switch.
+
+Code commit: `0967dce59a9b8f770525d6062b6d4455db24cd08`. CI and runtime checks are pending. In-game verification is still needed for actual perceived crossfade timing, rapid difficulty toggles, multiple Symbionts entering/leaving range, pause/resume and world transitions.
