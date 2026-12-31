@@ -223,3 +223,15 @@ The reference `SegmentsManager.findSegments` scans all currently loaded entities
 ## 14. Support Beacon link activation follow-up (2026-12-31)
 
 The reference support beacon discovers a nearby main beacon by checking whether the main beacon has registered the support position; it does not require the main beacon's current level to be greater than zero. The port had added a positive-level condition both to link discovery and to support activation. That could incorrectly mark a correctly registered support beacon disconnected when its main beacon temporarily has level zero. The port now follows the reference link predicate and bases activation on a valid color plus a registered nearby link. The copied beacon level still determines effect strength. This source-level correction needs CI and in-game checks for zero-level transitions and chunk reloads.
+
+
+## 15. Block-cluster source scheduling and extraction audit (2026-12-31)
+
+Compared the consolidated NeoForge source scheduler and `BlockClusterEntity.populateWithRadius` against the reference `BlockClusterSource` and the Hunchback, Small, Nature and Default source implementations.
+
+- Source execution order is Default, Hunchback, Small, then Nature, matching the reference registration/tick order.
+- Phase intervals, per-tick cluster counts, search-attempt limits (256 for Default/Hunchback/Nature; 1,024 for Small), source-specific shake-time rules, rotation randomization and the Hunchback upward-scan decision match the inspected reference logic.
+- The extraction loop traverses the same integer-radius coordinate volume and applies the same strict spherical distance cutoff. Source-specific validity remains separated: the common block blacklist, Small blacklist and Nature whitelist are applied in their corresponding paths.
+- The port additionally guards unloaded positions and only records blocks whose removal succeeds. These are safety/consistency guards rather than evidence of different intended cluster contents.
+- The public `BlockClusterSource` extension API is still consolidated into the private `HunchClusterSources` implementation. Built-in source behavior is aligned in the inspected paths, but third-party extension compatibility is not 1:1.
+- This was a source-level audit only. Random-sequence equivalence under all world states, block-entity restoration, server performance and actual cluster contents still need in-game comparison. No source code was changed because this pass did not establish a safe, necessary correction.
