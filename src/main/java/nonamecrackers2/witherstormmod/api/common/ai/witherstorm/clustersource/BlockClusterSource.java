@@ -39,10 +39,15 @@ public abstract class BlockClusterSource {
    }
 
    public void tick(WitherStormEntity storm) {
-      if (storm.level() instanceof ServerLevel
-            && EventHooks.canEntityGrief(storm.level(), storm)
-            && canUse(storm)
-            && storm.tickCount % Math.max(1, getPickupInterval(storm)) == 0) {
+      if (!(storm.level() instanceof ServerLevel)
+            || !EventHooks.canEntityGrief(storm.level(), storm)
+            || !canUse(storm)) {
+         return;
+      }
+
+      int interval = getPickupInterval(storm);
+      // Preserve the reference modulo cadence for negative intervals, but avoid division by zero.
+      if (interval != 0 && storm.tickCount % interval == 0) {
          createCluster(storm);
       }
    }
