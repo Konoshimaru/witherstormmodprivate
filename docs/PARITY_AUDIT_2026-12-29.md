@@ -350,3 +350,7 @@ Remaining compatibility edges: the port deliberately skips a zero pickup interva
 - The blast now fires NeoForge's detonate event, skips entities that ignore explosions, and drops block items after the entity pass.
 - Section 6's claim that the port does not use Minecraft's `Explosion` and damage calculators is stale.
 - Added `/witherstormmod ultimateTarget set|get|clear|distractions|chase`.
+
+## Conversion and cluster commands (syntax-checked only)
+- Added `/witherstormmod convert` (canConvert, toSickened, toCured, block and area) and `cluster create <pos> <radius> <time> [storm]`.
+- `toCured` uses the same helper as the Storm-death cure. The reference's two-corner cluster form and NBT argument are not ported, and radius is capped at 16.

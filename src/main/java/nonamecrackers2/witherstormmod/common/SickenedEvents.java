@@ -257,9 +257,18 @@ public class SickenedEvents {
             || !(event.getSource().getEntity() instanceof WitherSickened
                || event.getSource().getEntity() instanceof nonamecrackers2.witherstormmod.common.entity.WitheredSymbiontEntity)
             || !(event.getEntity() instanceof Mob victim)) return;
+      if (convertToSickened(victim) != null) {
+         event.setCanceled(true);
+         ((Mob) event.getSource().getEntity()).heal(8.0F);
+      }
+   }
+
+   /** Turns a mob into its Sickened form, or returns null if it has none. */
+   @javax.annotation.Nullable
+   public static Mob convertToSickened(Mob victim) {
       EntityType<?> originalType = victim.getType();
       EntityType<? extends Mob> type = sickenedOf(originalType);
-      if (type == null) return;
+      if (type == null) return null;
       Mob converted = victim.convertTo(type, true);
       if (converted != null) {
          copyCommonMobState(victim, converted);
@@ -269,10 +278,9 @@ public class SickenedEvents {
          if (originalId != null) {
             converted.getPersistentData().putString(ORIGINAL_TYPE, originalId.toString());
          }
-         event.setCanceled(true);
          converted.playSound(WitherStormModSoundEvents.MOB_INFECTED.get());
-         ((Mob) event.getSource().getEntity()).heal(8.0F);
       }
+      return converted;
    }
 
    @SubscribeEvent
