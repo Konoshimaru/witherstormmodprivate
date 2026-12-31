@@ -1,0 +1,266 @@
+From f6b891cfb4572fbbd684b4c79059e26d1d3e6c35 Mon Sep 17 00:00:00 2001
+From: patch <patch@local>
+Date: Wed, 30 Dec 2026 22:20:20 +0000
+Subject: [PATCH] Parity fixes: Bowels completion, escape/nearly-kill
+ advancements, Pillager resummon
+
+---
+ .../common/StormDeathProtectionEvents.java    | 32 +++++++++++++++++++
+ .../common/entity/WitherStormEntity.java      | 11 +++++++
+ .../common/init/WitherStormModTriggers.java   |  5 +++
+ .../BeaconItemCraftingReloadListener.java     |  3 +-
+ .../common/world/BowelsFight.java             | 22 ++++++++++---
+ .../advancement/main/escape_wither_storm.json | 29 +++++++++++++++++
+ .../main/nearly_kill_wither_storm.json        | 29 +++++++++++++++++
+ .../recipe/summon_sickened_pillager.json      | 25 +++++++++++++++
+ 8 files changed, 149 insertions(+), 7 deletions(-)
+ create mode 100644 src/main/java/nonamecrackers2/witherstormmod/common/StormDeathProtectionEvents.java
+ create mode 100644 src/main/resources/data/witherstormmod/advancement/main/escape_wither_storm.json
+ create mode 100644 src/main/resources/data/witherstormmod/advancement/main/nearly_kill_wither_storm.json
+ create mode 100644 src/main/resources/data/witherstormmod/recipe/summon_sickened_pillager.json
+
+diff --git a/src/main/java/nonamecrackers2/witherstormmod/common/StormDeathProtectionEvents.java b/src/main/java/nonamecrackers2/witherstormmod/common/StormDeathProtectionEvents.java
+new file mode 100644
+index 0000000..4969208
+--- /dev/null
++++ b/src/main/java/nonamecrackers2/witherstormmod/common/StormDeathProtectionEvents.java
+@@ -0,0 +1,32 @@
++package nonamecrackers2.witherstormmod.common;
++
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.tags.DamageTypeTags;
++import net.neoforged.bus.api.SubscribeEvent;
++import net.neoforged.fml.common.EventBusSubscriber;
++import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
++import nonamecrackers2.witherstormmod.common.entity.WitherStormEntity;
++import nonamecrackers2.witherstormmod.common.init.WitherStormModTriggers;
++
++/**
++ * Original MixinLivingEntity totem hook: an invulnerable Storm that would die
++ * before phase 4 jumps to phase 4 at full health instead.
++ */
++@EventBusSubscriber(modid = "witherstormmod")
++public final class StormDeathProtectionEvents {
++   private StormDeathProtectionEvents() {
++   }
++
++   @SubscribeEvent
++   public static void onDeath(LivingDeathEvent event) {
++      if (!(event.getEntity() instanceof WitherStormEntity storm) || storm.level().isClientSide
++            || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
++            || !storm.isCompletelyInvulnerable() || storm.getPhase() >= 4) return;
++      event.setCanceled(true);
++      storm.evolveToPhase(4);
++      storm.setHealth(storm.getMaxHealth());
++      if (event.getSource().getEntity() instanceof ServerPlayer player) {
++         WitherStormModTriggers.NEARLY_KILL_STORM.get().trigger(player);
++      }
++   }
++}
+diff --git a/src/main/java/nonamecrackers2/witherstormmod/common/entity/WitherStormEntity.java b/src/main/java/nonamecrackers2/witherstormmod/common/entity/WitherStormEntity.java
+index 1085c9a..da1d9be 100644
+--- a/src/main/java/nonamecrackers2/witherstormmod/common/entity/WitherStormEntity.java
++++ b/src/main/java/nonamecrackers2/witherstormmod/common/entity/WitherStormEntity.java
+@@ -718,6 +718,14 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
+       updateHeadParts();
+    }
+ 
++   /** Jumps straight to a phase, as the original evolveToPhase does. */
++   public void evolveToPhase(int phase) {
++      setPhase(phase);
++      if (getPhase() == 4) {
++         stormSound(WitherStormModSoundEvents.WITHER_STORM_EVOLVES.get(), 4.0F, 10.0F);
++      }
++   }
++
+    public boolean evolve() {
+       if (getPhase() >= MAX_PHASE) return false;
+       int nextPhase = getPhase() + 1;
+@@ -1707,6 +1715,9 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
+          requiredHeadHits[head] = 3 + random.nextInt(3);
+          // Original headEscapeTime: the player who broke a head that wanted them is left alone for 40 s or so.
+          if (lastHeadAttacker != null && isTargetedByAnyHead(lastHeadAttacker)) {
++            if (lastHeadAttacker instanceof net.minecraft.server.level.ServerPlayer escaped) {
++               nonamecrackers2.witherstormmod.common.init.WitherStormModTriggers.ESCAPE_STORM.get().trigger(escaped);
++            }
+             lastHeadAttacker.getPersistentData().putLong(ESCAPE_UNTIL,
+                level().getGameTime() + 800L + lastHeadAttacker.getRandom().nextInt(80));
+             for (int other = 0; other < 3; other++) {
+diff --git a/src/main/java/nonamecrackers2/witherstormmod/common/init/WitherStormModTriggers.java b/src/main/java/nonamecrackers2/witherstormmod/common/init/WitherStormModTriggers.java
+index af6821d..4b92779 100644
+--- a/src/main/java/nonamecrackers2/witherstormmod/common/init/WitherStormModTriggers.java
++++ b/src/main/java/nonamecrackers2/witherstormmod/common/init/WitherStormModTriggers.java
+@@ -20,6 +20,11 @@ public final class WitherStormModTriggers {
+    public static final DeferredHolder<CriterionTrigger<?>, nonamecrackers2.witherstormmod.common.advancement.LinkAmuletTrigger>
+       LINK_AMULET = TRIGGERS.register("link_amulet", nonamecrackers2.witherstormmod.common.advancement.LinkAmuletTrigger::new);
+ 
++   public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> ESCAPE_STORM =
++      TRIGGERS.register("escape_wither_storm", PlayerTrigger::new);
++   public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> NEARLY_KILL_STORM =
++      TRIGGERS.register("nearly_kill_wither_storm", PlayerTrigger::new);
++
+    private WitherStormModTriggers() {
+    }
+ }
+diff --git a/src/main/java/nonamecrackers2/witherstormmod/common/recipe/BeaconItemCraftingReloadListener.java b/src/main/java/nonamecrackers2/witherstormmod/common/recipe/BeaconItemCraftingReloadListener.java
+index 5ae1801..987a6c6 100644
+--- a/src/main/java/nonamecrackers2/witherstormmod/common/recipe/BeaconItemCraftingReloadListener.java
++++ b/src/main/java/nonamecrackers2/witherstormmod/common/recipe/BeaconItemCraftingReloadListener.java
+@@ -96,8 +96,7 @@ public final class BeaconItemCraftingReloadListener extends SimpleJsonResourceRe
+       boolean symbiont = entityId.equals(ResourceLocation.fromNamespaceAndPath("witherstormmod", "withered_symbiont"));
+       boolean vanillaReuben = entityId.equals(ResourceLocation.withDefaultNamespace("pig"));
+       boolean sickenedMob = entityId.getNamespace().equals("witherstormmod")
+-         && entityId.getPath().startsWith("sickened_")
+-         && !entityId.getPath().equals("sickened_pillager");
++         && entityId.getPath().startsWith("sickened_");
+       boolean storm = entityId.equals(ResourceLocation.fromNamespaceAndPath("witherstormmod", "wither_storm"));
+       if (!vanillaReuben && !sickenedMob && !symbiont && !storm) {
+          LOGGER.warn("Ignoring unsupported or restricted Withered Beacon resummoning recipe {} -> {}", id, entityId);
+diff --git a/src/main/java/nonamecrackers2/witherstormmod/common/world/BowelsFight.java b/src/main/java/nonamecrackers2/witherstormmod/common/world/BowelsFight.java
+index 85569b2..43d5c76 100644
+--- a/src/main/java/nonamecrackers2/witherstormmod/common/world/BowelsFight.java
++++ b/src/main/java/nonamecrackers2/witherstormmod/common/world/BowelsFight.java
+@@ -183,14 +183,25 @@ public final class BowelsFight {
+       Arenas arenas = Arenas.get(bowels);
+       for (Map.Entry<UUID, BlockPos> entry : arenas.reservedCenters.entrySet()) {
+          UUID id = entry.getKey();
++         forceChunks(bowels, id, entry.getValue(), !arenas.completed.contains(id));
++      }
++   }
++
++   /**
++    * Original WitherStormBowelsManager.clean(): only runs after an entry attempt, never
++    * on a timer, so an unloaded Storm is not treated as dead right after a restart.
++    */
++   private static void cleanArenas(ServerLevel bowels) {
++      Arenas arenas = Arenas.get(bowels);
++      for (UUID id : arenas.reservedCenters.keySet()) {
++         if (arenas.completed.contains(id)) continue;
+          WitherStormEntity storm = findStorm(bowels, id);
+-         if (storm != null && storm.isAlive() && !arenas.completed.contains(id)) {
+-            forceChunks(bowels, id, entry.getValue(), true);
+-         } else {
+-            forceChunks(bowels, id, entry.getValue(), false);
+-            if (arenas.completed.add(id)) arenas.setDirty();
++         if (storm == null || !storm.isAlive()) {
++            arenas.completed.add(id);
++            arenas.setDirty();
+          }
+       }
++      refreshArenaTickets(bowels);
+    }
+ 
+    /** Finds this Storm's copy of the bowels structure. */
+@@ -353,6 +364,7 @@ public final class BowelsFight {
+       player.setDeltaMovement(Vec3.ZERO);
+       player.fallDistance = 0.0F;
+       playTransportSound(player);
++      cleanArenas(bowels);
+    }
+ 
+    /** Reproduces the locate position used by the original BowelsInstance. */
+diff --git a/src/main/resources/data/witherstormmod/advancement/main/escape_wither_storm.json b/src/main/resources/data/witherstormmod/advancement/main/escape_wither_storm.json
+new file mode 100644
+index 0000000..633877e
+--- /dev/null
++++ b/src/main/resources/data/witherstormmod/advancement/main/escape_wither_storm.json
+@@ -0,0 +1,29 @@
++{
++  "parent": "witherstormmod:main/summon_wither_storm",
++  "display": {
++    "icon": {
++      "id": "minecraft:spectral_arrow"
++    },
++    "title": {
++      "translate": "advancements.witherstormmod.main.escape_wither_storm.title"
++    },
++    "description": {
++      "translate": "advancements.witherstormmod.main.escape_wither_storm.description"
++    },
++    "frame": "goal",
++    "show_toast": true,
++    "announce_to_chat": true,
++    "hidden": false
++  },
++  "criteria": {
++    "escape_wither_storm": {
++      "trigger": "witherstormmod:escape_wither_storm",
++      "conditions": {}
++    }
++  },
++  "requirements": [
++    [
++      "escape_wither_storm"
++    ]
++  ]
++}
+diff --git a/src/main/resources/data/witherstormmod/advancement/main/nearly_kill_wither_storm.json b/src/main/resources/data/witherstormmod/advancement/main/nearly_kill_wither_storm.json
+new file mode 100644
+index 0000000..d696ae4
+--- /dev/null
++++ b/src/main/resources/data/witherstormmod/advancement/main/nearly_kill_wither_storm.json
+@@ -0,0 +1,29 @@
++{
++  "parent": "witherstormmod:main/summon_wither_storm",
++  "display": {
++    "icon": {
++      "id": "witherstormmod:tainted_jack_o_lantern"
++    },
++    "title": {
++      "translate": "advancements.witherstormmod.main.nearly_kill_wither_storm.title"
++    },
++    "description": {
++      "translate": "advancements.witherstormmod.main.nearly_kill_wither_storm.description"
++    },
++    "frame": "challenge",
++    "show_toast": true,
++    "announce_to_chat": true,
++    "hidden": true
++  },
++  "criteria": {
++    "nearly_kill_wither_storm": {
++      "trigger": "witherstormmod:nearly_kill_wither_storm",
++      "conditions": {}
++    }
++  },
++  "requirements": [
++    [
++      "nearly_kill_wither_storm"
++    ]
++  ]
++}
+diff --git a/src/main/resources/data/witherstormmod/recipe/summon_sickened_pillager.json b/src/main/resources/data/witherstormmod/recipe/summon_sickened_pillager.json
+new file mode 100644
+index 0000000..5889ba4
+--- /dev/null
++++ b/src/main/resources/data/witherstormmod/recipe/summon_sickened_pillager.json
+@@ -0,0 +1,25 @@
++{
++  "type": "witherstormmod:resummon_super_beacon",
++  "condition": "all_supports",
++  "entity": "witherstormmod:sickened_pillager",
++  "ingredients": [
++    {
++      "item": "witherstormmod:withered_flesh"
++    },
++    {
++      "item": "witherstormmod:withered_flesh"
++    },
++    {
++      "item": "witherstormmod:withered_flesh"
++    },
++    {
++      "item": "minecraft:crossbow"
++    },
++    {
++      "item": "minecraft:arrow"
++    },
++    {
++      "item": "minecraft:arrow"
++    }
++  ]
++}
+\ No newline at end of file
+-- 
+2.43.0
+
