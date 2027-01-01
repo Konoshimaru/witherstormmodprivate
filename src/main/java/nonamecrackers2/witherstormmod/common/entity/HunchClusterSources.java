@@ -166,6 +166,7 @@ public final class HunchClusterSources {
       float rotationX;
       float rotationY;
       if (source == Source.DEFAULT) {
+         // DefaultClusterSource uses two independent [0, 0.95] draws.
          rotationX = random.nextInt(20) * 0.05F;
          rotationY = random.nextInt(20) * 0.05F;
       } else {
