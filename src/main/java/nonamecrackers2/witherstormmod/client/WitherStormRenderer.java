@@ -147,6 +147,7 @@ public class WitherStormRenderer extends WitherBossRenderer {
          overlay, packedLight, 1.0F, 1.0F, 1.0F, 1.0F);
       stack.popPose();
       DebrisCloudRenderer.render(entity, partialTicks, stack, buffer, packedLight);
+      DebrisRingRenderer.render(entity, partialTicks, stack, buffer, packedLight);
       StormAuraRenderer.render(entity, partialTicks, stack, buffer, packedLight);
       renderBeams(model, entity, stack, buffer, partialTicks);
    }
@@ -252,6 +253,10 @@ public class WitherStormRenderer extends WitherBossRenderer {
          // Head parts can extend beyond the body's AABB, especially at phase 4.
          // Tractor beams can extend up to 160 blocks from those head positions.
          net.minecraft.world.phys.AABB bounds = entity.getMultipartBoundingBox().inflate(2.0);
+         // The debris rings reach 250 blocks out, so keep drawing while any of them can be in view.
+         if (entity.getPhase() >= 4 && !entity.isSegmentEntity() && FormidibombClientConfig.RENDER_DEBRIS_RINGS.get()) {
+            bounds = bounds.inflate(entity.getPhase() >= 6 ? 250.0 : 180.0);
+         }
          for (int head = 0; head < 3; head++) {
             if (entity.tractorBeamActive(head)) {
                bounds = bounds.inflate(165.0);

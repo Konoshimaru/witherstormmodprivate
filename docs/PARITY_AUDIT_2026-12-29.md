@@ -371,3 +371,8 @@ Remaining compatibility edges: the port deliberately skips a zero pickup interva
 - A vanished Bowels Command Block is rebuilt while a player is nearby, unless it was beaten. The cause of the disappearance is not confirmed.
 - Amulet glow render type and rotation axes, Super Beacon resummon timing/client countdown, and boss theme overlap fixed.
 - Open: the reported phase 4 circle has not been identified.
+
+## Debris rings (syntax-checked only)
+- The reference's six debris rings were never drawn; only their config and texture existed. Added with the reference geometry.
+- Not ported: the ring fade during play-dead transitions (they are hidden while playing dead).
+- The reported world-fixed phase 4 circle is still unidentified.
