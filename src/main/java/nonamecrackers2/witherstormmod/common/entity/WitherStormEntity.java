@@ -740,11 +740,19 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       int nextPhase = getPhase() + 1;
       // The reference event is informational (not cancellable) and fires before the phase change.
       NeoForge.EVENT_BUS.post(new WitherStormEvolveEvent(this, nextPhase));
-      setPhase(nextPhase);
+      evolveToPhase(nextPhase);
+      return true;
+   }
+
+   /**
+    * Applies a direct phase transition. The reference uses this for forced
+    * transitions that must not advance one phase at a time.
+    */
+   public void evolveToPhase(int phase) {
+      setPhase(phase);
       if (getPhase() == 4) {
          stormSound(WitherStormModSoundEvents.WITHER_STORM_EVOLVES.get(), 4.0F, 10.0F);
       }
-      return true;
    }
 
    @Override

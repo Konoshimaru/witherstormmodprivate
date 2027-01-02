@@ -26,7 +26,7 @@ public final class StormDeathProtectionEvents {
       storm.evolveToPhase(4);
       storm.setHealth(storm.getMaxHealth());
       if (event.getSource().getEntity() instanceof ServerPlayer player) {
-         WitherStormModTriggers.NEARLY_KILL_STORM.get().trigger(player);
+         WitherStormModTriggers.NEARLY_KILL_WITHER_STORM.get().trigger(player);
       }
    }
 }
