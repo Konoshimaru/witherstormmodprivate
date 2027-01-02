@@ -76,7 +76,23 @@ public final class SuperBeaconRenderer implements BlockEntityRenderer<SuperBeaco
       }
 
       float ticks = (float) beacon.getTicks() + partialTick;
-      float resummonTicks = (float) beacon.getResummonTicks() + partialTick;
+      float resummonTicks = beacon.getResummonTicks() > 0 ? beacon.getResummonElapsed() + partialTick : 0.0F;
+      if (beacon.isResummoningStorm() && beacon.getResummonElapsed() > 60) {
+         // The rising, spinning Command Block of the original resummon animation.
+         float speed = 200.0F / (resummonTicks - 400.0F);
+         float shakeX = (level.random.nextFloat() - 0.5F) * 0.02F;
+         float shakeZ = (level.random.nextFloat() - 0.5F) * 0.02F;
+         poseStack.pushPose();
+         poseStack.translate(shakeX * speed, 3.0D, shakeZ * speed);
+         poseStack.translate(0.5D, 0.5D, 0.5D);
+         poseStack.mulPose(new Quaternionf().rotationZ((float) Math.toRadians(ticks * speed)));
+         poseStack.mulPose(new Quaternionf().rotationX((float) Math.toRadians(-ticks * speed)));
+         poseStack.translate(-0.5D, -0.5D, -0.5D);
+         Minecraft.getInstance().getBlockRenderer().renderSingleBlock(
+            net.minecraft.world.level.block.Blocks.COMMAND_BLOCK.defaultBlockState(), poseStack, bufferSource,
+            15728880, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+         poseStack.popPose();
+      }
       float rotation;
       float scale = 1.0F;
       if (resummonTicks > 0.0F) {

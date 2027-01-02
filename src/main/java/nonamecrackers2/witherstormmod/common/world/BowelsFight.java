@@ -70,6 +70,10 @@ public final class BowelsFight {
    private static final class Arenas extends SavedData {
       final Set<UUID> prepared = new HashSet<>();
       final Set<UUID> completed = new HashSet<>();
+      // Arenas whose Command Block was beaten; these are never restored.
+      final Set<UUID> defeated = new HashSet<>();
+      // Runtime only: consecutive checks on which the Command Block was missing.
+      final Map<UUID, Integer> missingBlock = new java.util.HashMap<>();
       final Map<UUID, BlockPos> reservedCenters = new LinkedHashMap<>();
       // Runtime-only mirror of tickets applied to the chunk source.
       final Map<UUID, ChunkPos> forcedTickets = new LinkedHashMap<>();
@@ -97,6 +101,13 @@ public final class BowelsFight {
                // Ignore malformed legacy entries without discarding valid arena data.
             }
          }
+         for (Tag entry : tag.getList("Defeated", Tag.TAG_STRING)) {
+            try {
+               data.defeated.add(UUID.fromString(entry.getAsString()));
+            } catch (IllegalArgumentException ignored) {
+               // Ignore malformed entries without discarding valid arena data.
+            }
+         }
          for (Tag raw : tag.getList("Reservations", Tag.TAG_COMPOUND)) {
             if (!(raw instanceof CompoundTag entry) || !entry.hasUUID("Storm")
                   || !entry.contains("X", Tag.TAG_INT) || !entry.contains("Z", Tag.TAG_INT)) continue;
@@ -118,6 +129,10 @@ public final class BowelsFight {
          ListTag completedList = new ListTag();
          for (UUID id : completed) completedList.add(net.minecraft.nbt.StringTag.valueOf(id.toString()));
          tag.put("Completed", completedList);
+
+         ListTag defeatedList = new ListTag();
+         for (UUID id : defeated) defeatedList.add(net.minecraft.nbt.StringTag.valueOf(id.toString()));
+         tag.put("Defeated", defeatedList);
 
          ListTag reservations = new ListTag();
          for (Map.Entry<UUID, BlockPos> reservation : reservedCenters.entrySet()) {
@@ -193,12 +208,41 @@ public final class BowelsFight {
             // Storm was temporarily unavailable.
             if (arenas.completed.remove(id)) arenas.setDirty();
             forceChunks(bowels, id, entry.getValue(), true);
+            restoreMissingCommandBlock(bowels, arenas, id, entry.getValue());
          } else {
             forceChunks(bowels, id, entry.getValue(), false);
             // Only a loaded, explicitly dead Storm is known to have completed.
             if (storm != null && arenas.completed.add(id)) arenas.setDirty();
          }
       }
+   }
+
+   /** Records that a Command Block was beaten, so that it is not restored. */
+   public static void markDefeated(ServerLevel bowels, UUID storm) {
+      Arenas arenas = Arenas.get(bowels);
+      if (storm != null && arenas.defeated.add(storm)) arenas.setDirty();
+   }
+
+   /** Rebuilds a prepared arena's Command Block if it has vanished while a player is there. */
+   private static void restoreMissingCommandBlock(ServerLevel bowels, Arenas arenas, UUID storm, BlockPos center) {
+      BlockPos expected = center.above(110);
+      boolean missing = arenas.prepared.contains(storm) && !arenas.defeated.contains(storm)
+         && bowels.players().stream().anyMatch(player -> player.blockPosition().closerThan(expected, 96.0))
+         && bowels.isPositionEntityTicking(expected)
+         && bowels.areEntitiesLoaded(ChunkPos.asLong(expected))
+         && bowels.getEntitiesOfClass(CommandBlockEntity.class,
+               new net.minecraft.world.phys.AABB(expected).inflate(64.0), block -> storm.equals(block.getOwner())).isEmpty();
+      if (!missing) {
+         arenas.missingBlock.remove(storm);
+         return;
+      }
+      // Several checks in a row, so entities that are still loading are not duplicated.
+      if (arenas.missingBlock.merge(storm, 1, Integer::sum) < 5) return;
+      arenas.missingBlock.remove(storm);
+      StructureStart start = findStart(bowels, storm);
+      if (start == null) return;
+      arenas.prepared.remove(storm);
+      prepare(bowels, storm, center, start.getPieces().get(0).getRotation());
    }
 
    /** Finds this Storm's copy of the bowels structure. */
@@ -503,7 +547,10 @@ public final class BowelsFight {
       block.setBossFight();
       block.moveTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 0.0F, 0.0F);
       if (bowels.addFreshEntity(block)) {
-         spawnSeveredHeads(bowels, center, rotation);
+         if (bowels.getEntitiesOfClass(nonamecrackers2.witherstormmod.common.entity.WitherStormHeadEntity.class,
+               new net.minecraft.world.phys.AABB(pos).inflate(64.0)).isEmpty()) {
+            spawnSeveredHeads(bowels, center, rotation);
+         }
          arenas.prepared.add(storm);
          arenas.setDirty();
       }

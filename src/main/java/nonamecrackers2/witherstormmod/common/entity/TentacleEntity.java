@@ -193,16 +193,28 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
       animationSpeed = 1.0F;
    }
 
+   /**
+    * Pitch of a segment from straight up, in degrees. Each segment's rotation is 1.5 times the one
+    * below it, as in the original's linked parts.
+    */
+   public float getSegmentPitch(int segment, float baseXRot) {
+      return -((float) (baseXRot * Math.pow(1.5, segment)) + 90.0F);
+   }
+
+   /** Chains the hitboxes along the same curve the model draws. */
    private void updateParts() {
-      Vec3 direction = getViewVector(1.0F).scale(-1.0D).normalize();
-      double distance = 0.0D;
-      for (TentaclePartEntity part : parts) {
+      float yaw = (getYRot() - 90.0F) * Mth.DEG_TO_RAD;
+      Vec3 joint = position();
+      for (int i = 0; i < parts.length; i++) {
+         TentaclePartEntity part = parts[i];
          double length = part.getBbHeight();
-         Vec3 center = position().add(direction.scale(distance + length * 0.5D));
+         float pitch = getSegmentPitch(i, getXRot()) * Mth.DEG_TO_RAD;
+         Vec3 direction = new Vec3(Mth.sin(pitch) * Mth.sin(yaw), Mth.cos(pitch), -Mth.sin(pitch) * Mth.cos(yaw));
+         Vec3 center = joint.add(direction.scale(length * 0.5D));
          part.setPos(center.x, center.y - length * 0.5D, center.z);
          part.setXRot(getXRot());
          part.setYRot(getYRot());
-         distance += length * 0.85D;
+         joint = joint.add(direction.scale(length));
       }
    }
 
@@ -235,6 +247,11 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
       // contribute, while a dormant tentacle keeps its animation clock fixed.
       float vanillaAnim = walkAnimation.speed() - walkAnimation.position() * 2.0F;
       float phase = animationTicks + getAnimationOffset();
+      if (level().isClientSide) {
+         // The speed and reach are not synced; derive the awakening ones from the synced state.
+         animationSpeed = isAwakening() ? 6.0F : 1.0F;
+         animationReach = isAwakening() ? 4.0F : 1.0F;
+      }
       float xWave = Mth.sin(phase * 0.05F * animationSpeed) + Mth.sin(vanillaAnim);
       float yWave = Mth.cos(phase * 0.06F * animationSpeed) + Mth.cos(vanillaAnim);
       setXRot((float)Math.toDegrees(xWave) * 0.05F * animationReach - 90.0F + getBaseXRot()

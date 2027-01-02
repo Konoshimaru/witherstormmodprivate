@@ -45,7 +45,11 @@ public final class WitherStormMusic {
       }
       SoundEvent wanted = storm == null ? null : theme(storm);
       // The old loop fades itself out while its replacement fades in.
-      if (active != null && (active.sound != wanted || active.isStopped())) {
+      // Also restart a theme the sound engine dropped, for example after a resource reload.
+      boolean dropped = active != null && ++active.age > 40 && !minecraft.getSoundManager().isActive(active)
+         && minecraft.options.getSoundSourceVolume(SoundSource.MUSIC) > 0.0F
+         && minecraft.options.getSoundSourceVolume(SoundSource.MASTER) > 0.0F;
+      if (active != null && (active.sound != wanted || active.isStopped() || dropped)) {
          active.fading = true;
          active = null;
       }
@@ -53,6 +57,8 @@ public final class WitherStormMusic {
          active = new Theme(wanted);
          minecraft.getSoundManager().play(active);
       }
+      // Vanilla background music must not play over the boss theme.
+      if (active != null) minecraft.getMusicManager().stopPlaying();
    }
 
    private static boolean audible(WitherStormEntity storm) {
@@ -72,6 +78,7 @@ public final class WitherStormMusic {
    private static final class Theme extends AbstractTickableSoundInstance {
       private final SoundEvent sound;
       private boolean fading;
+      private int age;
 
       private Theme(SoundEvent sound) {
          super(sound, SoundSource.MUSIC, SoundInstance.createUnseededRandom());

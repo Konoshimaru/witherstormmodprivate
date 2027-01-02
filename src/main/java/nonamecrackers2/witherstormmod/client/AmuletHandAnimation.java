@@ -92,10 +92,10 @@ public final class AmuletHandAnimation {
       if (!(item.getItem() instanceof AmuletItem)) return;
       Holder h = hand == InteractionHand.MAIN_HAND ? MAIN : OFF;
       boolean main = hand == InteractionHand.MAIN_HAND;
-      VertexConsumer consumer = buffer.getBuffer(RenderType.entityDecal(GLARE));
+      VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucent(GLARE));
       pose.pushPose();
       pose.translate(0.0, 0.2, 0.07);
-      pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(pt, h.animO, h.anim)));
+      pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(pt, h.animO, h.anim)));
       glare(pose, hand, consumer, h, 0, pt, 1.0F, -0.53, 0.089, -0.53, 0.0F, 0.247F, 1.0F, 0.0F, h.ticks + 360);
       glare(pose, hand, consumer, h, 1, pt, 0.4F, -0.2, 0.09, -0.02, 0.008F, 0.898F, 0.702F, 0.0F, h.ticks);
       glare(pose, hand, consumer, h, 4, pt, 0.4F, -0.2, 0.09, -0.02, 0.941F, 0.153F, 0.027F, main ? 270.0F : 90.0F, h.ticks);
@@ -109,8 +109,8 @@ public final class AmuletHandAnimation {
       float alpha = Mth.clamp(Mth.cos((ticks + degrees + pt) * 0.2F) * Mth.lerp(pt, h.pulseO[channel], h.pulse[channel]), 0.0F, 1.0F);
       if (alpha <= 0.0F) return;
       pose.pushPose();
-      pose.mulPose(Axis.ZP.rotationDegrees(degrees - 30.0F));
-      pose.mulPose(Axis.YP.rotationDegrees(90.0F));
+      pose.mulPose(Axis.XP.rotationDegrees(degrees - 30.0F));
+      pose.mulPose(Axis.YN.rotationDegrees(90.0F));
       HumanoidArm arm = Minecraft.getInstance().options.mainHand().get();
       boolean swap = arm == HumanoidArm.RIGHT ? hand == InteractionHand.MAIN_HAND : hand == InteractionHand.OFF_HAND;
       pose.translate(x, radius, swap ? -z : z);

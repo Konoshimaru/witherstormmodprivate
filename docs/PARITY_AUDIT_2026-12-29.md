@@ -362,3 +362,12 @@ Remaining compatibility edges: the port deliberately skips a zero pickup interva
 ## Wither Storm boss themes (syntax-checked only)
 - Added the revival, Formidibomb, Bowels-exposed and normal themes with the reference's selection order, 240-tick fade and default-off `playWitherStormTheme` option.
 - Not ported: line-of-sight "smart" music, the Command Block override while playing dead, and watermarks.
+
+## 0.0.193 in-game bug reports (syntax-checked only)
+- Storms and segments are no longer head or pull targets of each other.
+- Storms now hold NeoForge chunk tickets that follow them.
+- Cluster meshes use the camera model-view matrix.
+- Command tentacles use the original five-segment model, with hitboxes on the same curve.
+- A vanished Bowels Command Block is rebuilt while a player is nearby, unless it was beaten. The cause of the disappearance is not confirmed.
+- Amulet glow render type and rotation axes, Super Beacon resummon timing/client countdown, and boss theme overlap fixed.
+- Open: the reported phase 4 circle has not been identified.

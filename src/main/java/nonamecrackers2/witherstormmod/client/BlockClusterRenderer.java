@@ -433,7 +433,7 @@ public class BlockClusterRenderer extends EntityRenderer<BlockClusterEntity> {
             VertexBuffer vertexBuffer = layer.getValue();
             renderType.setupRenderState();
             vertexBuffer.bind();
-            vertexBuffer.drawWithShader(stack.last().pose(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+            vertexBuffer.drawWithShader(new org.joml.Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.last().pose()), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
             VertexBuffer.unbind();
             renderType.clearRenderState();
          }

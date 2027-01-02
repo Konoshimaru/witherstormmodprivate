@@ -1847,6 +1847,8 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
 
    private boolean isPullTarget(LivingEntity entity) {
       if (entity == this || !entity.isAlive()) return false;
+      // A Storm never targets or pulls its own kind: segments, other Storms or severed heads.
+      if (entity instanceof WitherStormEntity || entity instanceof WitherStormHeadEntity) return false;
       if (entity instanceof Player player) {
          if (hasEscaped(player) || playDeadManager.hasRecentlyBeenRevived()) return false;
       if (player.isUsingItem() && player.getUseItem().getItem() instanceof net.minecraft.world.item.ShieldItem) return false;

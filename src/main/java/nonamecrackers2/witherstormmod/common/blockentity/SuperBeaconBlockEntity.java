@@ -78,6 +78,8 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       // The reference scans support beacons every tick on both logical sides.
       this.scanSupportBeacons();
       if (this.level.isClientSide) {
+         // The countdown is sent once when it starts, so the client advances it for the animation.
+         if (this.resummonTicks > 0) this.resummonTicks--;
          return;
       }
 
@@ -269,6 +271,16 @@ public class SuperBeaconBlockEntity extends AbstractSuperBeaconBlockEntity imple
       this.resummoningEntity = null;
       this.resummoningData = new CompoundTag();
       this.markUpdated();
+   }
+
+   /** Ticks since the resummoning began, which is what the original's animations count. */
+   public int getResummonElapsed() {
+      if (this.resummonTicks <= 0) return 0;
+      return (isResummoningStorm() ? STORM_RESUMMON_TIME : 60) - this.resummonTicks;
+   }
+
+   public boolean isResummoningStorm() {
+      return this.resummoningEntity == nonamecrackers2.witherstormmod.common.init.WitherStormModEntityTypes.WITHER_STORM.get();
    }
 
    public int getResummonTicks() {

@@ -52,6 +52,7 @@ class BowelsBossFight {
    private static final ResourceLocation TENTACLE_KNOCKBACK_MODIFIER =
       ResourceLocation.fromNamespaceAndPath("witherstormmod", "command_block_tentacle_knockback");
 
+   private final int[] missingTentacleTicks = new int[6];
    private final CommandBlockEntity block;
    private final UUID[] tentacles = new UUID[TENTACLES.length];
    private int index;
@@ -154,6 +155,7 @@ class BowelsBossFight {
          if (specialDeathTicks <= 160) dropPrimaryCeilingCluster(level);
          if (specialDeathTicks == 161 && !winHandled) {
             winHandled = true;
+            nonamecrackers2.witherstormmod.common.world.BowelsFight.markDefeated(level, block.getOwner());
             win(level);
             set(level, DEATH_INDEX + 1);
          }
@@ -482,6 +484,10 @@ class BowelsBossFight {
          if (tentacle == null) continue;
 
          applyTentacleOffset(tentacle, i);
+         // A tentacle that is merely still loading must not be spawned a second time.
+         if (!level.areEntitiesLoaded(tentacle.chunkPosition().toLong())) continue;
+         if (id != null && ++missingTentacleTicks[i] < 60) continue;
+         missingTentacleTicks[i] = 0;
          tentacle.setDormant(true);
          // The original manager protects arena tentacles from ordinary damage.
          tentacle.setInvulnerable(true);
