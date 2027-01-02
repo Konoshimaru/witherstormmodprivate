@@ -38,6 +38,14 @@ public final class WitherStormModConfig {
    public static final ModConfigSpec.IntValue LOW_IMMUNE_PROXIMITY_MODIFIER_MAX;
    public static final ModConfigSpec.IntValue LOW_IMMUNE_APPLICATION_MODIFIER_MAX;
    public static final ModConfigSpec.IntValue LOW_IMMUNE_CURE_DELAY_MODIFIER_MAX;
+   public static final ModConfigSpec.BooleanValue CAN_ATTACK_HEADS;
+   public static final ModConfigSpec.IntValue CHUNK_LOADING_RADIUS;
+   public static final ModConfigSpec.BooleanValue CAVE_RUMBLES;
+   public static final ModConfigSpec.DoubleValue CAVE_RUMBLE_INTENSITY;
+   public static final ModConfigSpec.BooleanValue EXTENDED_CAVE_RUMBLES;
+   public static final ModConfigSpec.IntValue CAVE_RUMBLE_INTERVAL_MIN;
+   public static final ModConfigSpec.IntValue CAVE_RUMBLE_INTERVAL_MAX;
+   public static final ModConfigSpec.BooleanValue CAVE_RUMBLES_MESS_WITH_REDSTONE;
    public static final ModConfigSpec.BooleanValue INJECT_CUSTOM_AI;
    public static final ModConfigSpec.BooleanValue PHANTOMS_ORBIT_WITHER_STORM;
    public static final ModConfigSpec.BooleanValue MOBS_RUN_INTO_PORTALS;
@@ -205,6 +213,28 @@ public final class WitherStormModConfig {
       CAN_CLUSTERS_SPIRAL_COUNTER_CLOCKWISE = BUILDER
          .comment("Allows clusters tagged for reverse rotation to spiral counter-clockwise.")
          .define("canClustersSpiralCounterClockwise", false);
+      BUILDER.pop();
+
+      BUILDER.push("wither_storm_general");
+      CAN_ATTACK_HEADS = BUILDER.comment("Specifies if the Wither Storm's heads can be attacked.")
+         .define("canAttackHeads", true);
+      CHUNK_LOADING_RADIUS = BUILDER.comment("Chunk loading radius for the Wither Storm.")
+         .defineInRange("chunkLoadingRadius", 12, 6, 32);
+      BUILDER.pop();
+
+      BUILDER.push("cave_rumbles");
+      CAVE_RUMBLES = BUILDER.comment("Shake and cave in the ground around players hiding underground near the Storm.")
+         .define("caveRumbles", true);
+      CAVE_RUMBLE_INTENSITY = BUILDER.comment("Higher values make cave rumbles more intense.")
+         .defineInRange("caveRumbleIntensity", 0.25, 0.0, 1.0);
+      EXTENDED_CAVE_RUMBLES = BUILDER.comment("Allow a random chance of rumbles following each other closely.")
+         .define("chanceForExtendedRumbles", true);
+      CAVE_RUMBLE_INTERVAL_MIN = BUILDER.comment("Minimum seconds between cave rumbles.")
+         .defineInRange("caveRumbleIntervalMin", 60, 5, 1800);
+      CAVE_RUMBLE_INTERVAL_MAX = BUILDER.comment("Maximum seconds between cave rumbles.")
+         .defineInRange("caveRumbleIntervalMax", 180, 5, 1800);
+      CAVE_RUMBLES_MESS_WITH_REDSTONE = BUILDER.comment("Whether rumbles set off redstone components.")
+         .define("caveRumblesMessWithRedstone", true);
       BUILDER.pop();
 
       BUILDER.push("mob_ai");

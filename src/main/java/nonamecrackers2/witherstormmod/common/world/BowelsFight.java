@@ -245,6 +245,15 @@ public final class BowelsFight {
       prepare(bowels, storm, center, start.getPieces().get(0).getRotation());
    }
 
+   // ADDITION (not in the original mod): used by the /witherstormmod test commands.
+   /** Forgets that an arena was prepared or beaten, so a missing Command Block is rebuilt. */
+   public static boolean testResetArena(ServerLevel bowels, UUID storm) {
+      Arenas arenas = Arenas.get(bowels);
+      boolean changed = arenas.defeated.remove(storm) | arenas.completed.remove(storm);
+      if (changed) arenas.setDirty();
+      return arenas.prepared.contains(storm);
+   }
+
    /** Finds this Storm's copy of the bowels structure. */
    private static StructureStart findStart(ServerLevel bowels, UUID storm) {
       // Avoid scanning/generating thousands of chunks when this world disabled structures.
@@ -598,12 +607,10 @@ public final class BowelsFight {
       if (owner != null) {
          for (ServerLevel level : player.server.getAllLevels()) {
             Entity entity = level.getEntity(owner);
-            if (entity instanceof WitherStormEntity storm && storm.isAlive()) {
-               BlockPos safe = findSafeStandingPosition(level, player, storm.blockPosition().below(5));
-               if (safe != null) {
-                  target = level;
-                  destination = safe;
-               }
+            if (entity instanceof WitherStormEntity storm) {
+               // As in the original: out beneath the Storm, in mid-air, even if it has just died.
+               target = level;
+               destination = storm.blockPosition().below(5);
                break;
             }
          }

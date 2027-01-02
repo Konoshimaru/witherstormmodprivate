@@ -376,3 +376,27 @@ Remaining compatibility edges: the port deliberately skips a zero pickup interva
 - The reference's six debris rings were never drawn; only their config and texture existed. Added with the reference geometry.
 - Not ported: the ring fade during play-dead transitions (they are hidden while playing dead).
 - The reported world-fixed phase 4 circle is still unidentified.
+
+## 0.0.195 in-game reports (syntax-checked only)
+- Amulet item now inherits the pointer rotation.
+- Tentacle anchors had X/Z swapped, the renderer added 90 degrees, and resting yaw overwrote attacks each tick.
+- The Command Block podium is placed back as blocks after rising.
+- Withered Symbiont spawn is limited to open space near the Command Block's height.
+- Leaving the Bowels uses the Storm's position even while it is dying.
+- Segments are now included in distant rendering.
+- The invisible phase 4 circle is still open.
+
+## 0.0.196 missing sounds and cave rumbles (syntax-checked only)
+- Added the tractor beam hum (Storms and segments), Command Block pulse loop and death sound, and the final boss theme.
+- Added cave rumbles with their six config options.
+- Not ported: forced dripstone collapse, and the tractor hum for severed heads.
+
+## 0.0.197 commands (syntax-checked only)
+- Ported: revive, explode, kill, tractorBeam isInBeam, bowels <player> <storm>.
+- ADDITION, not in the reference: `/witherstormmod test ...` (storm, rumble, fight, tentacles, bowels). See WitherStormTestCommands.
+- Still missing: bowels new, chunk loader, debug and setEvolution commands.
+
+## 0.0.198 config gaps (syntax-checked only)
+- Added canAttackHeads, chunkLoadingRadius, renderTractorBeams and renderTractorBeamOverlay, and the missing tractor beam screen overlay.
+- Data audit: the only reference data files without a port counterpart are the command tool anvil recipes (handled in code) and the podium configured feature (handled by a template).
+- Config options still absent: aprilFools, customPanorama, optifineWarning, patronCosmetic.

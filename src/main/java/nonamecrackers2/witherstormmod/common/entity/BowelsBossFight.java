@@ -70,6 +70,11 @@ class BowelsBossFight {
    boolean isVulnerable() { return stage() == IDLE && !deathStarted; }
    boolean isDeathStarted() { return deathStarted; }
 
+   // ADDITION (not in the original mod): used by the /witherstormmod test commands.
+   void testSummonSymbiont(ServerLevel level) {
+      summonSymbiont(level);
+   }
+
    void hit() {
       int hits = block.getHits() + 1;
       block.setHits(hits);
@@ -364,7 +369,13 @@ class BowelsBossFight {
 
    private void summonSymbiont(ServerLevel level) {
       EntityType<WitheredSymbiontEntity> type = WitherStormModEntityTypes.WITHERED_SYMBIONT.get();
-      BlockPos pos = randomPosAroundPlayer(level, type, block.blockPosition(), 8, 50, 20);
+      // Only accept open spots near the Command Block's height, so it cannot appear in the ceiling.
+      BlockPos pos = null;
+      for (int attempt = 0; attempt < 20 && pos == null; attempt++) {
+         BlockPos found = randomPosAroundPlayer(level, type, block.blockPosition(), 8, 24, 1);
+         if (found != null && found.getY() <= block.getBlockY() + 4 && level.noCollision(type.getSpawnAABB(
+               found.getX() + 0.5D, found.getY(), found.getZ() + 0.5D))) pos = found;
+      }
       if (pos == null) pos = block.blockPosition().above();
       WitheredSymbiontEntity symbiont = type.spawn(level, pos, MobSpawnType.EVENT);
       if (symbiont == null) return;
@@ -516,11 +527,11 @@ class BowelsBossFight {
       double horizontalDistance = Math.sqrt(offset[0] * offset[0] + offset[2] * offset[2]);
       double angle = Math.atan2(offset[0], offset[2]);
       double rotation = -Math.toRadians(block.yBodyRot);
-      double x = Math.sin(rotation + angle) * horizontalDistance;
-      double z = Math.cos(rotation + angle) * horizontalDistance;
+      double x = Math.cos(rotation + angle) * horizontalDistance;
+      double z = Math.sin(rotation + angle) * horizontalDistance;
 
       tentacle.setPos(block.getX() + x, block.getY() + offset[1], block.getZ() + z);
-      tentacle.setBaseYaw((float) offset[6] - block.yBodyRot);
+      tentacle.setHomeYaw((float) offset[6] - block.yBodyRot);
       tentacle.setBaseXRot((float) offset[5]);
       tentacle.setBaseXCurl((float) offset[3]);
       tentacle.setBaseYCurl((float) offset[4]);

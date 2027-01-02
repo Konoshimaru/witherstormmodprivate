@@ -30,6 +30,10 @@ public final class StormChunkLoading {
       event.register(CONTROLLER);
    }
 
+   /** Short-lived ticket for the configured area; the saved tickets above only keep the centre alive. */
+   private static final net.minecraft.server.level.TicketType<ChunkPos> AREA = net.minecraft.server.level.TicketType.create(
+      "witherstormmod:storm_area", java.util.Comparator.comparingLong(ChunkPos::toLong), 40);
+
    private static void set(ServerLevel level, WitherStormEntity storm, ChunkPos center, boolean load) {
       for (int x = -RADIUS; x <= RADIUS; x++) {
          for (int z = -RADIUS; z <= RADIUS; z++) {
@@ -46,6 +50,10 @@ public final class StormChunkLoading {
                || !storm.isAlive()) return;
          var data = storm.getPersistentData();
          ChunkPos now = storm.chunkPosition();
+         if (storm.tickCount % 20 == 0 || storm.tickCount == 1) {
+            level.getChunkSource().addRegionTicket(AREA, now,
+               nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.CHUNK_LOADING_RADIUS.get(), now);
+         }
          boolean held = data.contains(KEY);
          if (held && data.getLong(KEY) == now.toLong()) return;
          // Load the new area before releasing the old one; shared chunks are then re-added.

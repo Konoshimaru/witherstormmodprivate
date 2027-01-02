@@ -69,8 +69,10 @@ public final class WitherStormDistantRenderer {
       long gameTime = level.getGameTime();
       RemoteStorm remote = REPLICAS.get(payload.entityId());
       if (remote == null) {
-         WitherStormEntity replica = new WitherStormEntity(
-            WitherStormModEntityTypes.WITHER_STORM.get(), level);
+         WitherStormEntity replica = payload.snapshot().getBoolean("Segment")
+            ? new nonamecrackers2.witherstormmod.common.entity.WitherStormSegmentEntity(
+               WitherStormModEntityTypes.WITHER_STORM_SEGMENT.get(), level)
+            : new WitherStormEntity(WitherStormModEntityTypes.WITHER_STORM.get(), level);
          replica.setId(payload.entityId());
          replica.markDistantRenderReplica();
          replica.setOnDistantRenderer();

@@ -59,7 +59,7 @@ public class CommandTentacleRenderer extends EntityRenderer<TentacleEntity> {
       for (int i = 0; i < segments.length; i++) {
          float pitch = entity.getSegmentPitch(i, Mth.lerp(pt, entity.xRotO, entity.getXRot()));
          segments[i].xRot = (pitch - previous) * Mth.DEG_TO_RAD;
-         segments[i].yRot = i == 0 ? (Mth.rotLerp(pt, entity.yRotO, entity.getYRot()) - 90.0F) * Mth.DEG_TO_RAD : 0.0F;
+         segments[i].yRot = i == 0 ? Mth.rotLerp(pt, entity.yRotO, entity.getYRot()) * Mth.DEG_TO_RAD : 0.0F;
          previous = pitch;
       }
       root.render(stack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light,

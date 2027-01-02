@@ -44,6 +44,10 @@ public final class WitherStormMusic {
             .orElse(null);
       }
       SoundEvent wanted = storm == null ? null : theme(storm);
+      // The final fight's theme takes priority once the Command Block has been damaged.
+      if (FormidibombClientConfig.PLAY_WITHER_STORM_THEME.get() && finalFight(minecraft)) {
+         wanted = WitherStormModSoundEvents.WITHER_STORM_FINAL_BOSS_THEME.get();
+      }
       // The old loop fades itself out while its replacement fades in.
       // Also restart a theme the sound engine dropped, for example after a resource reload.
       boolean dropped = active != null && ++active.age > 40 && !minecraft.getSoundManager().isActive(active)
@@ -59,6 +63,15 @@ public final class WitherStormMusic {
       }
       // Vanilla background music must not play over the boss theme.
       if (active != null) minecraft.getMusicManager().stopPlaying();
+   }
+
+   private static boolean finalFight(Minecraft minecraft) {
+      for (var entity : minecraft.level.entitiesForRendering()) {
+         if (entity instanceof nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity block && block.isAlive()
+               && block.getState() == nonamecrackers2.witherstormmod.common.entity.CommandBlockEntity.State.BOSSFIGHT
+               && block.getHealth() < block.getMaxHealth()) return true;
+      }
+      return false;
    }
 
    private static boolean audible(WitherStormEntity storm) {

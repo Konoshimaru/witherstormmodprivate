@@ -104,6 +104,14 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
       setYRot(yaw);
       setYBodyRot(yaw);
    }
+   private float homeYaw;
+
+   /** The resting facing. Applied unless an attack or curl is currently steering the tentacle. */
+   public void setHomeYaw(float yaw) {
+      homeYaw = yaw;
+      if (getCurl() == 0.0F) setBaseYaw(yaw);
+   }
+
    public float getBaseXRot() { return entityData.get(BASE_X_ROT); }
    public void setBaseXRot(float rotation) { entityData.set(BASE_X_ROT, rotation); }
    public float getBaseXCurl() { return entityData.get(BASE_X_CURL); }
@@ -151,7 +159,7 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
    public void curlAround(Vec3 pos) {
       Vec3 delta = pos.subtract(position());
       float angle = (float)Math.toDegrees(Math.atan2(delta.x, delta.z));
-      setBaseYaw(-angle - 180.0F);
+      setBaseYaw(-angle - 90.0F);
       entityData.set(CURL, 0.1F);
    }
 
@@ -161,7 +169,7 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
 
    public void stopCurlingAround() {
       entityData.set(CURL, 0.0F);
-      setBaseYaw(getBaseYaw());
+      setBaseYaw(homeYaw);
    }
 
    public void doSwingAttack(LivingEntity target) {
@@ -173,14 +181,14 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
 
    public void doSwingAnimation(Vec3 target, float overReach, int steps) {
       Vec3 delta = target.subtract(position());
-      setBaseYaw(-(float)Math.toDegrees(Math.atan2(delta.x, delta.z)) - 180.0F + overReach);
+      setBaseYaw(-(float)Math.toDegrees(Math.atan2(delta.x, delta.z)) - 180.0F - overReach);
       entityData.set(CURL, 0.1F);
       playSound(WitherStormModSoundEvents.WHOOSH.get(), 3.0F, 1.0F);
    }
 
    public void stopSwingAnimation(boolean setBase) {
       entityData.set(CURL, 0.0F);
-      if (setBase) setBaseYaw(getBaseYaw());
+      if (setBase) setBaseYaw(homeYaw);
    }
 
    public void doStrangle() {
@@ -198,12 +206,14 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
     * below it, as in the original's linked parts.
     */
    public float getSegmentPitch(int segment, float baseXRot) {
-      return -((float) (baseXRot * Math.pow(1.5, segment)) + 90.0F);
+      // Each tentacle has its own curl factor; attacks add to it.
+      float factor = (getBaseXCurl() > 0.0F ? getBaseXCurl() : 1.5F) + getCurl();
+      return -((float) (baseXRot * Math.pow(factor, segment)) + 90.0F);
    }
 
    /** Chains the hitboxes along the same curve the model draws. */
    private void updateParts() {
-      float yaw = (getYRot() - 90.0F) * Mth.DEG_TO_RAD;
+      float yaw = getYRot() * Mth.DEG_TO_RAD;
       Vec3 joint = position();
       for (int i = 0; i < parts.length; i++) {
          TentaclePartEntity part = parts[i];
@@ -255,7 +265,7 @@ public class TentacleEntity extends Mob implements IMultipartHurtable {
       float xWave = Mth.sin(phase * 0.05F * animationSpeed) + Mth.sin(vanillaAnim);
       float yWave = Mth.cos(phase * 0.06F * animationSpeed) + Mth.cos(vanillaAnim);
       setXRot((float)Math.toDegrees(xWave) * 0.05F * animationReach - 90.0F + getBaseXRot()
-         - getCurl() * 12.0F);
+);
       setYRot(getBaseYaw() + (float)Math.toDegrees(yWave) * 0.14F * animationReach);
       setYBodyRot(getYRot());
       updateParts();

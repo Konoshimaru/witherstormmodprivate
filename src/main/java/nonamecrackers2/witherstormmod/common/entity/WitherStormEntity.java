@@ -467,6 +467,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
       tag.putFloat("HeadRot", yHeadRot);
       tag.putFloat("Health", getHealth());
       tag.putFloat("MaxHealth", getMaxHealth());
+      tag.putBoolean("Segment", isSegment());
       tag.putInt("Phase", getPhase());
       tag.putInt("Consumed", getConsumedEntities());
       tag.putInt("InvulnerableTicks", getInvulnerableTicks());
@@ -1428,6 +1429,11 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    /** Called when the podium's Command Block has been struck. */
+   /** Starts the play-dead sequence, for the original explode command. */
+   public void startPlayingDead() {
+      setPlayDeadState(PlayDead.FALLING);
+   }
+
    public void reviveFromPlayingDead() { playDeadManager.revive(); }
 
    /** Server side of the fake death. Returns true while the Storm must not act. */
@@ -1726,6 +1732,7 @@ public class WitherStormEntity extends WitherBoss implements WitherStormBase {
    }
 
    private boolean countHeadHit(int head, int cooldown) {
+      if (!nonamecrackers2.witherstormmod.common.config.WitherStormModConfig.CAN_ATTACK_HEADS.get()) return false;
       if (!tractorBeamActive(head) || (cooldown > 0 && headInjuryCooldown[head] > 0)) return false;
 
       headInjuryCooldown[head] = cooldown;

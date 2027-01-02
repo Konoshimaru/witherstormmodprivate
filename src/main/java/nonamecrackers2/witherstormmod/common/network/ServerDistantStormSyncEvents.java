@@ -26,7 +26,8 @@ public final class ServerDistantStormSyncEvents {
 
          for (Entity entity : level.getAllEntities()) {
             if (entity instanceof WitherStormEntity storm
-                  && storm.getType() == WitherStormModEntityTypes.WITHER_STORM.get()
+                  && (storm.getType() == WitherStormModEntityTypes.WITHER_STORM.get()
+                     || storm.getType() == WitherStormModEntityTypes.WITHER_STORM_SEGMENT.get())
                   && !storm.isRemoved()) {
                DistantStormSnapshotPayload.sendSnapshot(level, storm);
             }

@@ -91,6 +91,18 @@ public class CommandBlockEntity extends Mob {
    }
 
    public void setBossFight() { setState(State.BOSSFIGHT); }
+
+   // ADDITION (not in the original mod): used by the /witherstormmod test commands.
+   public boolean testFightHit() {
+      if (getState() != State.BOSSFIGHT || !fight.isVulnerable()) return false;
+      fight.hit();
+      return true;
+   }
+
+   // ADDITION (not in the original mod): used by the /witherstormmod test commands.
+   public void testSummonSymbiont() {
+      if (level() instanceof ServerLevel server) fight.testSummonSymbiont(server);
+   }
    public State getState() { return State.values()[Mth.clamp(entityData.get(STATE), 0, State.values().length - 1)]; }
    public boolean hasRibs() { return getState() != State.BOSSFIGHT; }
    public java.util.List<StructureAnimationHelper> getRibStructure() { return ribs; }
@@ -144,15 +156,29 @@ public class CommandBlockEntity extends Mob {
          setPos(getX() + delta.x, getY() + delta.y, getZ() + delta.z);
       }
    }
+   /** Original finish action: the raised platform becomes solid blocks again. */
    public void stopPodiumCluster() {
       if (level() instanceof ServerLevel) findPodiumCluster();
-      if (podiumCluster != null) podiumCluster.setDeltaMovement(Vec3.ZERO);
+      Vec3 pos = Vec3.atBottomCenterOf(blockPosition());
+      if (podiumCluster != null && podiumCluster.isAlive()) {
+         podiumCluster.setDeltaMovement(Vec3.ZERO);
+         podiumCluster.setPos(pos.x, pos.y + (podiumCluster.getY() - getY()) + 1.0, pos.z);
+         podiumCluster.placeNow();
+      }
+      setPos(pos.x, pos.y, pos.z);
+      podiumCluster = null;
+      podiumClusterUUID = null;
    }
    private void findPodiumCluster() {
       if (podiumCluster == null && podiumClusterUUID != null && level() instanceof ServerLevel server
             && server.getEntity(podiumClusterUUID) instanceof BlockClusterEntity found) podiumCluster = found;
    }
    public float getProtectionYOffset(float pt) { return Mth.lerp(pt, protectionYO, protectionY); }
+
+   @Override
+   protected net.minecraft.sounds.SoundEvent getDeathSound() {
+      return WitherStormModSoundEvents.COMMAND_BLOCK_DEATH.get();
+   }
 
    @Override
    public boolean isPickable() {

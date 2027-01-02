@@ -181,7 +181,8 @@ public class WitherStormRenderer extends WitherBossRenderer {
          var head = entry.getValue();
          // The reference checks both whether the beam is active and whether this model head
          // is eligible to render (disabled secondary heads and injured heads are hidden).
-         if (!entity.tractorBeamActive(index) || !head.shouldRenderTractorBeam(entity, index)) continue;
+         if (!FormidibombClientConfig.RENDER_TRACTOR_BEAMS.get()
+               || !entity.tractorBeamActive(index) || !head.shouldRenderTractorBeam(entity, index)) continue;
 
          float r = beamR;
          float g = beamG;

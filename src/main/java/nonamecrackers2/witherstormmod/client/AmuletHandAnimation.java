@@ -93,7 +93,7 @@ public final class AmuletHandAnimation {
       Holder h = hand == InteractionHand.MAIN_HAND ? MAIN : OFF;
       boolean main = hand == InteractionHand.MAIN_HAND;
       VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucent(GLARE));
-      pose.pushPose();
+      // Not popped: the item drawn next must inherit the rotation, as in the original.
       pose.translate(0.0, 0.2, 0.07);
       pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(pt, h.animO, h.anim)));
       glare(pose, hand, consumer, h, 0, pt, 1.0F, -0.53, 0.089, -0.53, 0.0F, 0.247F, 1.0F, 0.0F, h.ticks + 360);
@@ -101,7 +101,7 @@ public final class AmuletHandAnimation {
       glare(pose, hand, consumer, h, 4, pt, 0.4F, -0.2, 0.09, -0.02, 0.941F, 0.153F, 0.027F, main ? 270.0F : 90.0F, h.ticks);
       glare(pose, hand, consumer, h, 3, pt, 0.4F, -0.2, 0.09, -0.02, 0.859F, 0.859F, 0.859F, 180.0F, h.ticks);
       glare(pose, hand, consumer, h, 2, pt, 0.4F, -0.2, 0.09, -0.02, 0.259F, 0.867F, 0.024F, main ? 90.0F : 270.0F, h.ticks);
-      pose.popPose();
+      pose.translate(0.0, -0.2, -0.07);
    }
 
    private static void glare(PoseStack pose, InteractionHand hand, VertexConsumer consumer, Holder h, int channel, float pt,

@@ -385,6 +385,11 @@ public class BlockClusterEntity extends Entity {
       this.resetGravityOnLoad = resetGravity;
    }
 
+   /** Turns a floating cluster back into blocks where it currently is. */
+   public void placeNow() {
+      if (!level().isClientSide) placeAtCurrentPosition();
+   }
+
    /** Places a landed cluster using the reference's position-relative placement rules. */
    private void placeAtCurrentPosition() {
       Map<BlockPos, BlockState> payload = new HashMap<>(this.blocks);
