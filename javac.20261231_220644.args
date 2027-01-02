@@ -1,0 +1,12 @@
+-Xmaxerrs
+5000
+-proc:none
+-d
+/tmp/jc5
+-sourcepath
+src/main/java
+-cp
+libs/crackerslib-1.21.1-0.4.6.jar
+src/main/java/nonamecrackers2/witherstormmod/common/config/FormidibombClientConfig.java
+src/main/java/nonamecrackers2/witherstormmod/common/entity/WitherStormEntity.java
+src/main/java/nonamecrackers2/witherstormmod/client/WitherStormMusic.java
